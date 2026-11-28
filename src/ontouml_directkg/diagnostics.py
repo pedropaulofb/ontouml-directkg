@@ -19,7 +19,7 @@ Severity = Literal["INFO", "WARNING", "ERROR"]
 
 @dataclass(frozen=True)
 class SourceLocation:
-    """An actual source declaration or container identified by its JSON path."""
+    """A diagnostic location identified by a JSON path or a relevant filesystem path."""
 
     path: str
     identifier: str | None = None
