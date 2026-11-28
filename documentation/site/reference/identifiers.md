@@ -17,7 +17,23 @@ These are namespace illustrations, not published ontology addresses. Omission re
 
 Before conversion, validate the supplied, effective, and derived ontology IRIs as syntactically valid absolute RDF IRIs. Beyond the delimiter rule, do not trim, percent-encode repairs, resolve a relative reference, or substitute the placeholder. There is no HTTP(S)-only restriction, network-availability check, or rejection of syntactically permitted Unicode solely because it is Unicode.
 
-For example, relative `my-model` is rejected. `https://example.org/model#part` is itself an absolute IRI, but the delimiter rule would produce invalid `https://example.org/model#part#`; reject the configuration rather than repairing it. Rejection applies under every input policy before conversion: CLI code `2`, programmatic Python signaling, and no ontology, transformation outcome, or conversion-diagnostics report. The Python exception class is unspecified.
+For example, relative `my-model` is rejected. `https://example.org/model#part` is itself an absolute IRI, but the delimiter rule would produce invalid `https://example.org/model#part#`; reject the configuration rather than repairing it.
+
+### Exact DKGM ontology identity restriction
+
+DK-IRI-01 (C11, Alternative B) adds one restriction beyond syntactic validation: after ordinary base handling, reject a derived ontology IRI that exactly equals the stable DKGM ontology IRI `https://w3id.org/directkg/vocab/dkgm` (denoted `U` below). Use RDF IRI string equality, with no additional normalization, redirect resolution, or network checks.
+
+| Supplied base | Effective entity base | Derived ontology IRI | Specified disposition |
+| --- | --- | --- | --- |
+| `U` | `U#` | `U` | Reject |
+| `U#` | `U#` | `U` | Reject |
+| `U/` | `U/` | `U/` | Preserve existing acceptance |
+
+The restriction protects DKGM's independent ontology identity and avoids using its `U#` term namespace for generated source-specific properties, which could otherwise coincide with the generic properties they specialize. It applies to `import`, `embed`, and `none`, to both `name` and `id`, and to every input policy, even for models without mereological relations. No automatic renaming, substitute base, general namespace reservation, collision detection, or change to caller-supplied version IRI handling is introduced. Other syntactically valid base configurations retain their existing treatment; continue to use a dedicated model namespace and assess [OWL compatibility](output.md#owl-2-dl-compatibility-guidance).
+
+Both syntactic rejection and C11 rejection occur before conversion: CLI code `2`, programmatic Python signaling, and no ontology, provenance sidecar, diagnostics file, transformation outcome, or conversion-diagnostics report. The specification prescribes no particular Python exception class or new stable diagnostic identifier.
+
+**Implementation status.** C11 states the accepted intended behavior. At [registration revision `f656d4ea89cc621a439849d2d4b7fcee726df589`](https://github.com/pedropaulofb/ontouml-directkg/blob/f656d4ea89cc621a439849d2d4b7fcee726df589/src/ontouml_directkg/identity.py#L85-L96), `select_base()` implements the existing syntax and delimiter rules; the additional C11 check remains subject to separate implementation and acceptance-test verification.
 
 There is no independent ontology-IRI control. This derivation leaves entity IRIs intact. DKGM has its own persistent identity across the [vocabulary delivery modes](../mapping/mereology.md#vocabulary-delivery-modes). See [Ontology header](output.md#ontology-header).
 
@@ -161,7 +177,7 @@ Deterministic identity does not guarantee byte-identical Turtle. See [Graph and 
 
 ---
 
-Governing rules: DK-IRI-01–10; DK-PROP-01–02; DK-INV-05–08, 10; DK-CONF-01–03; DK-DIAG-05; DK-GEN-04; DK-LBL-02; baseline consolidated: **2026-11-25**; repository commit: `1fa4cc99436a07fc1807fa511ec7d01a4c67ee28`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/1fa4cc99436a07fc1807fa511ec7d01a4c67ee28/documentation/specification/transformation-specification.md).
+Governing rules: DK-IRI-01–10; DK-PROP-01–02; DK-INV-05–08, 10; DK-CONF-01–03; DK-DIAG-01, 04–05; DK-GEN-04; DK-LBL-02; baseline consolidated: **2026-11-29**; repository commit: `f656d4ea89cc621a439849d2d4b7fcee726df589`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/f656d4ea89cc621a439849d2d4b7fcee726df589/documentation/specification/transformation-specification.md).
 
 Accepted update: **RD-02 — Malformed textual and language-tag carriers (`name`, `description`, `languageString`, and `Project.languages`; Alternatives 1A + 2A)** (project-owner formalization included in the cited consolidation).
 

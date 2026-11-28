@@ -12,7 +12,7 @@ The accepted `--ontology-version-iri IRI` option supplies an [optional ontology-
 
 For an invocation, prepare an export satisfying the [input contract](../reference/input.md), select effective controls from that catalog, and interpret the result using the separate transformation and delivery contracts below. Do not infer additional format, prefix, sorting, qualified-cardinality, or independent ontology-IRI switches.
 
-**Pre-conversion configuration and invocation validation** applies uniformly before conversion starts under every input policy (`strict`, `tolerant`, and `best-effort`). Any invalid CLI invocation or rejected transformation control—including unknown options, invalid enum choices or types, invalid boolean flags, invalid `--language` syntax (must satisfy `^[a-zA-Z]+(?:-[a-zA-Z0-9]+)*$` without trailing newline characters), `--metadata-file` whose filename is not `metadata.yaml`, invalid supplied `--base-iri` or `--ontology-version-iri`, or a `--diagnostics-file` alias with a protected destination subject to the invocation-time rejection rule—reports a configuration/invocation error and exits **`2`**. No conversion starts, and no ontology, sidecar, diagnostics file, transformation outcome, or conversion-diagnostics report is produced, even if `--diagnostics-file` was supplied.
+**Pre-conversion configuration and invocation validation** applies uniformly before conversion starts under every input policy (`strict`, `tolerant`, and `best-effort`). Any invalid CLI invocation or rejected transformation control—including unknown options, invalid enum choices or types, invalid boolean flags, invalid `--language` syntax (must satisfy `^[a-zA-Z]+(?:-[a-zA-Z0-9]+)*$` without trailing newline characters), `--metadata-file` whose filename is not `metadata.yaml`, rejected `--base-iri` configuration (including C11) or invalid `--ontology-version-iri`, or a `--diagnostics-file` alias with a protected destination subject to the invocation-time rejection rule—reports a configuration/invocation error and exits **`2`**. No conversion starts, and no ontology, sidecar, diagnostics file, transformation outcome, or conversion-diagnostics report is produced, even if `--diagnostics-file` was supplied.
 
 This pre-conversion rejection remains distinct from:
 
@@ -21,6 +21,8 @@ This pre-conversion rejection remains distinct from:
 - unexpected pre-conversion runtime failures that are not invalid CLI invocations or pre-conversion configuration rejections (classified under residual exit code `7`, not `2`).
 
 The [base-IRI reference](../reference/identifiers.md#base-and-ontology-iris) owns base validation and delimiter rules; the [version-IRI reference](../reference/output.md#optional-ontology-version-iri) owns its separate validation boundary.
+
+The [exact DKGM ontology identity restriction](../reference/identifiers.md#exact-dkgm-ontology-identity-restriction) also rejects a `--base-iri` configuration whose derived ontology IRI equals `https://w3id.org/directkg/vocab/dkgm`. This is a pre-conversion rejection (`2`), regardless of vocabulary mode, IRI strategy or input policy, not a transformation abort.
 
 For `--language`, lexical acceptance does not establish BCP 47 grammatical well-formedness. Supplying a grammatically well-formed and semantically correct override is the caller's responsibility; see [Language resolution](../reference/text.md#language-resolution).
 
@@ -48,7 +50,7 @@ Transformation outcome and requested-file delivery are separate. `completed-with
 | --- | --- |
 | `0` | Transformation outcome is `completed`, and requested output delivery succeeds. |
 | `1` | Transformation outcome is `completed-with-errors`, and requested output delivery succeeds. |
-| `2` | Invalid CLI invocation or pre-conversion configuration/invocation rejection (unknown option, invalid transformation control value/type, invalid supplied base or ontology version IRI, `--metadata-file` filename `!= metadata.yaml`, or a `--diagnostics-file` alias with a protected destination subject to the invocation-time rejection rule). |
+| `2` | Invalid CLI invocation or pre-conversion configuration/invocation rejection (unknown option, invalid transformation control value/type, rejected base configuration (including C11) or invalid ontology version IRI, `--metadata-file` filename `!= metadata.yaml`, or a `--diagnostics-file` alias with a protected destination subject to the invocation-time rejection rule). |
 | `3` | Transformation outcome is `aborted` (including policy aborts, duplicate source IDs, `INTERNAL_TRANSFORMATION_FAILURE` once conversion starts through result construction, and `REQUIRED_PROVENANCE` including late `sidecar` construction inside delivery before writing), with no diagnostics-delivery failure. |
 | `4` | Failure to serialize, create, or write a requested diagnostics file (including I/O errors, export-time/late aliasing, and unexpected export/serialization errors). Strictly reserved for diagnostics-file delivery failure; console-only failures must not trigger `4`. |
 | `5` | Post-ontology provenance-sidecar delivery failure (after main ontology writing succeeds, while preparing, serializing, encoding, creating, or writing the sidecar, or an unexpected runtime error in that stage), without a requested diagnostics-file or ontology-file delivery failure. |
@@ -108,7 +110,7 @@ The [Python guide](python.md) explains equivalent transformation capabilities an
 
 ---
 
-Governing rules: §15; DK-DIAG-01, 04–05; DK-GEN-09–10; DK-IRI-01; DK-LBL-02; baseline consolidated: **2026-11-26**; repository commit: `3156ff81731a7ee5b4720245380bc2ccb72dcaf1`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/3156ff81731a7ee5b4720245380bc2ccb72dcaf1/documentation/specification/transformation-specification.md).
+Governing rules: §15; DK-DIAG-01, 04–05; DK-GEN-09–10; DK-IRI-01; DK-LBL-02; baseline consolidated: **2026-11-29**; repository commit: `f656d4ea89cc621a439849d2d4b7fcee726df589`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/f656d4ea89cc621a439849d2d4b7fcee726df589/documentation/specification/transformation-specification.md).
 
 Accepted update: **RD-04 Decision 2 — Runtime, configuration, and artifact-delivery failure contract (Q1-A, Q1 Adjustment residual exit code `7`, Q2-A, Q3-A, Q4-A)** (project-owner formalization included in the cited consolidation).
 

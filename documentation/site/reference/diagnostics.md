@@ -49,6 +49,8 @@ Unknown does not mean ontologically wrong. DirectKG does not validate classifier
 
 Pre-conversion configuration or invocation rejection—across all invalid transformation controls (including `--base-iri`, `--ontology-version-iri`, enum choices and types, boolean flags, `--language`, `--metadata-file` non-path Python values or filenames other than `metadata.yaml`), non-path Python `source` arguments (outside `str | os.PathLike`), and a `--diagnostics-file` alias with a protected destination subject to the invocation-time rejection rule—is **configuration/invocation rejection before conversion**, not input-policy recovery. It produces no ontology, sidecar, diagnostics file, transformation outcome, or conversion-diagnostics report under any policy, even when `--diagnostics-file` was supplied. Python signals it programmatically; CLI code `2` is described in [Invocation](../guides/cli.md#invocation). This remains distinct from source-file read, parse, or root-structure failures on a valid path (`UNPROCESSABLE_DOCUMENT`) and `--metadata-file` existence, read, YAML-parse, or content failures on an explicit `metadata.yaml` path (`DK-GEN-09`). Absence of the optional version IRI alone adds no diagnostic.
 
+The [exact DKGM ontology identity restriction](identifiers.md#exact-dkgm-ontology-identity-restriction) (DK-IRI-01, C11) is also a pre-conversion configuration rejection under DK-DIAG-01 and DK-DIAG-04, not a transformation diagnostic or an `aborted` outcome. The CLI exits `2`, Python signals the error programmatically, and no conversion, ontology, provenance sidecar or conversion-diagnostics report is produced, even if a diagnostics file was requested. No new stable diagnostic identifier is introduced.
+
 ## Outcomes and output eligibility
 
 Expose exactly one outcome for every conversion that runs, through Python and any exported shared diagnostic report:
@@ -564,7 +566,7 @@ Contradictory nonnegative numeric bounds are transformable under every policy; d
 
 ---
 
-Governing rules: DK-DIAG-01–19; §§3.2–3.4; §15; DK-ATT-01; DK-CLS-01, 05–08, 11; DK-DAT-02–04; DK-GEN-03–06, 08–10, 12, including I1's recovery within list-valued metadata; DK-REL-01–07, 09–18, 20; DK-PROP-03–06; DK-LBL-01–02; DK-INV-01–02, 05–08, 10, 12; DK-INS-01–02; DK-HO-03–04; DK-IRI-03–05, 07, 10; baseline consolidated: **2026-11-26**; repository commit: `3156ff81731a7ee5b4720245380bc2ccb72dcaf1`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/3156ff81731a7ee5b4720245380bc2ccb72dcaf1/documentation/specification/transformation-specification.md).
+Governing rules: DK-DIAG-01–19; §§3.2–3.4; §15; DK-ATT-01; DK-CLS-01, 05–08, 11; DK-DAT-02–04; DK-GEN-03–06, 08–10, 12, including I1's recovery within list-valued metadata; DK-REL-01–07, 09–18, 20; DK-PROP-03–06; DK-LBL-01–02; DK-INV-01–02, 05–08, 10, 12; DK-INS-01–02; DK-HO-03–04; DK-IRI-03–05, 07, 10; baseline consolidated: **2026-11-29**; repository commit: `f656d4ea89cc621a439849d2d4b7fcee726df589`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/f656d4ea89cc621a439849d2d4b7fcee726df589/documentation/specification/transformation-specification.md).
 
 Accepted update: **RD-04 Decision 2 — Runtime, configuration, and artifact-delivery failure contract (Q1-A, Q1 Adjustment residual exit code `7`, Q2-A, Q3-A, Q4-A)** (project-owner formalization included in the cited consolidation).
 

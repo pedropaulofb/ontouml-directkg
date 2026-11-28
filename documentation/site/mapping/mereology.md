@@ -15,6 +15,8 @@ The specification fixes `U = https://w3id.org/directkg/vocab/dkgm` as the stable
 
 In `import` mode, use the stable `U` without the namespace's appended `#` or a property name. A generated import uses this IRI regardless of the version or document address reached by a redirect. DKGM version IRIs use `U/X.Y.Z`. A [caller-supplied version IRI for the generated ontology](../reference/output.md#optional-ontology-version-iri) is independent of vocabulary delivery.
 
+The generated ontology must retain an identity distinct from `U`: DK-IRI-01 (C11) rejects a derived ontology IRI exactly equal to `U` before conversion in every vocabulary mode, even when no covered relation is mapped. This does not reserve other namespaces or change vocabulary identifiers and source-specific bridges. See [Exact DKGM ontology identity restriction](../reference/identifiers.md#exact-dkgm-ontology-identity-restriction).
+
 Resolving an unchanged generated ontology's import against a later vocabulary version can bring in changed imported axioms. Its import alone therefore does not record which version was current at conversion time.
 
 ### Canonical vocabulary and import
@@ -92,7 +94,7 @@ The vocabulary mode and `--material-property-chains` are independent controls. S
 
 ---
 
-Governing rules: §3.3; DK-GEN-04; DK-REL-01, 04, 07, 19; DK-CLS-01; DK-PROP-04; DK-DIAG-01, 04; §15; baseline consolidated: **2026-11-20**, including the **2026-10-24** accepted DKGM identity correction; repository commit: `283f9b01361830c2dfb1e96b08111e1f8f849b31`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/283f9b01361830c2dfb1e96b08111e1f8f849b31/documentation/specification/transformation-specification.md).
+Governing rules: §3.3; DK-GEN-04; DK-IRI-01; DK-REL-01, 04, 07, 19; DK-CLS-01; DK-PROP-04; DK-DIAG-01, 04; §15; baseline consolidated: **2026-11-29**, including the **2026-10-24** accepted DKGM identity correction; repository commit: `f656d4ea89cc621a439849d2d4b7fcee726df589`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/f656d4ea89cc621a439849d2d4b7fcee726df589/documentation/specification/transformation-specification.md).
 
 Accepted update: **RD-02 — Datatype-valued ordinary binary relations (`Alternative B + Q1–Q7 + Conflicts A–I`)** (project-owner formalization included in the cited consolidation).
 
