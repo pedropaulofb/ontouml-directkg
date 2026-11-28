@@ -3,6 +3,7 @@
 import copy
 import errno
 import json
+import socket
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path
@@ -14,7 +15,7 @@ from rdflib import BNode, Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCAT, DCTERMS, OWL, RDF, RDFS, XSD
 
 from tests.support.data import fixture_path, fixture_issues, load_json, mixed_hierarchy_document, package_contents_document, source_element, source_elements, write_input
-from tests.support.dkgm import DKGM, assert_dkgm_vocabulary
+from tests.support.dkgm import DKGM, DKGM_ONTOLOGY, DKGM_STEREOTYPES, assert_dkgm_vocabulary
 from tests.support.invocation import (DKGM_CHAIN_WARNING_FACTS, Fault, absent_attribute_property_type_error,
                                       console_covers_diagnostic_records,
                                       diagnostic_record_counts, diagnostic_signatures,
@@ -1452,6 +1453,143 @@ def test_supplied_base_rejection_precedes_conversion_and_requested_reporting(inv
     assert process.returncode==2 and process.conversion_started is False
     assert process.observation is None
     assert not destination.exists() and not report.exists()
+
+
+@pytest.mark.parametrize("policy", POLICIES)
+@pytest.mark.parametrize("strategy", ["name", "id"])
+@pytest.mark.parametrize("mode", ["import", "embed", "none"])
+@pytest.mark.parametrize("base_form", ["bare", "hash", "slash"])
+@pytest.mark.parametrize("model", ["no_mereology", "member_of"])
+def test_c11_dkgm_ontology_identity_cli_python_parity(invoke, tmp_path, monkeypatch, policy, strategy, mode, base_form, model):
+    """Rules: DK-IRI-01, DK-GEN-04, DK-REL-19, DK-DIAG-01, DK-DIAG-04, DK-DIAG-05; §15.
+
+    C11 Alternative B: exact derived identity is rejected before processing,
+    independent of controls or content; slash-delimited bases remain valid.
+    """
+    stable = str(DKGM_ONTOLOGY)
+    supplied = stable + {"bare": "", "hash": "#", "slash": "/"}[base_form]
+    if model == "member_of":
+        document = load_json("shared/binary_relation")
+        source_element(document, "rFocus").update(name="memberOf", stereotype="memberOf")
+        source_element(document, "sFocus")["cardinality"] = "1"
+        source_element(document, "tFocus").update(name="memberOf", cardinality="2", aggregationKind="SHARED")
+        assert not fixture_issues(document)
+        source = write_input(tmp_path, document)
+    else:
+        source = fixture_path("shared/base_iri")
+    options = {"base_iri": supplied, "iri_strategy": strategy, "input_policy": policy,
+               "dkgm_vocabulary": mode, "provenance": "sidecar"}
+    python_dir, cli_dir = tmp_path / "python", tmp_path / "cli"
+    python_dir.mkdir()
+    cli_dir.mkdir()
+    destination, report = cli_dir / "out.ttl", cli_dir / "report.json"
+    sidecar = cli_dir / "out.provenance.ttl"
+    programmatic = _c11_convert_without_network(invoke, monkeypatch, source, options, python_dir)
+    process = invoke.cli(source, options=options, workdir=cli_dir, output_path=destination,
+                         diagnostics_path=report)
+
+    if base_form != "slash":
+        # Both interfaces have been invoked independently. A successful or
+        # aborted conversion is not configuration rejection.
+        assert (process.returncode, programmatic.configuration_error is not None) == (2, True), (
+            process.stderr, programmatic.outcome)
+        assert programmatic.conversion_started is False and process.conversion_started is False
+        assert programmatic.native is None and programmatic.outcome is None
+        assert programmatic.ontology is None and programmatic.provenance is None
+        assert programmatic.diagnostics == () and programmatic.diagnostics_exports == ()
+        assert process.observation is None and (process.stdout or process.stderr)
+        assert process.execution_trace["diagnostics_exports"] == []
+        assert not destination.exists() and not sidecar.exists() and not report.exists()
+        assert not list(python_dir.iterdir()) and not list(cli_dir.iterdir())
+        return
+
+    _assert_c11_accepted_configuration(invoke, programmatic, process, destination, sidecar, report, supplied)
+    ontology = URIRef(supplied)
+    graph = load_graph(destination)
+    assert set(graph.objects(ontology, OWL.imports)) == ({DKGM_ONTOLOGY} if mode == "import" else set())
+    assert (ontology, OWL.imports, ontology) not in graph
+    assert (DKGM_ONTOLOGY, RDF.type, OWL.Ontology) not in graph
+    if model == "member_of":
+        primary = URIRef(supplied + ("memberOf" if strategy == "name" else "tFocus"))
+        inverse = URIRef(supplied + ("workers" if strategy == "name" else "sFocus"))
+        assert primary != DKGM.memberOf
+        assert (primary, RDF.type, OWL.ObjectProperty) in graph
+        assert (primary, RDFS.subPropertyOf, DKGM.memberOf) in graph
+        assert (inverse, RDF.type, OWL.ObjectProperty) in graph
+        assert ((primary, OWL.inverseOf, inverse) in graph or (inverse, OWL.inverseOf, primary) in graph)
+    else:
+        person = URIRef(supplied + ("Person" if strategy == "name" else "C17"))
+        assert (person, RDF.type, OWL.Class) in graph
+    # Match exact vocabulary identifiers, not a namespace-prefix heuristic:
+    # the accepted source namespace is itself slash-delimited under U.
+    declared = {DKGM[name] for name in DKGM_STEREOTYPES if (DKGM[name], RDF.type, OWL.ObjectProperty) in graph}
+    expected = ({DKGM[name] for name in DKGM_STEREOTYPES} if mode == "embed" else
+                {DKGM.memberOf} if mode == "none" and model == "member_of" else set())
+    assert declared == expected
+
+
+def _c11_convert_without_network(invoke, monkeypatch, source, options, workdir):
+    """Observe actual native conversion with network access unavailable."""
+    attempts = []
+
+    def refuse_network(*args, **kwargs):
+        attempts.append(args)
+        raise OSError("Network access is unavailable during base validation and conversion")
+
+    with monkeypatch.context() as offline:
+        offline.setattr(socket, "getaddrinfo", refuse_network)
+        offline.setattr(socket.socket, "connect", refuse_network)
+        offline.setattr(socket.socket, "connect_ex", refuse_network)
+        result = invoke.convert(source, options=options, workdir=workdir)
+    assert not attempts
+    return result
+
+
+def _assert_c11_accepted_configuration(invoke, programmatic, process, destination, sidecar, report, derived):
+    assert programmatic.configuration_error is None and programmatic.conversion_started is True
+    assert process.returncode == 0 and process.conversion_started is True, process.stderr
+    assert programmatic.outcome == process.observation.outcome == "completed"
+    assert isinstance(programmatic.ontology, Graph) and isinstance(programmatic.provenance, Graph)
+    assert programmatic.diagnostics_exports == ()
+    assert destination.is_file() and sidecar.is_file() and report.is_file()
+    graph = load_graph(destination)
+    assert (URIRef(derived), RDF.type, OWL.Ontology) in graph
+    assert_graph_equal(graph, programmatic.ontology)
+    assert load_graph(sidecar)
+    delivered = _assert_cli_json_and_console(invoke, process, report)
+    converted, _ = invoke.cli_report_content(process)
+    assert delivered.outcome == "completed"
+    assert diagnostic_record_counts(converted.events) == diagnostic_record_counts(invoke.report_content(programmatic).events)
+
+
+@pytest.mark.parametrize("base,derived,version", [
+    pytest.param("https://W3ID.org/directkg/vocab/dkgm", "https://W3ID.org/directkg/vocab/dkgm", None,
+                 id="exact_string_not_host_normalization"),
+    pytest.param(str(DKGM_ONTOLOGY) + "/model", str(DKGM_ONTOLOGY) + "/model", None,
+                 id="ordinary_descendant_namespace"),
+    pytest.param(str(BASE), str(ONTOLOGY), str(DKGM_ONTOLOGY), id="version_iri_not_reserved"),
+])
+def test_c11_dkgm_identity_restriction_preserves_other_valid_iris(invoke, tmp_path, monkeypatch, base, derived, version):
+    """Rules: DK-IRI-01, DK-GEN-04, DK-DIAG-04, DK-DIAG-05; §15. C11 narrow preservation boundary."""
+    python_dir, cli_dir = tmp_path / "python", tmp_path / "cli"
+    python_dir.mkdir()
+    cli_dir.mkdir()
+    destination, report, sidecar = cli_dir / "out.ttl", cli_dir / "report.json", cli_dir / "out.provenance.ttl"
+    options = {"base_iri": base, "dkgm_vocabulary": "import", "provenance": "sidecar",
+               "iri_strategy": "id", "input_policy": "strict"}
+    if version is not None:
+        options["ontology_version_iri"] = version
+    source = fixture_path("shared/base_iri")
+    programmatic = _c11_convert_without_network(invoke, monkeypatch, source, options, python_dir)
+    process = invoke.cli(source, options=options, workdir=cli_dir, output_path=destination,
+                         diagnostics_path=report)
+    _assert_c11_accepted_configuration(invoke, programmatic, process, destination, sidecar, report, derived)
+    graph = load_graph(destination)
+    ontology = URIRef(derived)
+    assert (URIRef(derived + "#C17"), RDF.type, OWL.Class) in graph
+    assert (ontology, OWL.imports, DKGM_ONTOLOGY) in graph
+    if version is not None:
+        assert (ontology, OWL.versionIRI, URIRef(version)) in graph
 
 
 @pytest.mark.parametrize('version', [
