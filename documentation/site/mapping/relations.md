@@ -383,14 +383,14 @@ An endpoint resolving to a source `Relation` differs from an unresolved endpoint
 | Resolved connector pattern | Accepted handling |
 | --- | --- |
 | `derivation`: material–relator or material–mode | Transformation-time information under [Recognized derivations](derivations-and-chains.md#recognized-derivations); no separate connector property |
-| `derivation`: comparative–quality | Ordinary comparative relation retained; connector semantics unsupported with its specific nonfatal diagnostic |
+| `derivation`: comparative–quality | Ordinary comparative `owl:ObjectProperty` retained only where compatible under DK-REL-01 and DK-REL-18; connector semantics unsupported with its specific nonfatal diagnostic. A datatype-valued comparative in this recognized pattern follows the [structural compatibility ERROR and recovery](#datatype-valued-relations-and-compatibility). |
 | Other resolved binary relation-valued pattern with no accepted mapping | No connector resource/property, named or anonymous inverse, domain/range/cardinality axiom, reification, punning, or grounding annotation; nonfatal limitation warning under every policy |
 
 For the last case, identify the connector and lack of an accepted endpoint-pattern mapping. Retain independently transformable endpoint classes and relations. Do not infer missing stereotypes, alter endpoint identity, or reinterpret the connector to fit a supported pattern. Null, malformed, or unresolved endpoints remain structural errors and cannot use this omission fallback. Ordinary relation qualifiers are documented in [Property features](property-features.md); the mereological bridge has its [own direction rule](mereology.md#source-specific-properties).
 
 ---
 
-Governing rules: §§3.2–3.4; DK-REL-01–20; DK-GEN-03–05, 11–12; DK-DAT-02, 04–05; DK-CLS-01; DK-HO-04; DK-INV-01–02, 05, 12; DK-IRI-06, 09–10; DK-LBL-01–02; DK-PROP-03–06; DK-DIAG-01–03, 05–07, 09–12, 14–16, 18; §15; baseline consolidated: **2026-11-25**; repository commit: `295fa5f296477924d60afa904ac451780e5e56eb`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/295fa5f296477924d60afa904ac451780e5e56eb/documentation/specification/transformation-specification.md).
+Governing rules: §§3.2–3.4; DK-REL-01–20; DK-GEN-03–05, 11–12; DK-DAT-02, 04–05; DK-CLS-01; DK-HO-04; DK-INV-01–02, 05, 12; DK-IRI-06, 09–10; DK-LBL-01–02; DK-PROP-03–06; DK-DIAG-01–03, 05–07, 09–12, 14–16, 18; §15; baseline consolidated: **2026-11-29**; repository commit: `a34344b4ce8e645564d34d1edf28b3433d58193b`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/a34344b4ce8e645564d34d1edf28b3433d58193b/documentation/specification/transformation-specification.md).
 
 Accepted update: **RD-02 — Malformed Boolean flags (Alternative 1 — Uniform field-level omission)** (project-owner formalization included in the cited consolidation).
 

@@ -10,7 +10,7 @@ Recognize the following explicit `derivation` patterns by resolving both endpoin
 | --- | --- |
 | Material relation–relator class | Transformation-time information for the accepted relator-based naming and optional material-chain mappings |
 | Material relation–mode class | Transformation-time information for optional mode-grounded material chains; no special material-name convention is added |
-| Comparative relation–quality class | Retain the comparative as an ordinary relation; the connector's comparison semantics are unsupported |
+| Comparative relation–quality class | Retain the comparative as an ordinary `owl:ObjectProperty` only where compatible under DK-REL-01 and DK-REL-18; the connector's comparison semantics are unsupported. A datatype-valued comparative in this recognized pattern follows the structural compatibility ERROR and recovery described below. |
 
 None of these derivation connectors receives its own resource, ordinary/inverse property, or separate grounding annotation. Their endpoint classes and material/comparative properties retain independently applicable transformations. Recognizing either endpoint order is not reversal or source repair, and adds no warning/error solely for that order.
 
@@ -123,7 +123,7 @@ No emitted material chain means no notice triggered solely by this rule. The not
 
 ---
 
-Governing rules: DK-REL-01, 07–08, 15, 17–18; DK-DIAG-03, 05, 07–08; DK-GEN-04–05; DK-INV-04; baseline consolidated: **2026-11-24**; repository commit: `15eff98eb9dfeed69694ff81f099e0b9785e700f`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/15eff98eb9dfeed69694ff81f099e0b9785e700f/documentation/specification/transformation-specification.md).
+Governing rules: DK-REL-01, 07–08, 15, 17–18; DK-DIAG-01, 03, 05, 07–08; DK-GEN-04–05; DK-INV-04; baseline consolidated: **2026-11-29**; repository commit: `a34344b4ce8e645564d34d1edf28b3433d58193b`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/a34344b4ce8e645564d34d1edf28b3433d58193b/documentation/specification/transformation-specification.md).
 
 Accepted update: **RD-02 — Malformed Boolean flags (Alternative 1 — Uniform field-level omission)** (project-owner formalization included in the cited consolidation).
 
