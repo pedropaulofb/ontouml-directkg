@@ -6,7 +6,7 @@ This guide explains **accepted intended contracts**. Descriptive metadata descri
 
 Source `Project.name` supplies the generated ontology's `rdfs:label`, and supported `Project.description` supplies its `rdfs:comment`, with the [source-text language rules](../reference/text.md#language-resolution). Absent/null/empty source text produces neither a fallback annotation nor a diagnostic solely for that condition. Project naming does not select ontology identity, mint a project resource, or add a project-ID annotation.
 
-External enrichment requires the explicitly supplied `--metadata-file PATH` identifying a file named **`metadata.yaml`**. There is no automatic discovery. JSON, RDF, Ion, and other formats are not accepted through this mechanism. Python must expose an equivalent metadata-file control without a prescribed parameter name. Supplying a non-path Python value outside `str | os.PathLike` or a path whose filename is not `metadata.yaml` is rejected **before conversion starts** under every input policy (CLI exit `2`; Python programmatic configuration error; no conversion start, outcome, or conversion-diagnostics report), remaining distinct from file-existence, read, YAML-parse, or content failures on an explicit `metadata.yaml` path.
+External enrichment requires the explicitly supplied `--metadata-file PATH` identifying a file named **`metadata.yaml`**. There is no automatic discovery. JSON, RDF, Ion, and other formats are not accepted through this mechanism. Python must expose an equivalent optional metadata-file control of type `str | os.PathLike[str] | None` without a prescribed parameter name; `None` denotes no explicitly supplied metadata file. Path-like objects must provide a string-valued filesystem path; raw `bytes` and bytes-valued path-like objects are not accepted or automatically decoded. Supplying an unsupported Python input representation or a path whose filename is not `metadata.yaml` is rejected **before conversion starts** under every input policy (CLI exit `2`; Python programmatic configuration error; no conversion start, outcome, ontology, provenance sidecar, or conversion-diagnostics report), remaining distinct from file-existence, read, YAML-parse, or content failures on an explicit `metadata.yaml` path.
 
 ### External-field whitelist
 
@@ -163,7 +163,7 @@ Required-construction abortion uses CLI `3`, overridden by diagnostics-file fail
 
 ---
 
-Governing rules: DK-GEN-04, 08–11, including I1's recovery within list-valued metadata; DK-REL-01; DK-LBL-02; DK-DIAG-04–05; §15; baseline consolidated: **2026-11-26**; repository commit: `3156ff81731a7ee5b4720245380bc2ccb72dcaf1`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/3156ff81731a7ee5b4720245380bc2ccb72dcaf1/documentation/specification/transformation-specification.md).
+Governing rules: DK-GEN-04, 08–11, including I1's recovery within list-valued metadata; DK-REL-01; DK-LBL-02; DK-DIAG-04–05; §15; baseline consolidated: **2026-11-29**; repository commit: `84db8aee43748d28b014fc70e628a963ad2febe1`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/84db8aee43748d28b014fc70e628a963ad2febe1/documentation/specification/transformation-specification.md).
 
 Accepted update: **RD-04 Decision 2 — Runtime, configuration, and artifact-delivery failure contract (Q1-A, Q1 Adjustment residual exit code `7`, Q2-A, Q3-A, Q4-A)** (project-owner formalization included in the cited consolidation).
 
