@@ -1,0 +1,45 @@
+cff-version: "1.2.0"
+title: "OntoUML DirectKG"
+type: software
+message: >-
+  If you use OntoUML DirectKG in your research, please cite
+  the software version you used. For development versions,
+  also record the exact Git commit.
+
+authors:
+  - given-names: "Pedro Paulo Favato"
+    family-names: "Barcelos"
+    orcid: "https://orcid.org/0000-0003-2736-7817"
+    website: "https://w3id.org/pedropaulofb"
+
+version: "0.0.0.dev1"
+license: Apache-2.0
+
+url: "https://w3id.org/directkg/docs"
+repository-code: "https://github.com/pedropaulofb/ontouml-directkg"
+
+identifiers:
+  - type: url
+    value: "https://w3id.org/directkg/"
+    description: "Persistent identifier for the software project."
+
+abstract: >-
+  OntoUML DirectKG is an independent open-source software
+  project for transforming supported OntoUML conceptual models
+  into domain-oriented RDF/OWL ontologies. The transformation
+  aims to represent the modeled domain, including its classes,
+  properties, and selected logical constraints, rather than
+  reproduce the OntoUML metamodel or the structure of its
+  model exports. The software provides a Python library and
+  command-line interface currently under development.
+
+keywords:
+  - OntoUML
+  - RDF
+  - OWL
+  - ontology engineering
+  - conceptual modeling
+  - knowledge graphs
+  - model transformation
+  - semantic web
+  - Python
