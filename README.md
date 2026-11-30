@@ -6,7 +6,9 @@
 
 <p align="center"><img src="branding/ontouml-directkg-logo-transparent.png" alt="OntoUML DirectKG logo" width="480"></p>
 
-**OntoUML DirectKG** is an open-source project to transform [OntoUML](https://ontouml.org/) conceptual models into **domain-oriented RDF/OWL ontologies**. The intended output describes the modeled domain—its classes, properties, and selected logical constraints—rather than reproducing the OntoUML metamodel, diagrams, or JSON export structure.
+**OntoUML DirectKG** is an independent open-source project to transform [OntoUML](https://ontouml.org/) conceptual models into **domain-oriented RDF/OWL ontologies**. The intended output describes the modeled domain—its classes, properties, and selected logical constraints—rather than reproducing the OntoUML metamodel, diagrams, or JSON export structure.
+
+The project is **not an official OntoUML project, tool, or implementation**.
 
 It is intended for OntoUML modelers, ontology engineers, knowledge-graph developers, and contributors implementing the transformation.
 
@@ -89,4 +91,4 @@ The software implementation and technical documentation were created with substa
 
 The [agent workflow and active prompts](documentation/prompts/README.md) define Architect registration and independent review, parallel documentation/testing and their reviews, then test-informed implementation and its review. The Adviser operates independently. See [AI-assisted development and prompts](documentation/site/development/contributing.md#ai-assisted-development-and-prompts) for context.
 
-The project is a personal contribution to the OntoUML community and its broader ecosystem. It is **not an official OntoUML project, tool, or implementation**, and it is not endorsed by the OntoUML maintainers.
+OntoUML DirectKG is an independently developed and maintained open-source project for transforming OntoUML models into domain-oriented RDF/OWL ontologies. It is a personal contribution to the OntoUML community and is **not an official OntoUML project, tool, or implementation**. It is not sponsored, endorsed, or certified by the OntoUML maintainers.

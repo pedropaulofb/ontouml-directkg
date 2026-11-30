@@ -2,7 +2,9 @@
 
 <p align="center"><img src="assets/ontouml-directkg-logo-transparent.png" alt="OntoUML DirectKG logo" width="480"></p>
 
-OntoUML DirectKG transforms supported OntoUML models into a domain-oriented RDF/OWL graph. Its classes and properties represent the modeled domain, rather than the OntoUML metamodel, Visual Paradigm diagrams, or the JSON document structure.
+OntoUML DirectKG is an independent open-source project that transforms supported OntoUML models into a domain-oriented RDF/OWL graph. The resulting graph's classes and properties represent the modeled domain, rather than the OntoUML metamodel, Visual Paradigm diagrams, or the JSON document structure.
+
+The project is **not an official OntoUML project, tool, or implementation**.
 
 ## Current availability
 
@@ -51,4 +53,4 @@ The OntoUML-to-RDF/OWL transformation was designed by **[Pedro Paulo Favato Barc
 
 Implementation and technical documentation were created with substantial assistance from **OpenAI Codex through ChatGPT** and **Google Antigravity**, under his direction, supervision, and review. He retains responsibility for project decisions and oversight. See [AI-assisted development and prompts](development/contributing.md#ai-assisted-development-and-prompts) for the published workflow instructions.
 
-The project is a personal contribution to the OntoUML community and its broader ecosystem. It is **not an official OntoUML project, tool, or implementation**, and it is not endorsed by the OntoUML maintainers.
+OntoUML DirectKG is an independently developed and maintained open-source project for transforming OntoUML models into domain-oriented RDF/OWL ontologies. It is a personal contribution to the OntoUML community and is **not an official OntoUML project, tool, or implementation**. It is not sponsored, endorsed, or certified by the OntoUML maintainers.

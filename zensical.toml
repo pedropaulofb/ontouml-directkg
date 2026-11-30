@@ -1,6 +1,7 @@
 [project]
 site_name = "OntoUML DirectKG"
-site_description = "Accepted contracts and mapping guidance for domain-oriented OntoUML to RDF/OWL conversion."
+site_description = "Accepted contracts and mapping guidance for OntoUML DirectKG, an independent project for domain-oriented OntoUML-to-RDF/OWL conversion."
+copyright = "OntoUML DirectKG is an independent open-source project and is not an official OntoUML tool."
 # Configured deployment target, not a claim of successful Pages publication.
 site_url = "https://pedropaulofb.github.io/ontouml-directkg/"
 repo_url = "https://github.com/pedropaulofb/ontouml-directkg"
