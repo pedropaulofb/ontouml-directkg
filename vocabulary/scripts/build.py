@@ -27,6 +27,7 @@ RELEASE_RE = re.compile(r"dkgm-vocabulary-v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\
 LATEST_NAME = "dkgm-vocabulary.ttl"
 DKGM = Namespace(BASE + "#")
 VANN = Namespace("http://purl.org/vocab/vann/")
+DCAT = Namespace("http://www.w3.org/ns/dcat#")
 ONTOLOGY = URIRef(BASE)
 LICENSE = URIRef("https://creativecommons.org/licenses/by/4.0/")
 PROJECT_DOCS = URIRef("https://w3id.org/directkg/docs")
@@ -100,6 +101,8 @@ class SourceContract:
     properties: dict
     documented: bool = False
     citation: CitationMetadata | None = None
+    keywords: tuple[str, ...] = ()
+    landing_page: URIRef | None = None
 
 # DK-GEN-04 in the 2026-10-21 specification and the released 0.1.0 graph.
 # One table supplies both the property inventory and ordered chain expectations.
@@ -119,6 +122,18 @@ SOURCE_CONTRACTS["0.1.1"] = SourceContract(SOURCE_CONTRACTS["0.1.0"].properties,
 SOURCE_CONTRACTS["0.1.2"] = SourceContract(
     SOURCE_CONTRACTS["0.1.1"].properties, documented=True,
     citation=CitationMetadata("Barcelos, P. P. F.", 2026, "DirectKG Mereology Vocabulary"),
+)
+
+# Approved descriptive metadata patch; retain the citation and logical core.
+SOURCE_CONTRACTS["0.1.3"] = SourceContract(
+    SOURCE_CONTRACTS["0.1.2"].properties, documented=True,
+    citation=SOURCE_CONTRACTS["0.1.2"].citation,
+    keywords=(
+        "mereology", "part-whole relations", "collective membership",
+        "subcollection relations", "subquantity relations",
+        "component-whole relations", "OntoUML",
+    ),
+    landing_page=URIRef(f"{BASE}/docs"),
 )
 
 # RFC 5646 syntax, without a network-dependent language registry lookup.
@@ -365,6 +380,17 @@ def validate_release(file: Path, history: list[Path] | None = None) -> None:
         expected = policy.citation.literal(version)
         _check(file, ONTOLOGY, DCTERMS.bibliographicCitation, value == expected,
                f"the approved version-specific citation {expected.n3()}", value.n3())
+    if policy.keywords:
+        values = set(graph.objects(ONTOLOGY, DCAT.keyword))
+        expected_keywords = {Literal(keyword, lang="en") for keyword in policy.keywords}
+        _check(file, ONTOLOGY, DCAT.keyword, values == expected_keywords,
+               sorted(value.n3() for value in expected_keywords),
+               sorted(value.n3() for value in values))
+    if policy.landing_page is not None:
+        values = set(graph.objects(ONTOLOGY, DCAT.landingPage))
+        _check(file, ONTOLOGY, DCAT.landingPage, values == {policy.landing_page},
+               f"the approved stable landing-page IRI <{policy.landing_page}>",
+               sorted(value.n3() for value in values))
     creators = _values(file, graph, ONTOLOGY, DCTERMS.creator)
     for creator in creators:
         _check(file, ONTOLOGY, DCTERMS.creator, isinstance(creator, URIRef),
@@ -456,6 +482,10 @@ def validate_release(file: Path, history: list[Path] | None = None) -> None:
         term_annotations.update({RDFS.isDefinedBy, SKOS.scopeNote, SKOS.example})
     if policy.citation is not None:
         ontology_annotations.add(DCTERMS.bibliographicCitation)
+    if policy.keywords:
+        ontology_annotations.add(DCAT.keyword)
+    if policy.landing_page is not None:
+        ontology_annotations.add(DCAT.landingPage)
     for subject, predicate, value in graph:
         if (subject, predicate, value) in approved:
             continue
@@ -775,8 +805,13 @@ def _customize_current(soup, graph, source, history):
         field.append(paragraph)
     # Ensure approved ontology text fields appear exactly as in the source.
     fields = [(SKOS.scopeNote, "Scope Notes")]
-    if SOURCE_CONTRACTS[version].citation is not None:
+    policy = SOURCE_CONTRACTS[version]
+    if policy.citation is not None:
         fields.append((DCTERMS.bibliographicCitation, "Bibliographic Citation"))
+    if policy.keywords:
+        fields.append((DCAT.keyword, "Keywords"))
+    if policy.landing_page is not None:
+        fields.append((DCAT.landingPage, "Landing Page"))
     for predicate, title in fields:
         existing = metadata.select(f'dt a[href="{predicate}"]')
         if existing:
@@ -789,7 +824,14 @@ def _customize_current(soup, graph, source, history):
             field = soup.new_tag("dd")
             wrapper.append(field)
             metadata.find("dl").append(wrapper)
-        _paragraphs(soup, field, graph.objects(ONTOLOGY, predicate))
+        if predicate == DCAT.landingPage:
+            field.clear()
+            for value in sorted(graph.objects(ONTOLOGY, predicate)):
+                paragraph = soup.new_tag("p")
+                paragraph.append(_link(soup, value, str(value)))
+                field.append(paragraph)
+        else:
+            _paragraphs(soup, field, graph.objects(ONTOLOGY, predicate))
 
     brand = _link(soup, PROJECT_DOCS, "")
     brand["id"] = "dkgm-brand"
@@ -901,6 +943,17 @@ def _check_current_documentation(file, soup, source, history):
         predicate = DCTERMS.bibliographicCitation
         _check_text_display(file, ONTOLOGY, predicate,
                             _metadata_field(soup, predicate, file), graph.objects(ONTOLOGY, predicate))
+    policy = SOURCE_CONTRACTS[version]
+    if policy.keywords:
+        _check_text_display(file, ONTOLOGY, DCAT.keyword,
+                            _metadata_field(soup, DCAT.keyword, file),
+                            graph.objects(ONTOLOGY, DCAT.keyword))
+    if policy.landing_page is not None:
+        expected = sorted(map(str, graph.objects(ONTOLOGY, DCAT.landingPage)))
+        field = _metadata_field(soup, DCAT.landingPage, file)
+        actual = [(a.get("href"), a.get_text()) for a in field.find_all("a")]
+        require(actual == [(value, value) for value in expected],
+                f"{file}: incorrect HTML metadata links for {DCAT.landingPage}")
     for predicate in (OWL.priorVersion, RDFS.seeAlso):
         expected = set(map(str, graph.objects(ONTOLOGY, predicate)))
         field = _metadata_field(soup, predicate, file)

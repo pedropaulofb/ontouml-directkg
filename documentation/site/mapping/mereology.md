@@ -29,9 +29,9 @@ The [repository Turtle artifact](https://github.com/pedropaulofb/ontouml-directk
     owl:imports <https://w3id.org/directkg/vocab/dkgm> .
 ```
 
-The pre-release identity correction applied to vocabulary releases 0.1.0 and 0.1.1, preserving their versions and axioms. The citation-only 0.1.2 patch retains those identities and axioms.
+The pre-release identity correction applied to vocabulary releases 0.1.0 and 0.1.1, preserving their versions and axioms. The citation-only 0.1.2 patch and the descriptive-metadata 0.1.3 patch retain those identities and axioms.
 
-Cite the specific DKGM version used, independently of the converter software. The [version 0.1.2 vocabulary documentation](https://w3id.org/directkg/vocab/dkgm/0.1.2/docs) presents its bibliographic citation after publication, and the [vocabulary README](https://github.com/pedropaulofb/ontouml-directkg/blob/main/vocabulary/README.md#citing-dkgm) provides citation guidance.
+Cite the specific DKGM version used, independently of the converter software. The [version 0.1.3 vocabulary documentation](https://w3id.org/directkg/vocab/dkgm/0.1.3/docs) presents its bibliographic citation after publication, and the [vocabulary README](https://github.com/pedropaulofb/ontouml-directkg/blob/main/vocabulary/README.md#citing-dkgm) provides citation guidance.
 
 The core vocabulary remains independent of gUFO. It neither imports gUFO nor adds equivalence, subproperty, or other alignment axioms between these generic terms and gUFO as part of this mapping. The generic terms are vocabulary resources, not JSON/metamodel mirrors or source-specific properties with a particular model's class domains/ranges.
 

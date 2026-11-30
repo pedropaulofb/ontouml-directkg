@@ -30,13 +30,20 @@ the existing ontology and term IRIs, creator, license, creation date, property
 definitions and logical axioms. Its version fields, predecessor and modification
 date identify the new release.
 
+The `0.1.3` patch adds seven subject-oriented English `dcat:keyword` literals
+and the stable `dcat:landingPage` IRI `https://w3id.org/directkg/vocab/dkgm/docs`.
+The existing `rdfs:seeAlso` project documentation and repository links remain
+unchanged. The citation and version metadata identify the new release; the
+ontology identity, creator, license, descriptions, property definitions and
+logical axioms are retained.
+
 ## Citing DKGM
 
 Cite the specific DKGM vocabulary version used, separately from the DirectKG
-converter software. For version 0.1.2:
+converter software. For version 0.1.3:
 
-> Barcelos, P. P. F. (2026). *DirectKG Mereology Vocabulary*, version 0.1.2.
-> https://w3id.org/directkg/vocab/dkgm/0.1.2
+> Barcelos, P. P. F. (2026). *DirectKG Mereology Vocabulary*, version 0.1.3.
+> https://w3id.org/directkg/vocab/dkgm/0.1.3
 
 The versioned Turtle source provides this citation as
 `dcterms:bibliographicCitation` from 0.1.2 onward. The generated HTML displays
@@ -89,11 +96,13 @@ mixed timezone presence must establish an unambiguous order across the possible
 14-hour offset range. No execution-machine timezone or build timestamp is added.
 
 `SOURCE_CONTRACTS` in `scripts/build.py` explicitly registers releases `0.1.0`,
-`0.1.1` and `0.1.2`, sharing the same property/chain inventory. Versions `0.1.1`
-and `0.1.2` also require term `rdfs:isDefinedBy`, verified project links, focused
+`0.1.1`, `0.1.2` and `0.1.3`, sharing the same property/chain inventory.
+Versions `0.1.1` onward also require term `rdfs:isDefinedBy`, verified project links, focused
 English scope notes and examples, and `owl:priorVersion` derived from the actual
-preceding release. Version `0.1.2` additionally requires its approved
-version-specific bibliographic citation as a single English literal.
+preceding release. Versions `0.1.2` and `0.1.3` additionally require their approved
+version-specific bibliographic citation as a single English literal. Version
+`0.1.3` requires exactly the seven approved English keywords and the stable
+landing-page IRI; earlier contracts do not permit these new predicates.
 For subsequent releases, retain the citation metadata in the reviewed contract.
 Reuse the preceding contract when its rules and citation components remain
 appropriate; review the author, title and citation year when they change.
@@ -146,6 +155,8 @@ chains from the source graph. Chain expressions link both operands and their
 conclusion to term anchors. Creator names are read from the existing creator
 labels and shown beside their identifiers. Where the release contract requires
 a bibliographic citation, its exact text and language are displayed and checked
+against the source. For releases with reviewed discovery metadata, the keywords
+(including their language tags) and landing-page link are displayed and checked
 against the source. PyLODE's JSON-LD remains intact.
 
 The existing transparent PNG logo and SVG favicon under `branding/` are embedded
