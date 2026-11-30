@@ -46,6 +46,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=SOFTWARE_VERSION)
     parser.add_argument("--base-iri",
                         help="Absolute entity base IRI used to derive the ontology IRI; append # unless it ends in # or /. "
+                             "The derived ontology IRI must not be https://w3id.org/directkg/vocab/dkgm. "
                              "If omitted, use https://example.org/directkg# and issue a placeholder warning")
     parser.add_argument("--ontology-version-iri", metavar="IRI",
                         help="Absolute IRI to add as owl:versionIRI (no version IRI by default)")
@@ -59,11 +60,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--stereotype-policy", choices=("require-known", "allow-missing", "allow-custom"), default="allow-custom",
                         help="require-known requires known class/relation stereotypes; allow-missing permits their absence; "
                              "allow-custom also accepts unrecognized nonempty strings with a warning. Missing attribute/end "
-                             "stereotypes are always accepted; malformed values follow --input-policy (default: %(default)s)")
+                             "stereotypes are always accepted. Policy rejection aborts independently of --input-policy; "
+                             "malformed values follow --input-policy (default: %(default)s)")
     parser.add_argument("--inverse-properties", choices=("all", "informed", "named", "none"), default="all",
                         help="Generate named inverses for all eligible relations, only those with an inverse-facing role "
                              "or non-null multiplicity (informed), only those with an inverse-facing role (named), or none. "
-                             "Anonymous inverse expressions are unaffected (default: %(default)s)")
+                             "Anonymous inverse expressions may still be used by object-property mappings (default: %(default)s)")
     parser.add_argument("--no-stereotype-relation-naming", action="store_true",
                         help="Skip stereotype-derived relation naming, retaining source names, target roles and endpoint "
                              "fallback (stereotype-derived naming enabled by default)")
@@ -71,7 +73,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Use source relation names or target-role labels; generated adds a lexical fallback when "
                              "neither supplies a label (default: %(default)s)")
     parser.add_argument("--material-property-chains", choices=("none", "omit-conflicting-constraints", "preserve-conflicting-constraints"), default="none",
-                        help="none disables chains; other modes generate eligible, unambiguous material-relator/mode chains "
+                        help="none disables material chains; other modes generate eligible, unambiguous material-relator/mode chains "
                              "and omit or preserve conflicting cardinality and property-disjointness constraints. "
                              "Preserving them may violate OWL 2 DL (default: %(default)s)")
     parser.add_argument("--dkgm-vocabulary", choices=DKGM_MODES, default="import",
@@ -82,7 +84,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "does not affect naming or generated fallback labels (no override by default)")
     parser.add_argument("--omit-identifiers", action="store_true",
                         help="Suppress source-ID dcterms:identifier annotations added by the name strategy "
-                             "(enabled by default; no effect under id)")
+                             "(annotations retained by default; no effect under id)")
     parser.add_argument("--metadata-file", type=Path,
                         help="Explicit path to metadata.yaml for selected Catalog metadata fields "
                              "(no metadata file or automatic discovery by default)")

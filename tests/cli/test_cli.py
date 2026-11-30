@@ -344,7 +344,7 @@ def test_cli_delivery_and_presentation_controls_are_inspected_without_inventing_
 
 
 def test_cli_help_describes_every_public_option(invoke):
-    """Issue #26: §15 CLI controls; generated help describes every public option."""
+    """Rules: §15 CLI controls; issue #26 requires descriptions for all public options."""
     surface = invoke.inspect_controls()
     help_text = "".join(surface.raw["cli_help"].split())
     for flag, control in surface.cli.items():
