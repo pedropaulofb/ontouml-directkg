@@ -5,11 +5,45 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ontouml-directkg"
 version = "0.0.0.dev1"
-description = "Domain-oriented OntoUML to RDF/OWL conversion (baseline implementation in progress)"
+description = "Independent Python library and CLI for transforming supported OntoUML models into domain-oriented RDF/OWL ontologies (under development)."
+readme = "README.md"
 requires-python = ">=3.12"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
+
+authors = [
+    { name = "Pedro Paulo Favato Barcelos" },
+]
+
+keywords = [
+    "OntoUML",
+    "RDF",
+    "OWL",
+    "ontology engineering",
+    "conceptual modeling",
+    "knowledge graphs",
+    "model transformation",
+    "semantic web",
+    "Python",
+]
+
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+
 dependencies = ["rdflib==7.6.0", "PyYAML==6.0.3"]
+
+[project.urls]
+Homepage = "https://w3id.org/directkg/"
+Documentation = "https://w3id.org/directkg/docs"
+Repository = "https://github.com/pedropaulofb/ontouml-directkg"
+Issues = "https://github.com/pedropaulofb/ontouml-directkg/issues"
+"DKGM Vocabulary" = "https://w3id.org/directkg/vocab/dkgm/docs"
 
 [project.scripts]
 ontouml-directkg = "ontouml_directkg.cli:main"
