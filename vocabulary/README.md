@@ -37,13 +37,20 @@ unchanged. The citation and version metadata identify the new release; the
 ontology identity, creator, license, descriptions, property definitions and
 logical axioms are retained.
 
+The `0.1.4` patch completes the focused property documentation by adding English
+examples for `subCollectionOf`, `subQuantityOf` and `componentOf`, and scope
+notes for `subCollectionOf` and `subQuantityOf`. All existing term annotations,
+ontology identity, creator, license and logical axioms remain unchanged. The
+version-specific citation, version fields, predecessor and modification date
+identify the new release.
+
 ## Citing DKGM
 
 Cite the specific DKGM vocabulary version used, separately from the DirectKG
-converter software. For version 0.1.3:
+converter software. For version 0.1.4:
 
-> Barcelos, P. P. F. (2026). *DirectKG Mereology Vocabulary*, version 0.1.3.
-> https://w3id.org/directkg/vocab/dkgm/0.1.3
+> Barcelos, P. P. F. (2026). *DirectKG Mereology Vocabulary*, version 0.1.4.
+> https://w3id.org/directkg/vocab/dkgm/0.1.4
 
 The versioned Turtle source provides this citation as
 `dcterms:bibliographicCitation` from 0.1.2 onward. The generated HTML displays
@@ -96,13 +103,16 @@ mixed timezone presence must establish an unambiguous order across the possible
 14-hour offset range. No execution-machine timezone or build timestamp is added.
 
 `SOURCE_CONTRACTS` in `scripts/build.py` explicitly registers releases `0.1.0`,
-`0.1.1`, `0.1.2` and `0.1.3`, sharing the same property/chain inventory.
+`0.1.1`, `0.1.2`, `0.1.3` and `0.1.4`, sharing the same property/chain inventory.
 Versions `0.1.1` onward also require term `rdfs:isDefinedBy`, verified project links, focused
 English scope notes and examples, and `owl:priorVersion` derived from the actual
-preceding release. Versions `0.1.2` and `0.1.3` additionally require their approved
-version-specific bibliographic citation as a single English literal. Version
-`0.1.3` requires exactly the seven approved English keywords and the stable
-landing-page IRI; earlier contracts do not permit these new predicates.
+preceding release. Versions `0.1.2` onward additionally require their approved
+version-specific bibliographic citation as a single English literal. Versions
+`0.1.3` and `0.1.4` require exactly the seven approved English keywords and the stable
+landing-page IRI; earlier contracts do not permit these new predicates. Version
+`0.1.4` also requires the additional focused English examples for `subCollectionOf`,
+`subQuantityOf` and `componentOf`, and scope notes for `subCollectionOf` and
+`subQuantityOf`. Earlier contracts retain their original annotation requirements.
 For subsequent releases, retain the citation metadata in the reviewed contract.
 Reuse the preceding contract when its rules and citation components remain
 appropriate; review the author, title and citation year when they change.

@@ -441,6 +441,73 @@ class ValidationTests(unittest.TestCase):
         self.assertIn("require --check-only", result.stderr)
 
 
+class PropertyDocumentationReleaseTests(unittest.TestCase):
+    """R07: the approved 0.1.4 additions and release-specific requirements."""
+
+    def test_exact_annotations_and_no_other_graph_changes(self):
+        history = build.releases()
+        previous = SOURCE.with_name("dkgm-vocabulary-v0.1.3.ttl")
+        current = SOURCE.with_name("dkgm-vocabulary-v0.1.4.ttl")
+        build.validate_release(current, history)
+        graph = build._source_graph(current)
+        old = build._source_graph(previous)
+        expected = (
+            (build.DKGM.subCollectionOf, SKOS.example, Literal(
+                "If ex:heartFaceCardCollection dkgm:subCollectionOf ex:heartCardCollection and ex:heartCardCollection dkgm:subCollectionOf ex:deckOfCards, the generic property chain entails ex:heartFaceCardCollection dkgm:subCollectionOf ex:deckOfCards.", lang="en")),
+            (build.DKGM.subCollectionOf, SKOS.scopeNote, Literal(
+                "A conclusion inferred by this property chain uses the generic dkgm:subCollectionOf property; the chain alone does not entail a corresponding assertion using any particular source-specific subproperty.", lang="en")),
+            (build.DKGM.subQuantityOf, SKOS.example, Literal(
+                "If ex:waterInPlasma dkgm:subQuantityOf ex:plasmaInBlood and ex:plasmaInBlood dkgm:subQuantityOf ex:blood, the generic property chain entails ex:waterInPlasma dkgm:subQuantityOf ex:blood.", lang="en")),
+            (build.DKGM.subQuantityOf, SKOS.scopeNote, Literal(
+                "A conclusion inferred by this property chain uses the generic dkgm:subQuantityOf property; the chain alone does not entail a corresponding assertion using any particular source-specific subproperty.", lang="en")),
+            (build.DKGM.componentOf, SKOS.example, Literal(
+                "If ex:engine dkgm:componentOf ex:powertrain and ex:powertrain dkgm:componentOf ex:vehicle, DKGM does not entail ex:engine dkgm:componentOf ex:vehicle from these assertions alone.", lang="en")),
+        )
+        self.assertEqual(set(build.SOURCE_CONTRACTS["0.1.4"].required_term_annotations),
+                         {(term, predicate) for term, predicate, _ in expected})
+        for term, predicate, value in expected:
+            self.assertEqual(set(graph.objects(term, predicate)), {value})
+            graph.remove((term, predicate, value))
+        for predicate in (DCTERMS.bibliographicCitation, DCTERMS.modified,
+                          OWL.priorVersion, OWL.versionIRI, OWL.versionInfo):
+            old.remove((build.ONTOLOGY, predicate, None))
+            graph.remove((build.ONTOLOGY, predicate, None))
+        self.assertTrue(isomorphic(old, graph))
+
+    def test_missing_invalid_or_nonenglish_added_annotations_are_rejected(self):
+        history = build.releases()
+        source = SOURCE.with_name("dkgm-vocabulary-v0.1.4.ttl")
+        for term, predicate in (
+            (build.DKGM.subCollectionOf, SKOS.example),
+            (build.DKGM.subCollectionOf, SKOS.scopeNote),
+            (build.DKGM.subQuantityOf, SKOS.example),
+            (build.DKGM.subQuantityOf, SKOS.scopeNote),
+            (build.DKGM.componentOf, SKOS.example),
+        ):
+            for values in ((), (Literal(""),), (Literal("Text"),),
+                           (Literal("Tekst", lang="nl"),), (EX.text,)):
+                with self.subTest(term=term, predicate=predicate, values=values):
+                    graph = build._source_graph(source)
+                    graph.remove((term, predicate, None))
+                    for value in values:
+                        graph.add((term, predicate, value))
+                    with tempfile.TemporaryDirectory() as directory:
+                        candidate = Path(directory) / source.name
+                        graph.serialize(candidate, format="turtle")
+                        with self.assertRaisesRegex(ValueError, str(predicate)):
+                            build.validate_release(candidate, history)
+
+    def test_historical_contracts_do_not_acquire_new_requirements(self):
+        history = build.releases()
+        for version in ("0.1.0", "0.1.1", "0.1.2", "0.1.3"):
+            with self.subTest(version=version):
+                self.assertEqual(build.SOURCE_CONTRACTS[version].required_term_annotations, ())
+                historical = SOURCE.with_name(f"dkgm-vocabulary-v{version}.ttl")
+                before = historical.read_bytes()
+                build.validate_release(historical, history)
+                self.assertEqual(historical.read_bytes(), before)
+
+
 BASE_VERSION = build.BASE + "/0.1.0"
 
 

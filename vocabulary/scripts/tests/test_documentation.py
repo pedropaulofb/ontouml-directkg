@@ -255,5 +255,47 @@ class DocumentationTests(unittest.TestCase):
                     (latest / name).write_bytes(original)
 
 
+class PropertyDocumentationReleaseTests(unittest.TestCase):
+    """Check R07 term annotations in the generated 0.1.4 snapshot."""
+
+    def test_new_examples_and_scope_notes_match_the_rdf_source(self):
+        source = SOURCE.with_name("dkgm-vocabulary-v0.1.4.ttl")
+        page = source.with_suffix(".html")
+        history = build.releases()
+        build.check_documentation(page, "0.1.4", source, history)
+        graph = build._source_graph(source)
+        html = page.read_text(encoding="utf-8")
+        for term, predicate in (
+            ("subCollectionOf", SKOS.example),
+            ("subCollectionOf", SKOS.scopeNote),
+            ("subQuantityOf", SKOS.example),
+            ("subQuantityOf", SKOS.scopeNote),
+            ("componentOf", SKOS.example),
+        ):
+            with self.subTest(term=term, predicate=predicate):
+                soup = BeautifulSoup(html, "html.parser")
+                rows = build._rows(soup.select_one(f"#{term} table"), predicate)
+                self.assertEqual(len(rows), 1)
+                expected = {(str(value), value.language)
+                            for value in graph.objects(build.DKGM[term], predicate)}
+                self.assertTrue(expected)
+                self.assertEqual({(p.get_text(), p.get("lang")) for p in rows[0].select("td p")},
+                                 expected)
+                for mutation in ("missing", "text", "language"):
+                    with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as directory:
+                        soup = BeautifulSoup(html, "html.parser")
+                        row = build._rows(soup.select_one(f"#{term} table"), predicate)[0]
+                        if mutation == "missing":
+                            row.decompose()
+                        elif mutation == "text":
+                            row.find("p").string = "Incorrect annotation text"
+                        else:
+                            row.find("p")["lang"] = "fr"
+                        candidate = Path(directory) / "vocabulary.html"
+                        candidate.write_text(str(soup), encoding="utf-8")
+                        with self.assertRaisesRegex(ValueError, str(predicate)):
+                            build.check_documentation(candidate, "0.1.4", source, history)
+
+
 if __name__ == "__main__":
     unittest.main()

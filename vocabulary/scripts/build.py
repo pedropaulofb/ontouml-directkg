@@ -10,7 +10,7 @@ import re
 import shutil
 import subprocess
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal, localcontext
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -103,6 +103,7 @@ class SourceContract:
     citation: CitationMetadata | None = None
     keywords: tuple[str, ...] = ()
     landing_page: URIRef | None = None
+    required_term_annotations: tuple[tuple[URIRef, URIRef], ...] = ()
 
 # DK-GEN-04 in the 2026-10-21 specification and the released 0.1.0 graph.
 # One table supplies both the property inventory and ordered chain expectations.
@@ -134,6 +135,18 @@ SOURCE_CONTRACTS["0.1.3"] = SourceContract(
         "component-whole relations", "OntoUML",
     ),
     landing_page=URIRef(f"{BASE}/docs"),
+)
+
+# Property-documentation patch; preserve the preceding metadata and logical core.
+SOURCE_CONTRACTS["0.1.4"] = replace(
+    SOURCE_CONTRACTS["0.1.3"],
+    required_term_annotations=(
+        (DKGM.subCollectionOf, SKOS.example),
+        (DKGM.subCollectionOf, SKOS.scopeNote),
+        (DKGM.subQuantityOf, SKOS.example),
+        (DKGM.subQuantityOf, SKOS.scopeNote),
+        (DKGM.componentOf, SKOS.example),
+    ),
 )
 
 # RFC 5646 syntax, without a network-dependent language registry lookup.
@@ -443,6 +456,9 @@ def validate_release(file: Path, history: list[Path] | None = None) -> None:
                                    (DKGM.memberOf, SKOS.example),
                                    (DKGM.componentOf, SKOS.scopeNote)):
             _text(file, subject, predicate, _values(file, graph, subject, predicate), english=True)
+
+    for subject, predicate in policy.required_term_annotations:
+        _text(file, subject, predicate, _values(file, graph, subject, predicate), english=True)
 
     for node in set(graph.all_nodes()) | set(graph.predicates()):
         if isinstance(node, URIRef) and str(node).startswith(str(DKGM)):
