@@ -87,6 +87,7 @@ def check_identifier_text(file: Path, text: str) -> None:
 class SourceContract:
     properties: dict
     documented: bool = False
+    citation: str | None = None
 
 # DK-GEN-04 in the 2026-10-21 specification and the released 0.1.0 graph.
 # One table supplies both the property inventory and ordered chain expectations.
@@ -102,6 +103,12 @@ SOURCE_CONTRACTS = {
 }
 # Descriptive additions and documentation requirements; the logical map is shared.
 SOURCE_CONTRACTS["0.1.1"] = SourceContract(SOURCE_CONTRACTS["0.1.0"].properties, documented=True)
+# Citation-only patch: preserve the historical contracts and the logical core.
+SOURCE_CONTRACTS["0.1.2"] = SourceContract(
+    SOURCE_CONTRACTS["0.1.1"].properties, documented=True,
+    citation=("Barcelos, P. P. F. (2026). DirectKG Mereology Vocabulary, "
+              "version 0.1.2. https://w3id.org/directkg/vocab/dkgm/0.1.2"),
+)
 
 # RFC 5646 syntax, without a network-dependent language registry lookup.
 LANGUAGE_RE = re.compile(r"""
@@ -326,6 +333,11 @@ def validate_release(file: Path, history: list[Path] | None = None) -> None:
 
     for predicate in (DCTERMS.title, DCTERMS.description):
         _text(file, ONTOLOGY, predicate, _values(file, graph, ONTOLOGY, predicate))
+    if policy.citation is not None:
+        value = _values(file, graph, ONTOLOGY, DCTERMS.bibliographicCitation, single=True).pop()
+        expected = Literal(policy.citation, lang="en")
+        _check(file, ONTOLOGY, DCTERMS.bibliographicCitation, value == expected,
+               f"the approved version-specific citation {expected.n3()}", value.n3())
     creators = _values(file, graph, ONTOLOGY, DCTERMS.creator)
     for creator in creators:
         _check(file, ONTOLOGY, DCTERMS.creator, isinstance(creator, URIRef),
@@ -415,6 +427,8 @@ def validate_release(file: Path, history: list[Path] | None = None) -> None:
     if policy.documented:
         ontology_annotations.update({OWL.priorVersion, SKOS.scopeNote})
         term_annotations.update({RDFS.isDefinedBy, SKOS.scopeNote, SKOS.example})
+    if policy.citation is not None:
+        ontology_annotations.add(DCTERMS.bibliographicCitation)
     for subject, predicate, value in graph:
         if (subject, predicate, value) in approved:
             continue
@@ -713,19 +727,23 @@ def _customize_current(soup, graph, source, history):
         if labels:
             paragraph.append(f" ({creator})")
         field.append(paragraph)
-    # PyLODE does not consistently include ontology scope notes in metadata.
-    existing = metadata.select(f'dt a[href="{SKOS.scopeNote}"]')
-    if existing:
-        field = _metadata_field(soup, SKOS.scopeNote, source)
-    else:
-        wrapper = soup.new_tag("div")
-        header = soup.new_tag("dt")
-        header.append(_link(soup, SKOS.scopeNote, "Scope Notes"))
-        wrapper.append(header)
-        field = soup.new_tag("dd")
-        wrapper.append(field)
-        metadata.find("dl").append(wrapper)
-    _paragraphs(soup, field, graph.objects(ONTOLOGY, SKOS.scopeNote))
+    # Ensure approved ontology text fields appear exactly as in the source.
+    fields = [(SKOS.scopeNote, "Scope Notes")]
+    if SOURCE_CONTRACTS[version].citation is not None:
+        fields.append((DCTERMS.bibliographicCitation, "Bibliographic Citation"))
+    for predicate, title in fields:
+        existing = metadata.select(f'dt a[href="{predicate}"]')
+        if existing:
+            field = _metadata_field(soup, predicate, source)
+        else:
+            wrapper = soup.new_tag("div")
+            header = soup.new_tag("dt")
+            header.append(_link(soup, predicate, title))
+            wrapper.append(header)
+            field = soup.new_tag("dd")
+            wrapper.append(field)
+            metadata.find("dl").append(wrapper)
+        _paragraphs(soup, field, graph.objects(ONTOLOGY, predicate))
 
     brand = _link(soup, PROJECT_DOCS, "")
     brand["id"] = "dkgm-brand"
@@ -833,6 +851,10 @@ def _check_current_documentation(file, soup, source, history):
                 f"{file}: creator name/identifier mismatch for {creator}")
     _check_text_display(file, ONTOLOGY, SKOS.scopeNote,
                         _metadata_field(soup, SKOS.scopeNote, file), graph.objects(ONTOLOGY, SKOS.scopeNote))
+    if SOURCE_CONTRACTS[version].citation is not None:
+        predicate = DCTERMS.bibliographicCitation
+        _check_text_display(file, ONTOLOGY, predicate,
+                            _metadata_field(soup, predicate, file), graph.objects(ONTOLOGY, predicate))
     for predicate in (OWL.priorVersion, RDFS.seeAlso):
         expected = set(map(str, graph.objects(ONTOLOGY, predicate)))
         field = _metadata_field(soup, predicate, file)
