@@ -8,8 +8,6 @@
 
 **OntoUML DirectKG** is an independent open-source project to transform [OntoUML](https://ontouml.org/) conceptual models into **domain-oriented RDF/OWL ontologies**. The intended output describes the modeled domain—its classes, properties, and selected logical constraints—rather than reproducing the OntoUML metamodel, diagrams, or JSON export structure.
 
-The project is **not an official OntoUML project, tool, or implementation**.
-
 It is intended for OntoUML modelers, ontology engineers, knowledge-graph developers, and contributors implementing the transformation.
 
 > **Current status: development implementation.** The repository provides a source-installable Python library and CLI, version `0.0.0.dev1`, alongside the accepted specification, mereology vocabulary and development tests. A bounded conversion is verified in [Getting started](documentation/site/getting-started.md). This does not establish complete transformation conformance or a published package release; unresolved implementation and test-binding limits remain.
