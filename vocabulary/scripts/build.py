@@ -84,10 +84,22 @@ def check_identifier_text(file: Path, text: str) -> None:
 
 
 @dataclass(frozen=True)
+class CitationMetadata:
+    """Reviewed citation components, independent of the version being prepared."""
+    author: str
+    year: int
+    title: str
+
+    def literal(self, version: str) -> Literal:
+        return Literal(f"{self.author} ({self.year}). {self.title}, "
+                       f"version {version}. {BASE}/{version}", lang="en")
+
+
+@dataclass(frozen=True)
 class SourceContract:
     properties: dict
     documented: bool = False
-    citation: str | None = None
+    citation: CitationMetadata | None = None
 
 # DK-GEN-04 in the 2026-10-21 specification and the released 0.1.0 graph.
 # One table supplies both the property inventory and ordered chain expectations.
@@ -106,8 +118,7 @@ SOURCE_CONTRACTS["0.1.1"] = SourceContract(SOURCE_CONTRACTS["0.1.0"].properties,
 # Citation-only patch: preserve the historical contracts and the logical core.
 SOURCE_CONTRACTS["0.1.2"] = SourceContract(
     SOURCE_CONTRACTS["0.1.1"].properties, documented=True,
-    citation=("Barcelos, P. P. F. (2026). DirectKG Mereology Vocabulary, "
-              "version 0.1.2. https://w3id.org/directkg/vocab/dkgm/0.1.2"),
+    citation=CitationMetadata("Barcelos, P. P. F.", 2026, "DirectKG Mereology Vocabulary"),
 )
 
 # RFC 5646 syntax, without a network-dependent language registry lookup.
@@ -335,7 +346,7 @@ def validate_release(file: Path, history: list[Path] | None = None) -> None:
         _text(file, ONTOLOGY, predicate, _values(file, graph, ONTOLOGY, predicate))
     if policy.citation is not None:
         value = _values(file, graph, ONTOLOGY, DCTERMS.bibliographicCitation, single=True).pop()
-        expected = Literal(policy.citation, lang="en")
+        expected = policy.citation.literal(version)
         _check(file, ONTOLOGY, DCTERMS.bibliographicCitation, value == expected,
                f"the approved version-specific citation {expected.n3()}", value.n3())
     creators = _values(file, graph, ONTOLOGY, DCTERMS.creator)
@@ -462,6 +473,7 @@ def prepare_release(draft: Path, increment: str, base: str | None = None) -> Pat
 
     A maintainer edits the draft's annotations and factual modified date first.
     Existing releases supply the next version and predecessor automatically.
+    The reviewed citation components supply the version-specific citation.
     """
     check_immutable(base)
     history = releases()
@@ -474,6 +486,8 @@ def prepare_release(draft: Path, increment: str, base: str | None = None) -> Pat
             f"{target}: refusing to overwrite an existing release artifact")
     require(version in SOURCE_CONTRACTS, f"{target}: register the reviewed source contract first")
     graph = _source_graph(draft)
+    previous_graph = _source_graph(previous)
+    policy = SOURCE_CONTRACTS[version]
     expected = predecessor(target, history)
     # A draft may start as a copy of the preceding release or already name the
     # new version. Conflicting version fields are not silently repaired.
@@ -486,7 +500,7 @@ def prepare_release(draft: Path, increment: str, base: str | None = None) -> Pat
            and iri == URIRef(f"{BASE}/{info}"),
            "a consistent preceding or prepared version IRI/information pair", f"{iri.n3()}, {info.n3()}")
     values = set(graph.objects(ONTOLOGY, OWL.priorVersion))
-    inherited = set(_source_graph(previous).objects(ONTOLOGY, OWL.priorVersion))
+    inherited = set(previous_graph.objects(ONTOLOGY, OWL.priorVersion))
     _check(draft, ONTOLOGY, OWL.priorVersion,
            not values or values == {expected}
            or (str(info) == version_of(previous) and values == inherited),
@@ -495,6 +509,22 @@ def prepare_release(draft: Path, increment: str, base: str | None = None) -> Pat
     graph.set((ONTOLOGY, OWL.versionInfo, Literal(version)))
     graph.set((ONTOLOGY, OWL.versionIRI, URIRef(f"{BASE}/{version}")))
     graph.set((ONTOLOGY, OWL.priorVersion, expected))
+
+    # From the first citation-bearing release onward, do not silently drop
+    # citation requirements when registering a new contract.
+    predicate = DCTERMS.bibliographicCitation
+    inherited_citations = set(previous_graph.objects(ONTOLOGY, predicate))
+    _check(draft, ONTOLOGY, predicate, policy.citation is not None or not inherited_citations,
+           "reviewed citation metadata for the next release", "no citation metadata in the new contract")
+    if policy.citation is not None:
+        citation = policy.citation.literal(version)
+        values = set(graph.objects(ONTOLOGY, predicate))
+        _check(draft, ONTOLOGY, predicate,
+               not values or values == {citation} or values == inherited_citations,
+               f"no citation, the prepared citation {citation.n3()}, "
+               "or the unchanged preceding release citation",
+               sorted(value.n3() for value in values))
+        graph.set((ONTOLOGY, predicate, citation))
     graph.bind("dkgm", DKGM)
     with tempfile.TemporaryDirectory() as temporary:
         candidate = Path(temporary) / target.name

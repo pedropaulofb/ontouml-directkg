@@ -39,8 +39,8 @@ converter software. For version 0.1.2:
 > https://w3id.org/directkg/vocab/dkgm/0.1.2
 
 The versioned Turtle source provides this citation as
-`dcterms:bibliographicCitation` from 0.1.2 onward when required by the release
-contract. The generated HTML displays the corresponding citation. Earlier
+`dcterms:bibliographicCitation` from 0.1.2 onward. The generated HTML displays
+the corresponding citation. Earlier
 released RDF and HTML remain unchanged; use the relevant historical version IRI
 when citing those releases.
 
@@ -94,6 +94,13 @@ and `0.1.2` also require term `rdfs:isDefinedBy`, verified project links, focuse
 English scope notes and examples, and `owl:priorVersion` derived from the actual
 preceding release. Version `0.1.2` additionally requires its approved
 version-specific bibliographic citation as a single English literal.
+For subsequent releases, retain the citation metadata in the reviewed contract.
+Reuse the preceding contract when its rules and citation components remain
+appropriate; review the author, title and citation year when they change.
+The year is explicitly approved in the contract, not inferred from the
+modification date or the execution clock. The citation's version and persistent
+version IRI are derived automatically from the release version, using the same
+formatter for preparation and validation.
 An unregistered release fails with a request for a reviewed contract, rather
 than silently inheriting rules that might be wrong for it. Future accepted
 evolution must preserve the historical registration and deliberately add the
@@ -115,8 +122,14 @@ python vocabulary/scripts/build.py --prepare-release patch --draft /path/to/edit
 Preparation validates existing sources, calculates the next version numerically,
 and derives the immediate predecessor's version IRI from discovered release files.
 It sets the draft's version fields and `owl:priorVersion` in a **new** versioned
-Turtle file. A draft may identify either the preceding or prepared version. An
-unchanged predecessor inherited from a copy of the preceding release is advanced
+Turtle file. For a citation-bearing release it also automatically generates
+`dcterms:bibliographicCitation` from the reviewed citation components and the
+calculated release version. A missing citation, the exact new citation, or the
+unchanged preceding release citation is accepted in the draft; other conflicting
+or ambiguous values are rejected. A subsequent release contract must retain
+reviewed citation metadata once a preceding release has a citation.
+A draft may identify either the preceding or prepared version. An unchanged
+predecessor inherited from a copy of the preceding release is advanced
 automatically; conflicting or ambiguous values are rejected. Existing Turtle or
 HTML targets are never overwritten, and failed source validation creates no
 release. The input draft, historical files, HTML and `latest/` stay unchanged.

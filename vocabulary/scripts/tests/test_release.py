@@ -188,11 +188,13 @@ class ReleaseTests(unittest.TestCase):
         first = build.prepare_release(self.draft, "patch")
         before = first.read_bytes()
         shutil.copyfile(first, self.draft)
-        with patch.dict(build.SOURCE_CONTRACTS, {"0.1.2": MODERN}):
-            second = build.prepare_release(self.draft, "patch")
-            self.assertEqual(Graph().parse(second).value(build.ONTOLOGY, OWL.priorVersion),
-                             URIRef(build.BASE + "/0.1.1"))
-            build.validate_release(second)
+        second = build.prepare_release(self.draft, "patch")
+        graph = Graph().parse(second)
+        self.assertEqual(graph.value(build.ONTOLOGY, OWL.priorVersion),
+                         URIRef(build.BASE + "/0.1.1"))
+        self.assertEqual(graph.value(build.ONTOLOGY, DCTERMS.bibliographicCitation),
+                         build.SOURCE_CONTRACTS["0.1.2"].citation.literal("0.1.2"))
+        build.validate_release(second)
         self.assertEqual(first.read_bytes(), before)
 
     def test_numeric_predecessor_after_multiple_historical_releases(self):

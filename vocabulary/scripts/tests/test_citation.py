@@ -2,6 +2,7 @@
 import shutil
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
@@ -87,7 +88,10 @@ class CitationSourceTests(unittest.TestCase):
                 source = HISTORY / f"dkgm-vocabulary-v{version}.{suffix}"
                 shutil.copyfile(source, versioned / source.name)
         draft = self.directory / "draft.ttl"
-        shutil.copyfile(NEW, draft)
+        # No manually prepared citation is needed, even for the first
+        # citation-bearing release.
+        self.graph.remove((build.ONTOLOGY, PREDICATE, None))
+        self.graph.serialize(draft, format="turtle")
         before = {path: path.read_bytes() for path in versioned.iterdir()}
         with patch.object(build, "ROOT", self.directory):
             target = build.prepare_release(draft, "patch")
@@ -97,6 +101,83 @@ class CitationSourceTests(unittest.TestCase):
         self.assertTrue(all(path.read_bytes() == original for path, original in before.items()))
         self.assertFalse(target.with_suffix(".html").exists())
         self.assertFalse((self.directory / "vocabulary/latest").exists())
+
+    def _future_release_fixture(self, directory):
+        versioned = directory / "vocabulary/versioned"
+        versioned.mkdir(parents=True)
+        for version in ("0.1.0", "0.1.1", "0.1.2"):
+            source = HISTORY / f"dkgm-vocabulary-v{version}.ttl"
+            shutil.copyfile(source, versioned / source.name)
+        return versioned
+
+    def test_future_patch_and_minor_citations_are_automatically_synchronized(self):
+        policy = build.SOURCE_CONTRACTS[VERSION]
+        for increment, version, year in (("patch", "0.1.3", 2026), ("minor", "0.2.0", 2027)):
+            expected = Literal(
+                f"Barcelos, P. P. F. ({year}). DirectKG Mereology Vocabulary, "
+                f"version {version}. https://w3id.org/directkg/vocab/dkgm/{version}",
+                lang="en",
+            )
+            next_policy = replace(policy, citation=replace(policy.citation, year=year))
+            for draft_form in ("inherited", "absent", "prepared"):
+                with self.subTest(increment=increment, draft_form=draft_form):
+                    with tempfile.TemporaryDirectory() as temporary:
+                        root = Path(temporary)
+                        versioned = self._future_release_fixture(root)
+                        graph = build._source_graph(NEW)
+                        if draft_form == "absent":
+                            graph.remove((build.ONTOLOGY, PREDICATE, None))
+                        elif draft_form == "prepared":
+                            graph.set((build.ONTOLOGY, PREDICATE, expected))
+                        draft = root / "draft.ttl"
+                        graph.serialize(draft, format="turtle")
+                        original = draft.read_bytes()
+                        before = {path: path.read_bytes() for path in versioned.iterdir()}
+                        with patch.object(build, "ROOT", root), \
+                                patch.dict(build.SOURCE_CONTRACTS, {version: next_policy}):
+                            target = build.prepare_release(draft, increment)
+                            build.validate_release(target)
+                            result = build._source_graph(target)
+                            self.assertEqual(set(result.objects(build.ONTOLOGY, PREDICATE)), {expected})
+                            self.assertEqual(result.value(build.ONTOLOGY, OWL.versionInfo), Literal(version))
+                            self.assertEqual(result.value(build.ONTOLOGY, OWL.versionIRI),
+                                             URIRef(build.BASE + "/" + version))
+                            self.assertEqual(result.value(build.ONTOLOGY, OWL.priorVersion),
+                                             URIRef(build.BASE + "/" + VERSION))
+                            # Ordinary validation must reject a stale citation,
+                            # not silently repair it.
+                            result.set((build.ONTOLOGY, PREDICATE, CITATION))
+                            result.serialize(target, format="turtle")
+                            stale = target.read_bytes()
+                            with self.assertRaisesRegex(ValueError, "bibliographicCitation"):
+                                build.validate_release(target)
+                            self.assertEqual(target.read_bytes(), stale)
+                        self.assertEqual(draft.read_bytes(), original)
+                        self.assertTrue(all(path.read_bytes() == data for path, data in before.items()))
+
+    def test_conflicting_draft_citations_and_missing_reviewed_metadata_are_rejected(self):
+        policy = build.SOURCE_CONTRACTS[VERSION]
+        for next_policy, values in (
+            (policy, [Literal("Incorrect citation", lang="en")]),
+            (policy, [CITATION, Literal("Conflicting citation", lang="en")]),
+            (replace(policy, citation=None), [CITATION]),
+        ):
+            with self.subTest(values=values, citation_policy=next_policy.citation):
+                with tempfile.TemporaryDirectory() as temporary:
+                    root = Path(temporary)
+                    versioned = self._future_release_fixture(root)
+                    graph = build._source_graph(NEW)
+                    graph.remove((build.ONTOLOGY, PREDICATE, None))
+                    for value in values:
+                        graph.add((build.ONTOLOGY, PREDICATE, value))
+                    draft = root / "draft.ttl"
+                    graph.serialize(draft, format="turtle")
+                    before = {path: path.read_bytes() for path in versioned.iterdir()}
+                    with patch.object(build, "ROOT", root), \
+                            patch.dict(build.SOURCE_CONTRACTS, {"0.1.3": next_policy}):
+                        with self.assertRaisesRegex(ValueError, "bibliographicCitation"):
+                            build.prepare_release(draft, "patch")
+                    self.assertEqual({path: path.read_bytes() for path in versioned.iterdir()}, before)
 
 
 class CitationDocumentationTests(unittest.TestCase):
