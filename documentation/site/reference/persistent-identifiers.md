@@ -61,16 +61,17 @@ PID paths in these tables are relative to `https://w3id.org/directkg`. Destinati
 | `/vocab/dkgm/X.Y.Z/docs` | Version-specific HTML documentation | `SITE/vocabulary/versioned/dkgm-vocabulary-vX.Y.Z.html` | 302 | Versioned document |
 | `/vocab/dkgm/X.Y.Z/spec` | Alternative version-specific HTML alias | `SITE/vocabulary/versioned/dkgm-vocabulary-vX.Y.Z.html` | 302 | Same document as `/docs` |
 
-The registered paths for GitHub releases include `vX.Y.Z`; vocabulary version paths use `X.Y.Z` **without** the `v`. The existing vocabulary releases are **0.1.0** and **0.1.1**, with 0.1.1 current; the patterns do not establish that other releases or packages have been published.
+The registered paths for GitHub releases include `vX.Y.Z`; vocabulary version paths use `X.Y.Z` **without** the `v`. The versioned vocabulary sources are **0.1.0**, **0.1.1** and **0.1.2**. The highest release, 0.1.2, becomes current through the vocabulary publication process; the patterns alone do not establish that releases or packages have been deployed.
 
 ## Vocabulary ontology and term IRIs
 
-The [current DKGM Turtle artifact](https://github.com/pedropaulofb/ontouml-directkg/blob/main/vocabulary/latest/dkgm-vocabulary.ttl) declares the following:
+The [current DKGM Turtle artifact](https://github.com/pedropaulofb/ontouml-directkg/blob/main/vocabulary/latest/dkgm-vocabulary.ttl) declares the following after promotion of the 0.1.2 release:
 
 | Kind | IRI | Meaning |
 | --- | --- | --- |
 | Ontology identity | `https://w3id.org/directkg/vocab/dkgm` | Current DKGM ontology |
-| Current `owl:versionIRI` | `https://w3id.org/directkg/vocab/dkgm/0.1.1` | Current version 0.1.1 |
+| Current `owl:versionIRI` | `https://w3id.org/directkg/vocab/dkgm/0.1.2` | Version 0.1.2 after publication |
+| Earlier `owl:versionIRI` | `https://w3id.org/directkg/vocab/dkgm/0.1.1` | Corrected version 0.1.1 |
 | Earlier `owl:versionIRI` | `https://w3id.org/directkg/vocab/dkgm/0.1.0` | Corrected version 0.1.0 |
 | RDF term namespace | `https://w3id.org/directkg/vocab/dkgm#` | Prefix for the generic property IRIs |
 

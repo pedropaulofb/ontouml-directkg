@@ -88,13 +88,14 @@ class IdentifierMigrationTests(unittest.TestCase):
 
     def test_all_rdf_representations_declare_exact_ontology_version_and_terms(self):
         vocabulary = REPOSITORY / 'vocabulary'
-        sources = [*sorted((vocabulary / 'versioned').glob('*.ttl')), vocabulary / 'latest/dkgm-vocabulary.ttl']
-        for source in sources:
+        history = build.releases(vocabulary / 'versioned')
+        sources = [(source, build.version_of(source)) for source in history]
+        sources.append((vocabulary / 'latest/dkgm-vocabulary.ttl', build.version_of(history[-1])))
+        for source, version in sources:
             with self.subTest(path=source):
                 graph = Graph().parse(source)
                 ontology = URIRef(CANONICAL)
                 self.assertEqual(set(graph.subjects(RDF.type, OWL.Ontology)), {ontology})
-                version = '0.1.0' if 'v0.1.0' in source.name else '0.1.1'
                 self.assertEqual(set(graph.objects(ontology, OWL.versionIRI)), {URIRef(CANONICAL + '/' + version)})
                 self.assertEqual(set(graph.subjects(RDF.type, OWL.ObjectProperty)), {
                     URIRef(CANONICAL + '#' + name)
@@ -143,7 +144,13 @@ class IdentifierMigrationTests(unittest.TestCase):
             git('update-ref', build.TRUSTED_MAIN, anchor)
             for name in build.IDENTIFIER_CORRECTION:
                 shutil.copyfile(REPOSITORY / name, root / name)
-            shutil.copytree(REPOSITORY / 'vocabulary/latest', root / 'vocabulary/latest')
+            # This fixture represents the historical 0.1.1 publication, not
+            # whichever release is current in the real checkout.
+            latest = root / 'vocabulary/latest'
+            latest.mkdir()
+            for suffix, name in (('ttl', build.LATEST_NAME), ('html', 'index.html')):
+                shutil.copyfile(REPOSITORY / f'vocabulary/versioned/dkgm-vocabulary-v0.1.1.{suffix}',
+                                latest / name)
             corrected = commit('Apply the exact approved identity correction')
             with patch.object(build, 'ROOT', root), patch.object(build, 'PUBLICATION_ANCHOR', anchor):
                 build.check_immutable(anchor)

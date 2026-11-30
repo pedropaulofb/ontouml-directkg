@@ -84,9 +84,22 @@ def check_identifier_text(file: Path, text: str) -> None:
 
 
 @dataclass(frozen=True)
+class CitationMetadata:
+    """Reviewed citation components, independent of the version being prepared."""
+    author: str
+    year: int
+    title: str
+
+    def literal(self, version: str) -> Literal:
+        return Literal(f"{self.author} ({self.year}). {self.title}, "
+                       f"version {version}. {BASE}/{version}", lang="en")
+
+
+@dataclass(frozen=True)
 class SourceContract:
     properties: dict
     documented: bool = False
+    citation: CitationMetadata | None = None
 
 # DK-GEN-04 in the 2026-10-21 specification and the released 0.1.0 graph.
 # One table supplies both the property inventory and ordered chain expectations.
@@ -102,6 +115,11 @@ SOURCE_CONTRACTS = {
 }
 # Descriptive additions and documentation requirements; the logical map is shared.
 SOURCE_CONTRACTS["0.1.1"] = SourceContract(SOURCE_CONTRACTS["0.1.0"].properties, documented=True)
+# Citation-only patch: preserve the historical contracts and the logical core.
+SOURCE_CONTRACTS["0.1.2"] = SourceContract(
+    SOURCE_CONTRACTS["0.1.1"].properties, documented=True,
+    citation=CitationMetadata("Barcelos, P. P. F.", 2026, "DirectKG Mereology Vocabulary"),
+)
 
 # RFC 5646 syntax, without a network-dependent language registry lookup.
 LANGUAGE_RE = re.compile(r"""
@@ -324,8 +342,29 @@ def validate_release(file: Path, history: list[Path] | None = None) -> None:
     policy = SOURCE_CONTRACTS[version]
     contract = policy.properties
 
+    # Directly supplied release sources must satisfy the same citation
+    # continuity requirement as sources created by prepare_release.
+    if policy.citation is None:
+        earlier_citation_versions = {
+            earlier for earlier, earlier_policy in SOURCE_CONTRACTS.items()
+            if earlier_policy.citation is not None
+            and version_key(earlier) < version_key(version)
+        }
+        if earlier_citation_versions:
+            release_history = releases() if history is None else history
+            _check(file, ONTOLOGY, DCTERMS.bibliographicCitation,
+                   not any(version_of(source) in earlier_citation_versions
+                           for source in release_history),
+                   "reviewed citation metadata after a citation-bearing release",
+                   "no citation metadata in the release contract")
+
     for predicate in (DCTERMS.title, DCTERMS.description):
         _text(file, ONTOLOGY, predicate, _values(file, graph, ONTOLOGY, predicate))
+    if policy.citation is not None:
+        value = _values(file, graph, ONTOLOGY, DCTERMS.bibliographicCitation, single=True).pop()
+        expected = policy.citation.literal(version)
+        _check(file, ONTOLOGY, DCTERMS.bibliographicCitation, value == expected,
+               f"the approved version-specific citation {expected.n3()}", value.n3())
     creators = _values(file, graph, ONTOLOGY, DCTERMS.creator)
     for creator in creators:
         _check(file, ONTOLOGY, DCTERMS.creator, isinstance(creator, URIRef),
@@ -415,6 +454,8 @@ def validate_release(file: Path, history: list[Path] | None = None) -> None:
     if policy.documented:
         ontology_annotations.update({OWL.priorVersion, SKOS.scopeNote})
         term_annotations.update({RDFS.isDefinedBy, SKOS.scopeNote, SKOS.example})
+    if policy.citation is not None:
+        ontology_annotations.add(DCTERMS.bibliographicCitation)
     for subject, predicate, value in graph:
         if (subject, predicate, value) in approved:
             continue
@@ -448,6 +489,7 @@ def prepare_release(draft: Path, increment: str, base: str | None = None) -> Pat
 
     A maintainer edits the draft's annotations and factual modified date first.
     Existing releases supply the next version and predecessor automatically.
+    The reviewed citation components supply the version-specific citation.
     """
     check_immutable(base)
     history = releases()
@@ -460,6 +502,8 @@ def prepare_release(draft: Path, increment: str, base: str | None = None) -> Pat
             f"{target}: refusing to overwrite an existing release artifact")
     require(version in SOURCE_CONTRACTS, f"{target}: register the reviewed source contract first")
     graph = _source_graph(draft)
+    previous_graph = _source_graph(previous)
+    policy = SOURCE_CONTRACTS[version]
     expected = predecessor(target, history)
     # A draft may start as a copy of the preceding release or already name the
     # new version. Conflicting version fields are not silently repaired.
@@ -472,7 +516,7 @@ def prepare_release(draft: Path, increment: str, base: str | None = None) -> Pat
            and iri == URIRef(f"{BASE}/{info}"),
            "a consistent preceding or prepared version IRI/information pair", f"{iri.n3()}, {info.n3()}")
     values = set(graph.objects(ONTOLOGY, OWL.priorVersion))
-    inherited = set(_source_graph(previous).objects(ONTOLOGY, OWL.priorVersion))
+    inherited = set(previous_graph.objects(ONTOLOGY, OWL.priorVersion))
     _check(draft, ONTOLOGY, OWL.priorVersion,
            not values or values == {expected}
            or (str(info) == version_of(previous) and values == inherited),
@@ -481,6 +525,22 @@ def prepare_release(draft: Path, increment: str, base: str | None = None) -> Pat
     graph.set((ONTOLOGY, OWL.versionInfo, Literal(version)))
     graph.set((ONTOLOGY, OWL.versionIRI, URIRef(f"{BASE}/{version}")))
     graph.set((ONTOLOGY, OWL.priorVersion, expected))
+
+    # From the first citation-bearing release onward, do not silently drop
+    # citation requirements when registering a new contract.
+    predicate = DCTERMS.bibliographicCitation
+    inherited_citations = set(previous_graph.objects(ONTOLOGY, predicate))
+    _check(draft, ONTOLOGY, predicate, policy.citation is not None or not inherited_citations,
+           "reviewed citation metadata for the next release", "no citation metadata in the new contract")
+    if policy.citation is not None:
+        citation = policy.citation.literal(version)
+        values = set(graph.objects(ONTOLOGY, predicate))
+        _check(draft, ONTOLOGY, predicate,
+               not values or values == {citation} or values == inherited_citations,
+               f"no citation, the prepared citation {citation.n3()}, "
+               "or the unchanged preceding release citation",
+               sorted(value.n3() for value in values))
+        graph.set((ONTOLOGY, predicate, citation))
     graph.bind("dkgm", DKGM)
     with tempfile.TemporaryDirectory() as temporary:
         candidate = Path(temporary) / target.name
@@ -713,19 +773,23 @@ def _customize_current(soup, graph, source, history):
         if labels:
             paragraph.append(f" ({creator})")
         field.append(paragraph)
-    # PyLODE does not consistently include ontology scope notes in metadata.
-    existing = metadata.select(f'dt a[href="{SKOS.scopeNote}"]')
-    if existing:
-        field = _metadata_field(soup, SKOS.scopeNote, source)
-    else:
-        wrapper = soup.new_tag("div")
-        header = soup.new_tag("dt")
-        header.append(_link(soup, SKOS.scopeNote, "Scope Notes"))
-        wrapper.append(header)
-        field = soup.new_tag("dd")
-        wrapper.append(field)
-        metadata.find("dl").append(wrapper)
-    _paragraphs(soup, field, graph.objects(ONTOLOGY, SKOS.scopeNote))
+    # Ensure approved ontology text fields appear exactly as in the source.
+    fields = [(SKOS.scopeNote, "Scope Notes")]
+    if SOURCE_CONTRACTS[version].citation is not None:
+        fields.append((DCTERMS.bibliographicCitation, "Bibliographic Citation"))
+    for predicate, title in fields:
+        existing = metadata.select(f'dt a[href="{predicate}"]')
+        if existing:
+            field = _metadata_field(soup, predicate, source)
+        else:
+            wrapper = soup.new_tag("div")
+            header = soup.new_tag("dt")
+            header.append(_link(soup, predicate, title))
+            wrapper.append(header)
+            field = soup.new_tag("dd")
+            wrapper.append(field)
+            metadata.find("dl").append(wrapper)
+        _paragraphs(soup, field, graph.objects(ONTOLOGY, predicate))
 
     brand = _link(soup, PROJECT_DOCS, "")
     brand["id"] = "dkgm-brand"
@@ -833,6 +897,10 @@ def _check_current_documentation(file, soup, source, history):
                 f"{file}: creator name/identifier mismatch for {creator}")
     _check_text_display(file, ONTOLOGY, SKOS.scopeNote,
                         _metadata_field(soup, SKOS.scopeNote, file), graph.objects(ONTOLOGY, SKOS.scopeNote))
+    if SOURCE_CONTRACTS[version].citation is not None:
+        predicate = DCTERMS.bibliographicCitation
+        _check_text_display(file, ONTOLOGY, predicate,
+                            _metadata_field(soup, predicate, file), graph.objects(ONTOLOGY, predicate))
     for predicate in (OWL.priorVersion, RDFS.seeAlso):
         expected = set(map(str, graph.objects(ONTOLOGY, predicate)))
         field = _metadata_field(soup, predicate, file)

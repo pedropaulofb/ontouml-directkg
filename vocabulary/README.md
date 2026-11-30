@@ -16,13 +16,33 @@ Their version numbers, metadata and logical axioms are retained; no new release
 is created. The canonical ontology and converter import IRI is `https://w3id.org/directkg/vocab/dkgm`,
 with term namespace `https://w3id.org/directkg/vocab/dkgm#` and preferred prefix `dkgm`.
 Version IRIs are `https://w3id.org/directkg/vocab/dkgm/0.1.0` and `https://w3id.org/directkg/vocab/dkgm/0.1.1`.
-`latest/` remains an exact copy of the highest release, `0.1.1`. No legacy
-vocabulary or term aliases are retained. Source changes do not deploy them.
+At the time of that correction, `latest/` remained an exact copy of the highest
+release, `0.1.1`. No legacy vocabulary or term aliases are retained. Source
+changes do not deploy them.
 
 The existing `0.1.1` patch increment corrected the documentation and added descriptive discovery
 metadata, scope notes and examples. No terms, definitions or logical axioms
 change. Although SemVer permits flexibility below 1.0.0, a minor increment is
 unnecessary for this correction of the existing vocabulary's presentation.
+
+The `0.1.2` patch adds a version-specific bibliographic citation. It retains
+the existing ontology and term IRIs, creator, license, creation date, property
+definitions and logical axioms. Its version fields, predecessor and modification
+date identify the new release.
+
+## Citing DKGM
+
+Cite the specific DKGM vocabulary version used, separately from the DirectKG
+converter software. For version 0.1.2:
+
+> Barcelos, P. P. F. (2026). *DirectKG Mereology Vocabulary*, version 0.1.2.
+> https://w3id.org/directkg/vocab/dkgm/0.1.2
+
+The versioned Turtle source provides this citation as
+`dcterms:bibliographicCitation` from 0.1.2 onward. The generated HTML displays
+the corresponding citation. Earlier
+released RDF and HTML remain unchanged; use the relevant historical version IRI
+when citing those releases.
 
 ## Read-only source validation
 
@@ -68,10 +88,19 @@ and fractional seconds. Two timezone-less values are compared as local values;
 mixed timezone presence must establish an unambiguous order across the possible
 14-hour offset range. No execution-machine timezone or build timestamp is added.
 
-`SOURCE_CONTRACTS` in `scripts/build.py` explicitly registers releases `0.1.0`
-and `0.1.1`, sharing the same property/chain inventory. The latter also requires
-term `rdfs:isDefinedBy`, verified project links, focused English scope notes and
-examples, and `owl:priorVersion` derived from the actual preceding release.
+`SOURCE_CONTRACTS` in `scripts/build.py` explicitly registers releases `0.1.0`,
+`0.1.1` and `0.1.2`, sharing the same property/chain inventory. Versions `0.1.1`
+and `0.1.2` also require term `rdfs:isDefinedBy`, verified project links, focused
+English scope notes and examples, and `owl:priorVersion` derived from the actual
+preceding release. Version `0.1.2` additionally requires its approved
+version-specific bibliographic citation as a single English literal.
+For subsequent releases, retain the citation metadata in the reviewed contract.
+Reuse the preceding contract when its rules and citation components remain
+appropriate; review the author, title and citation year when they change.
+The year is explicitly approved in the contract, not inferred from the
+modification date or the execution clock. The citation's version and persistent
+version IRI are derived automatically from the release version, using the same
+formatter for preparation and validation.
 An unregistered release fails with a request for a reviewed contract, rather
 than silently inheriting rules that might be wrong for it. Future accepted
 evolution must preserve the historical registration and deliberately add the
@@ -93,8 +122,14 @@ python vocabulary/scripts/build.py --prepare-release patch --draft /path/to/edit
 Preparation validates existing sources, calculates the next version numerically,
 and derives the immediate predecessor's version IRI from discovered release files.
 It sets the draft's version fields and `owl:priorVersion` in a **new** versioned
-Turtle file. A draft may identify either the preceding or prepared version. An
-unchanged predecessor inherited from a copy of the preceding release is advanced
+Turtle file. For a citation-bearing release it also automatically generates
+`dcterms:bibliographicCitation` from the reviewed citation components and the
+calculated release version. A missing citation, the exact new citation, or the
+unchanged preceding release citation is accepted in the draft; other conflicting
+or ambiguous values are rejected. A subsequent release contract must retain
+reviewed citation metadata once a preceding release has a citation.
+A draft may identify either the preceding or prepared version. An unchanged
+predecessor inherited from a copy of the preceding release is advanced
 automatically; conflicting or ambiguous values are rejected. Existing Turtle or
 HTML targets are never overwritten, and failed source validation creates no
 release. The input draft, historical files, HTML and `latest/` stay unchanged.
@@ -109,7 +144,9 @@ The existing PyLODE `ontpub` profile is retained. Focused postprocessing reads
 definitions, independent comments, scope notes, examples and ordered property
 chains from the source graph. Chain expressions link both operands and their
 conclusion to term anchors. Creator names are read from the existing creator
-labels and shown beside their identifiers. PyLODE's JSON-LD remains intact.
+labels and shown beside their identifiers. Where the release contract requires
+a bibliographic citation, its exact text and language are displayed and checked
+against the source. PyLODE's JSON-LD remains intact.
 
 The existing transparent PNG logo and SVG favicon under `branding/` are embedded
 unchanged as data URLs, making the standalone HTML independent of asset paths.
