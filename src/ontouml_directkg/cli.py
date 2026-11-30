@@ -44,23 +44,59 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("input", type=Path, help="OntoUML JSON input file")
     parser.add_argument("-o", "--output", type=Path, required=True, help="Complete ontology output file path")
     parser.add_argument("--version", action="version", version=SOFTWARE_VERSION)
-    parser.add_argument("--base-iri")
-    parser.add_argument("--ontology-version-iri", metavar="IRI")
-    parser.add_argument("--iri-strategy", choices=("name", "id"), default="name")
-    parser.add_argument("--input-policy", choices=("strict", "tolerant", "best-effort"), default="tolerant")
-    parser.add_argument("--stereotype-policy", choices=("require-known", "allow-missing", "allow-custom"), default="allow-custom")
-    parser.add_argument("--inverse-properties", choices=("all", "informed", "named", "none"), default="all")
-    parser.add_argument("--no-stereotype-relation-naming", action="store_true")
-    parser.add_argument("--relation-labels", choices=("source-only", "generated"), default="source-only")
-    parser.add_argument("--material-property-chains", choices=("none", "omit-conflicting-constraints", "preserve-conflicting-constraints"), default="none")
+    parser.add_argument("--base-iri",
+                        help="Absolute entity base IRI used to derive the ontology IRI; append # unless it ends in # or /. "
+                             "If omitted, use https://example.org/directkg# and issue a placeholder warning")
+    parser.add_argument("--ontology-version-iri", metavar="IRI",
+                        help="Absolute IRI to add as owl:versionIRI (no version IRI by default)")
+    parser.add_argument("--iri-strategy", choices=("name", "id"), default="name",
+                        help="Use readable name-based or source-ID-based IRIs; renaming may change name-based IRIs "
+                             "(default: %(default)s)")
+    parser.add_argument("--input-policy", choices=("strict", "tolerant", "best-effort"), default="tolerant",
+                        help="strict aborts on unrecognized non-stereotype information or structural errors; "
+                             "tolerant warns on unrecognized information but aborts on structural errors; "
+                             "best-effort also attempts safe structural recovery (default: %(default)s)")
+    parser.add_argument("--stereotype-policy", choices=("require-known", "allow-missing", "allow-custom"), default="allow-custom",
+                        help="require-known requires known class/relation stereotypes; allow-missing permits their absence; "
+                             "allow-custom also accepts unrecognized nonempty strings with a warning. Missing attribute/end "
+                             "stereotypes are always accepted; malformed values follow --input-policy (default: %(default)s)")
+    parser.add_argument("--inverse-properties", choices=("all", "informed", "named", "none"), default="all",
+                        help="Generate named inverses for all eligible relations, only those with an inverse-facing role "
+                             "or non-null multiplicity (informed), only those with an inverse-facing role (named), or none. "
+                             "Anonymous inverse expressions are unaffected (default: %(default)s)")
+    parser.add_argument("--no-stereotype-relation-naming", action="store_true",
+                        help="Skip stereotype-derived relation naming, retaining source names, target roles and endpoint "
+                             "fallback (stereotype-derived naming enabled by default)")
+    parser.add_argument("--relation-labels", choices=("source-only", "generated"), default="source-only",
+                        help="Use source relation names or target-role labels; generated adds a lexical fallback when "
+                             "neither supplies a label (default: %(default)s)")
+    parser.add_argument("--material-property-chains", choices=("none", "omit-conflicting-constraints", "preserve-conflicting-constraints"), default="none",
+                        help="none disables chains; other modes generate eligible, unambiguous material-relator/mode chains "
+                             "and omit or preserve conflicting cardinality and property-disjointness constraints. "
+                             "Preserving them may violate OWL 2 DL (default: %(default)s)")
     parser.add_argument("--dkgm-vocabulary", choices=DKGM_MODES, default="import",
-                        help="Supply the DKGM vocabulary by stable import, local core, or bridge-target declarations")
-    parser.add_argument("--language")
-    parser.add_argument("--omit-identifiers", action="store_true")
-    parser.add_argument("--metadata-file", type=Path)
-    parser.add_argument("--provenance", choices=("none", "embedded", "sidecar"), default="embedded")
-    parser.add_argument("--diagnostics-file", type=Path)
-    parser.add_argument("--console-level", choices=("info", "warning", "error"), default="info")
+                        help="Use the stable import (import), fixed local core (embed), or only emitted bridge-target "
+                             "declarations (none) (default: %(default)s)")
+    parser.add_argument("--language",
+                        help="Override local/project language tags for supported source-authored text with one language tag; "
+                             "does not affect naming or generated fallback labels (no override by default)")
+    parser.add_argument("--omit-identifiers", action="store_true",
+                        help="Suppress source-ID dcterms:identifier annotations added by the name strategy "
+                             "(enabled by default; no effect under id)")
+    parser.add_argument("--metadata-file", type=Path,
+                        help="Explicit path to metadata.yaml for selected Catalog metadata fields "
+                             "(no metadata file or automatic discovery by default)")
+    parser.add_argument("--provenance", choices=("none", "embedded", "sidecar"), default="embedded",
+                        help="Omit transformation provenance (none), include it in the ontology (embedded), or write "
+                             "separate <output-stem>.provenance.ttl (sidecar); retain descriptive metadata in all modes "
+                             "(default: %(default)s)")
+    parser.add_argument("--diagnostics-file", type=Path,
+                        help="Complete path for a JSON report of all produced diagnostics, including after conversion abort "
+                             "and regardless of console filtering. Must differ from ontology and active sidecar paths "
+                             "(no report by default)")
+    parser.add_argument("--console-level", choices=("info", "warning", "error"), default="info",
+                        help="Minimum diagnostic severity displayed on the console; does not filter collected or exported "
+                             "diagnostics (default: %(default)s)")
     return parser
 
 
