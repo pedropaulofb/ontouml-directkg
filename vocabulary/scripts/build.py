@@ -342,6 +342,22 @@ def validate_release(file: Path, history: list[Path] | None = None) -> None:
     policy = SOURCE_CONTRACTS[version]
     contract = policy.properties
 
+    # Directly supplied release sources must satisfy the same citation
+    # continuity requirement as sources created by prepare_release.
+    if policy.citation is None:
+        earlier_citation_versions = {
+            earlier for earlier, earlier_policy in SOURCE_CONTRACTS.items()
+            if earlier_policy.citation is not None
+            and version_key(earlier) < version_key(version)
+        }
+        if earlier_citation_versions:
+            release_history = releases() if history is None else history
+            _check(file, ONTOLOGY, DCTERMS.bibliographicCitation,
+                   not any(version_of(source) in earlier_citation_versions
+                           for source in release_history),
+                   "reviewed citation metadata after a citation-bearing release",
+                   "no citation metadata in the release contract")
+
     for predicate in (DCTERMS.title, DCTERMS.description):
         _text(file, ONTOLOGY, predicate, _values(file, graph, ONTOLOGY, predicate))
     if policy.citation is not None:

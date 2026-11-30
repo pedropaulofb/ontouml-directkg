@@ -179,6 +179,31 @@ class CitationSourceTests(unittest.TestCase):
                             build.prepare_release(draft, "patch")
                     self.assertEqual({path: path.read_bytes() for path in versioned.iterdir()}, before)
 
+    def test_direct_source_validation_cannot_drop_citation_requirements(self):
+        # A manually added source must not bypass the continuity requirement
+        # enforced by explicit release preparation.
+        versioned = self._future_release_fixture(self.directory)
+        version = "0.1.3"
+        target = versioned / f"dkgm-vocabulary-v{version}.ttl"
+        self.graph.set((build.ONTOLOGY, OWL.versionInfo, Literal(version)))
+        self.graph.set((build.ONTOLOGY, OWL.versionIRI, URIRef(build.BASE + "/" + version)))
+        self.graph.set((build.ONTOLOGY, OWL.priorVersion, URIRef(build.BASE + "/" + VERSION)))
+        self.graph.remove((build.ONTOLOGY, PREDICATE, None))
+        self.graph.serialize(target, format="turtle")
+        before = {path: path.read_bytes() for path in versioned.iterdir()}
+        policy = replace(build.SOURCE_CONTRACTS[VERSION], citation=None)
+        with patch.object(build, "ROOT", self.directory), \
+                patch.dict(build.SOURCE_CONTRACTS, {version: policy}):
+            with self.assertRaisesRegex(ValueError, "bibliographicCitation"):
+                build.validate_release(target)
+            with self.assertRaisesRegex(ValueError, "bibliographicCitation"):
+                build.check_sources()
+            with self.assertRaisesRegex(ValueError, "bibliographicCitation"):
+                build.build()
+        self.assertEqual({path: path.read_bytes() for path in versioned.iterdir()}, before)
+        self.assertFalse(target.with_suffix(".html").exists())
+        self.assertFalse((self.directory / "vocabulary/latest").exists())
+
 
 class CitationDocumentationTests(unittest.TestCase):
     def test_generated_citation_matches_source_and_rejects_bad_display(self):

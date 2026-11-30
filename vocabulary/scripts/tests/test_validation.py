@@ -381,8 +381,10 @@ class ValidationTests(unittest.TestCase):
         self.graph.set((build.ONTOLOGY, OWL.versionIRI, URIRef(build.BASE + "/0.2.0")))
         self.rejected("unregistered version 0.2.0")
         # A reviewed registration can reuse the unchanged contract without
-        # altering the historical mapping. No real release is created here.
-        with patch.dict(build.SOURCE_CONTRACTS, {"0.2.0": build.SOURCE_CONTRACTS["0.1.0"]}):
+        # altering the historical mapping. This hypothetical history contains
+        # only 0.1.0, before citation requirements were introduced.
+        with patch.dict(build.SOURCE_CONTRACTS, {"0.2.0": build.SOURCE_CONTRACTS["0.1.0"]}), \
+                patch.object(build, "releases", return_value=[SOURCE]):
             self.validate()
             build.validate_release(SOURCE)
 
