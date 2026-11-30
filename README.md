@@ -85,7 +85,7 @@ The repository includes the [Apache License 2.0](LICENSE). The [mereology vocabu
 
 **[Pedro Paulo Favato Barcelos](https://w3id.org/pedropaulofb)** is the creator, author, and developer of OntoUML DirectKG. He developed the conceptual and technical design of the OntoUML-to-RDF/OWL transformation, including its semantic decisions and intended behavior. Profiles: [GitHub](https://github.com/pedropaulofb), [ORCID](https://orcid.org/0000-0003-2736-7817), and [LinkedIn](https://www.linkedin.com/in/pedro-paulo-favato-barcelos/).
 
-The software implementation and technical documentation were created with substantial assistance from **OpenAI Codex through ChatGPT**, under his direction, supervision, and review. He retains responsibility for the transformation design, project decisions, and oversight of AI-assisted outputs.
+The software implementation and technical documentation were created with substantial assistance from **OpenAI Codex through ChatGPT** and **Google Antigravity**, under his direction, supervision, and review. He retains responsibility for the transformation design, project decisions, and oversight of AI-assisted outputs.
 
 The [agent workflow and active prompts](documentation/prompts/README.md) define Architect registration and independent review, parallel documentation/testing and their reviews, then test-informed implementation and its review. The Adviser operates independently. See [AI-assisted development and prompts](documentation/site/development/contributing.md#ai-assisted-development-and-prompts) for context.
 
