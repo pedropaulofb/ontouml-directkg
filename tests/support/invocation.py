@@ -4978,7 +4978,7 @@ class _DirectKGInvocation(_UnboundInvocation):
             )
         ) or shared_output or shared_sidecar
         if ((faults and not (serialization_fault or transformation_fault or provenance_fault or all_new_handled))
-                or extra_args
+                or any(not isinstance(arg, str) for arg in extra_args)
                 or (output_path is not None and not allow_existing_output and Path(output_path).exists())
                 or (diagnostics_path is not None and not allow_existing_diag and Path(diagnostics_path).exists())):
             self._unavailable()
@@ -4998,6 +4998,8 @@ class _DirectKGInvocation(_UnboundInvocation):
                     command.append("--" + name.replace("_", "-"))
             else:
                 command.extend(("--" + name.replace("_", "-"), str(value)))
+        if extra_args:
+            command.extend(extra_args)
         completed, trace = _run_observed_cli(
             command, workdir, ontology_fault=serialization_fault.operation if serialization_fault else None,
             transformation_fault=transformation_fault, provenance_fault=provenance_fault,

@@ -1418,17 +1418,38 @@ INVALID_ARGS=[('--unknown-directkg-option',),('--iri-strategy','INVALID'),('--in
               ('--stereotype-policy','INVALID'),('--inverse-properties','INVALID'),('--relation-labels','INVALID'),
               ('--material-property-chains',),('--material-property-chains','INVALID'),('--provenance','INVALID'),('--language',)]
 @pytest.mark.parametrize('arguments',INVALID_ARGS,ids=['unknown_option','iri_value','policy_value','stereotype_value','inverse_value','labels_value','old_boolean_chains','chains_value','provenance_value','missing_language'])
-def test_invalid_cli_invocation_has_no_conversion_outcome_or_ontology(invoke,tmp_path,arguments):
-    """Rules: DK-DIAG-04, DK-DIAG-05. Also §15 invalid invocation.
+def test_invalid_cli_invocation_has_no_conversion_outcome_or_ontology(invoke, tmp_path, arguments):
+    """Rules: DK-DIAG-04, DK-DIAG-05; §15 invalid invocation and pre-conversion report prohibition.
 
-    Generic argument errors do not prescribe report-file behavior. Supplied-base
-    rejection has its own explicit report prohibition, checked separately.
+    Audit remediation C1: invalid CLI invocations reject before conversion with
+    exit code 2, observable error reporting, and no conversion observation,
+    transformation outcome, ontology, provenance sidecar, or conversion-diagnostics
+    report, even when output, sidecar, and diagnostics-file destinations are requested.
     """
-    destination=tmp_path/'out.ttl';report=tmp_path/'report.json'
-    process=invoke.cli(fixture_path('shared/base_iri'),options={'base_iri':str(BASE)},workdir=tmp_path,output_path=destination,diagnostics_path=report,extra_args=arguments)
-    assert process.returncode==2 and process.conversion_started is False
-    assert process.observation.outcome is None and process.observation.ontology is None
-    assert not destination.exists()
+    destination = tmp_path / "out.ttl"
+    sidecar = tmp_path / "out.provenance.ttl"
+    report = tmp_path / "report.json"
+    options = {"base_iri": str(BASE)}
+    if "--provenance" not in arguments:
+        options["provenance"] = "sidecar"
+    process = invoke.cli(
+        fixture_path("shared/base_iri"),
+        options=options,
+        workdir=tmp_path,
+        output_path=destination,
+        diagnostics_path=report,
+        extra_args=arguments,
+    )
+    assert process.command[-len(arguments):] == arguments
+    assert process.returncode == 2
+    assert process.conversion_started is False
+    assert process.observation is None
+    assert process.execution_trace["parser_errors"]
+    assert process.execution_trace["conversion_calls"] == 0
+    assert process.execution_trace["conversion_returns"] == 0
+    assert process.execution_trace["diagnostics_exports"] == []
+    assert not destination.exists() and not sidecar.exists() and not report.exists()
+    assert not list(tmp_path.iterdir())
     assert process.stdout or process.stderr
 
 
