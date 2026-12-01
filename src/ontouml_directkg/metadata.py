@@ -35,7 +35,11 @@ def read_metadata(path: Path | None, diagnostics: DiagnosticCollector,
     location = SourceLocation(str(path), element_type="metadata file")
     try:
         content = path.read_bytes()
-        data = yaml.safe_load(content)
+        try:
+            data = yaml.safe_load(content)
+        except ValueError as exc:
+            # PyYAML value constructors can raise ValueError (e.g. invalid dates).
+            raise yaml.YAMLError(str(exc)) from exc
     except (OSError, UnicodeError, yaml.YAMLError) as exc:
         input_error(diagnostics, policy, "METADATA_INPUT",
                     f"Cannot read or parse metadata file {path}: {exc}.", (location,),
