@@ -18,7 +18,7 @@ class Multiplicity:
 
 
 def _number(text: str) -> int | None:
-    return int(text) if re.fullmatch(r"[0-9]+", text) else None
+    return int(text.lstrip("0") or "0") if re.fullmatch(r"[0-9]+", text) else None
 
 
 def _parse_multiplicity_raw(source: SourceElement) -> tuple[Multiplicity, bool, bool]:
