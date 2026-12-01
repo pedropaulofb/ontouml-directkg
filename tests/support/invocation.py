@@ -10,7 +10,7 @@ Never populate observations from expected fixtures or implement mappings here.
 from ast import literal_eval
 from dataclasses import dataclass, field, replace
 from collections import Counter
-from contextlib import contextmanager, nullcontext
+from contextlib import ExitStack, contextmanager, nullcontext
 import errno
 import json
 import inspect
@@ -4797,57 +4797,123 @@ class _DirectKGInvocation(_UnboundInvocation):
         return tuple(comments)
 
     def export_diagnostics(self, observation, path, *, faults=()):
+        """Execute native diagnostics export and independently observe failures.
+
+        Production export_report() serializes via json.dumps and delegates file
+        creation/writing to a single Path.write_bytes() call, so ("diagnostics",
+        "create") has no separate Python export boundary and remains unbound.
+        Recorded Operation entries observe which actual production operation
+        executed or failed without copying fault.operation.
+        """
         applicable = {
-            ("diagnostics", "create"), ("diagnostics", "write"),
-            ("diagnostics", "serialize"), ("diagnostics", "unexpected"),
+            ("diagnostics", "write"),
+            ("diagnostics", "serialize"),
+            ("diagnostics", "unexpected"),
         }
         target = Path(path)
-        if any((fault.kind, fault.operation) not in applicable or
-               (fault.path is not None and fault.path != target) for fault in faults):
+        if len(faults) > 1 or any(
+            (fault.kind, fault.operation) not in applicable
+            or (fault.path is not None and fault.path != target)
+            for fault in faults
+        ):
             self._unavailable()
         from ontouml_directkg import DiagnosticsExportError
+        from ontouml_directkg import conversion as conv_mod
         from ontouml_directkg import diagnostics as diag_mod
         operations = []
-        patch_ctx = nullcontext()
-        if faults:
-            fault = faults[0]
-            if fault.operation in {"create", "write"}:
-                real_write_bytes = Path.write_bytes
-                def failing_write_bytes(self_path, data):
-                    if self_path == target:
-                        err = OSError(errno.EACCES, "Injected diagnostics write failure", str(target))
-                        operations.append(Operation("diagnostics", fault.operation, target, True, err))
-                        raise err
-                    return real_write_bytes(self_path, data)
-                patch_ctx = patch.object(Path, "write_bytes", failing_write_bytes)
-            else:
-                def failing_json_dumps(*args, **kwargs):
-                    err = (TypeError("Injected diagnostics JSON serialization failure")
-                           if fault.operation == "serialize" else RuntimeError("Unexpected diagnostics export error"))
-                    operations.append(Operation("diagnostics", fault.operation, target, True, err))
-                    raise err
-                patch_ctx = patch.object(diag_mod.json, "dumps", failing_json_dumps)
-        try:
-            with patch_ctx:
+        active_export_depth = 0
+
+        with ExitStack() as stack:
+            if faults:
+                fault = faults[0]
+                if fault.operation == "write":
+                    real_write_bytes = Path.write_bytes
+
+                    def injected_write_bytes(self_path, data):
+                        if active_export_depth > 0 and self_path == target:
+                            raise OSError(errno.EACCES, "Injected diagnostics write failure", str(target))
+                        return real_write_bytes(self_path, data)
+
+                    stack.enter_context(patch.object(Path, "write_bytes", injected_write_bytes))
+                elif fault.operation == "serialize":
+                    def injected_serialize_failure(*args, **kwargs):
+                        raise TypeError("Injected diagnostics JSON serialization failure")
+
+                    stack.enter_context(patch.object(diag_mod.json, "dumps", injected_serialize_failure))
+                else:
+                    def injected_unexpected_failure(*args, **kwargs):
+                        raise RuntimeError("Unexpected diagnostics export error")
+
+                    stack.enter_context(patch.object(diag_mod.json, "dumps", injected_unexpected_failure))
+
+            under_write_bytes = Path.write_bytes
+            under_json_dumps = diag_mod.json.dumps
+            real_export_report = conv_mod.export_report
+
+            def observed_write_bytes(self_path, data):
+                if active_export_depth <= 0 or self_path != target:
+                    return under_write_bytes(self_path, data)
+                try:
+                    written = under_write_bytes(self_path, data)
+                except OSError as err:
+                    operations.append(Operation("diagnostics", "write", target, True, err))
+                    raise
+                except Exception as err:
+                    operations.append(Operation("diagnostics", "unexpected", target, True, err))
+                    raise
+                operations.append(Operation("diagnostics", "write", target, False, written))
+                return written
+
+            def observed_json_dumps(*args, **kwargs):
+                if active_export_depth <= 0:
+                    return under_json_dumps(*args, **kwargs)
+                try:
+                    serialized = under_json_dumps(*args, **kwargs)
+                except (TypeError, ValueError) as err:
+                    operations.append(Operation("diagnostics", "serialize", target, True, err))
+                    raise
+                except Exception as err:
+                    operations.append(Operation("diagnostics", "unexpected", target, True, err))
+                    raise
+                operations.append(Operation("diagnostics", "serialize", target, False, len(serialized)))
+                return serialized
+
+            def observed_export_report(*args, **kwargs):
+                nonlocal active_export_depth
+                active_export_depth += 1
+                before_failed = sum(1 for op in operations if op.failed)
+                try:
+                    return real_export_report(*args, **kwargs)
+                except Exception as err:
+                    if sum(1 for op in operations if op.failed) == before_failed:
+                        operations.append(Operation("diagnostics", "unexpected", target, True, err))
+                    raise
+                finally:
+                    active_export_depth -= 1
+
+            stack.enter_context(patch.object(Path, "write_bytes", observed_write_bytes))
+            stack.enter_context(patch.object(diag_mod.json, "dumps", observed_json_dumps))
+            stack.enter_context(patch.object(conv_mod, "export_report", observed_export_report))
+            try:
                 observation.native.export_diagnostics(path)
-        except (DiagnosticsExportError, OSError, TypeError, ValueError, RuntimeError) as exc:
-            fields = dict(vars(observation))
-            fields["operations"] = tuple(operations)
-            fields.setdefault("external_metadata_output", None)
-            fields.setdefault("delivery_failures", ())
-            fields.setdefault("valid_artifacts", ())
-            fields.setdefault("pre_delivery_ontology", None)
-            fields.setdefault("provenance_roles", None)
-            fields.setdefault("configuration_controls", None)
-            fields.setdefault("configuration_literal", None)
-            fields.setdefault("output_artifact_output", None)
-            fields.setdefault("output_artifact_evidence", None)
-            fields.setdefault("output_filename", None)
-            fields.setdefault("output_format", None)
-            fields.setdefault("embedded_output_configuration", None)
-            fields.setdefault("provenance_mode", None)
-            return DeliveryObservation(_PythonDeliveryObservation(**fields),
-                                       DeliveryFailure("diagnostics", target, str(exc), exc))
+            except (DiagnosticsExportError, OSError, TypeError, ValueError, RuntimeError) as exc:
+                fields = dict(vars(observation))
+                fields["operations"] = tuple(operations)
+                fields.setdefault("external_metadata_output", None)
+                fields.setdefault("delivery_failures", ())
+                fields.setdefault("valid_artifacts", ())
+                fields.setdefault("pre_delivery_ontology", None)
+                fields.setdefault("provenance_roles", None)
+                fields.setdefault("configuration_controls", None)
+                fields.setdefault("configuration_literal", None)
+                fields.setdefault("output_artifact_output", None)
+                fields.setdefault("output_artifact_evidence", None)
+                fields.setdefault("output_filename", None)
+                fields.setdefault("output_format", None)
+                fields.setdefault("embedded_output_configuration", None)
+                fields.setdefault("provenance_mode", None)
+                return DeliveryObservation(_PythonDeliveryObservation(**fields),
+                                           DeliveryFailure("diagnostics", target, str(exc), exc))
         return DeliveryObservation(observation)
 
     def report_content(self, observation):

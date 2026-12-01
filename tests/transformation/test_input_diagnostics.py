@@ -11,7 +11,8 @@ from rdflib.namespace import DCTERMS, OWL, RDF, RDFS
 
 from tests.support.data import (FIXTURES, fixture_issues, fixture_path, load_json,
                                package_contents_document, source_element, source_elements, write_input)
-from tests.support.invocation import (_observed_diagnostics,
+from tests.support.invocation import (ImplementationUnavailable,
+                                      _observed_diagnostics,
                                       attribute_owner_without_local_class_diagnostic,
                                       class_properties_container_diagnostic,
                                       diagnostic_signatures,
@@ -1145,16 +1146,23 @@ def test_python_diagnostics_export_is_explicit_complete_and_noninterfering_even_
 
 
 @pytest.mark.parametrize('scenario',['info','partial','duplicate_abort'])
-@pytest.mark.parametrize('operation',['create','write','serialize','unexpected'])
+@pytest.mark.parametrize('operation',['write','serialize','unexpected'])
 def test_python_report_delivery_failure_is_explicit_and_preserves_diagnostics_and_output_eligibility(invoke,source_json,tmp_path,scenario,operation):
-    """Rules: DK-DIAG-04, DK-DIAG-05. Also §15 Python export. RD-04 Decision 2 (Q1-A)."""
+    """Rules: DK-DIAG-04, DK-DIAG-05. Also §15 Python export. RD-04 Decision 2 (Q1-A); C4.
+
+    Exercise the three distinct Python export_report() failure boundaries
+    (Path.write_bytes OSError covering file creation/writing, json.dumps
+    TypeError for serialization, and unexpected RuntimeError) across completed,
+    completed-with-errors, and duplicate-ID aborted conversions.
+    """
     source,options,faults=_report_source(source_json,tmp_path,scenario)
     result=invoke.convert(source,options=options,workdir=tmp_path,faults=faults)
     before=diagnostic_signatures(result.diagnostics);outcome=result.outcome
     graph=Graph();graph+=result.ontology if result.ontology is not None else Graph()
     path=tmp_path/'unwritable-report.json'
     exported=invoke.export_diagnostics(result,path,faults=(Fault('diagnostics',operation,path),))
-    assert exported.failure is not None
+    assert exported.failure is not None and exported.failure.raw is not None
+    assert exported.failure.destination==path and exported.failure.reason
     assert not path.exists()
     assert diagnostic_signatures(invoke.read_diagnostics(result))==before
     assert invoke.read_outcome(result)==outcome
@@ -1164,8 +1172,42 @@ def test_python_report_delivery_failure_is_explicit_and_preserves_diagnostics_an
         serialized=invoke.serialize(result,target='ontology')
         assert serialized.failure is None and serialized.data is not None
         assert_graph_equal(Graph().parse(data=serialized.data,format='turtle'),graph)
-    assert any(op.kind=='diagnostics' and op.operation==operation and op.failed and op.raw is not None
-               for op in exported.observation.operations or ())
+    ops=exported.observation.operations or ()
+    failed_ops=[op for op in ops if op.kind=='diagnostics' and op.failed and op.raw is not None]
+    assert len(failed_ops)==1
+    failed_op=failed_ops[0]
+    assert failed_op.path==path and failed_op.operation==operation
+    if operation=='write':
+        assert any(op.kind=='diagnostics' and op.operation=='serialize' and not op.failed for op in ops)
+        assert isinstance(failed_op.raw,OSError)
+    elif operation=='serialize':
+        assert not any(op.kind=='diagnostics' and op.operation=='write' for op in ops)
+        assert isinstance(failed_op.raw,TypeError)
+    else:
+        assert not any(op.kind=='diagnostics' and op.operation=='write' for op in ops)
+        assert isinstance(failed_op.raw,RuntimeError)
+
+
+def test_python_export_diagnostics_rejects_separate_create_fault_and_observes_real_io(invoke,source_json,tmp_path):
+    """Harness only: export_diagnostics rejects unseparated create faults and observes real Path.write_bytes failure."""
+    source,options,faults=_report_source(source_json,tmp_path,'info')
+    result=invoke.convert(source,options=options,workdir=tmp_path,faults=faults)
+    report_path=tmp_path/'report.json'
+    with pytest.raises(ImplementationUnavailable):
+        invoke.export_diagnostics(result,report_path,faults=(Fault('diagnostics','create',report_path),))
+    assert not report_path.exists()
+
+    directory_target=tmp_path/'directory-not-a-report'
+    directory_target.mkdir()
+    exported=invoke.export_diagnostics(result,directory_target)
+    assert exported.failure is not None
+    ops=exported.observation.operations or ()
+    assert any(op.kind=='diagnostics' and op.operation=='serialize' and not op.failed for op in ops)
+    failed_ops=[op for op in ops if op.kind=='diagnostics' and op.failed]
+    assert len(failed_ops)==1
+    assert failed_ops[0].operation=='write'
+    assert failed_ops[0].path==directory_target
+    assert isinstance(failed_ops[0].raw,OSError)
 
 
 @pytest.mark.parametrize('variant',['metadata.yaml','metadata/ignored/metadata.yaml','metadata/nulls/metadata.yaml',
