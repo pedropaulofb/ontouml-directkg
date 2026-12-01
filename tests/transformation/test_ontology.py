@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import io
 import json
 import copy
+import os
 from collections import Counter
 
 import pytest
@@ -1414,6 +1415,152 @@ def test_os_pathlike_source_and_metadata_file_are_accepted(invoke, source_path, 
     assert result.outcome == 'completed'
     assert (ONTOLOGY, DCTERMS.title, Literal('External Ontology Title')) in result.ontology
     _provenance(result, 'embedded', src.read_bytes(), meta)
+
+
+class _C13PathLike:
+    """Custom filesystem representation, independent of pathlib coercion."""
+
+    def __init__(self, value):
+        self.value = value
+
+    def __fspath__(self):
+        return self.value
+
+
+def _c13_path_form(path, form):
+    if form == "string":
+        return str(path)
+    if form == "path":
+        return path
+    if form == "text_pathlike":
+        return _C13PathLike(str(path))
+    if form == "bytes":
+        return os.fsencode(path)
+    if form == "bytes_pathlike":
+        return _C13PathLike(os.fsencode(path))
+    if form == "invalid_fspath":
+        return _C13PathLike(17)
+    if form == "none":
+        return None
+    raise AssertionError(f"Unknown C13 fixture representation: {form}")
+
+
+def _c13_input_files(source_path, tmp_path):
+    """Use actual readable files so rejection cannot be caused by missing paths."""
+    source = tmp_path / "source.json"
+    source.write_bytes(source_path("shared/base_iri").read_bytes())
+    metadata = tmp_path / "metadata.yaml"
+    metadata.write_bytes(source_path(METADATA, "metadata.yaml").read_bytes())
+    return source, metadata
+
+
+@pytest.mark.parametrize("input_policy", POLICIES)
+@pytest.mark.parametrize("source_form,metadata_form", [
+    ("string", "path"), ("path", "string"), ("text_pathlike", "text_pathlike"),
+    ("text_pathlike", "none"),
+], ids=["string_source-path_metadata", "path_source-string_metadata",
+        "custom_text_both", "explicit_none_metadata"])
+def test_c13_python_text_path_inputs_accept_supported_representations(
+        invoke, source_path, tmp_path, input_policy, source_form, metadata_form):
+    """Rules: §3.2, DK-GEN-09, DK-DIAG-01/04/05, §15. C13 text-valued paths.
+
+    Actual source and metadata content, not provenance observation fields,
+    establish that the independently supplied representations are accepted.
+    """
+    source, metadata = _c13_input_files(source_path, tmp_path)
+    result = invoke.convert(
+        _c13_path_form(source, source_form),
+        options={"base_iri": str(BASE), "provenance": "none", "input_policy": input_policy,
+                 "metadata_file": _c13_path_form(metadata, metadata_form)},
+        workdir=tmp_path,
+    )
+    assert result.configuration_error is None and result.conversion_started is True
+    assert result.outcome == "completed" and isinstance(result.ontology, Graph)
+    assert (BASE.Person, RDF.type, OWL.Class) in result.ontology
+    assert not any(d.severity == "ERROR" for d in result.diagnostics)
+    title = (ONTOLOGY, DCTERMS.title, Literal("External Ontology Title"))
+    if metadata_form == "none":
+        # A valid adjacent metadata.yaml is deliberately present: explicit
+        # None means absence of a request, never automatic discovery.
+        assert title not in result.ontology and result.external_metadata_output == ()
+    else:
+        assert title in result.ontology and title in result.external_metadata_output
+
+
+@pytest.mark.parametrize("input_policy", POLICIES)
+@pytest.mark.parametrize("argument,form", [
+    ("source", "bytes"), ("source", "bytes_pathlike"), ("source", "invalid_fspath"),
+    ("metadata", "bytes"), ("metadata", "bytes_pathlike"), ("metadata", "invalid_fspath"),
+    ("metadata_wrong_filename", "string"), ("metadata_wrong_filename", "text_pathlike"),
+], ids=["source_bytes", "source_bytes_pathlike", "source_invalid_fspath",
+        "metadata_bytes", "metadata_bytes_pathlike", "metadata_invalid_fspath",
+        "metadata_wrong_filename_string", "metadata_wrong_filename_pathlike"])
+def test_c13_python_unsupported_path_values_reject_before_conversion(
+        invoke, source_path, tmp_path, input_policy, argument, form):
+    """Rules: §3.2, DK-GEN-09, DK-DIAG-01/04/05, §15. C13 configuration rejection."""
+    source, metadata = _c13_input_files(source_path, tmp_path)
+    if argument == "metadata_wrong_filename":
+        wrong = tmp_path / "wrong.yaml"
+        wrong.write_bytes(metadata.read_bytes())
+        metadata = wrong
+    supplied_source = _c13_path_form(source, form) if argument == "source" else source
+    supplied_metadata = metadata if argument == "source" else _c13_path_form(metadata, form)
+    before = set(tmp_path.rglob("*"))
+    result = invoke.convert(
+        supplied_source,
+        options={"base_iri": str(BASE), "provenance": "sidecar", "input_policy": input_policy,
+                 "metadata_file": supplied_metadata},
+        workdir=tmp_path,
+    )
+    assert result.configuration_error is not None
+    assert result.conversion_started is False and result.native is None
+    assert result.outcome is None and result.ontology is None and result.provenance is None
+    assert result.diagnostics == () and result.diagnostics_exports == ()
+    assert set(tmp_path.rglob("*")) == before
+
+
+@pytest.mark.parametrize("input_policy", POLICIES)
+@pytest.mark.parametrize("argument", ["source", "metadata"])
+@pytest.mark.parametrize("failure", ["missing", "unreadable", "malformed", "wrong_root"])
+def test_c13_python_text_pathlike_preserves_file_processing_failure_boundary(
+        invoke, source_path, tmp_path, input_policy, argument, failure):
+    """Rules: §3.2, DK-GEN-09, DK-DIAG-04/05, §15. C13 preserves file-processing policy.
+
+    A text-valued custom path-like object still identifies a file, even when
+    the file itself cannot be read, parsed or accepted as a mapping.
+    """
+    failing_dir = tmp_path / "failure"
+    failing_dir.mkdir()
+    path = failing_dir / ("source.json" if argument == "source" else "metadata.yaml")
+    if failure == "unreadable":
+        path.mkdir()  # actual read failure, independent of effective uid
+    elif failure == "malformed":
+        path.write_text('{"type":' if argument == "source" else "title: [", encoding="utf-8")
+    elif failure == "wrong_root":
+        path.write_text("[]\n", encoding="utf-8")
+    supplied = _C13PathLike(str(path))
+    options = {"base_iri": str(BASE), "provenance": "none", "input_policy": input_policy}
+    source = supplied if argument == "source" else source_path("shared/base_iri")
+    if argument == "metadata":
+        options["metadata_file"] = supplied
+    result = invoke.convert(source, options=options, workdir=tmp_path)
+    assert result.configuration_error is None and result.conversion_started is True
+    assert result.native is not None and result.diagnostics_exports == ()
+    if argument == "source":
+        assert result.outcome == "aborted" and result.ontology is None
+        assert any(d.code == "UNPROCESSABLE_DOCUMENT" and d.severity == "ERROR"
+                   for d in result.diagnostics)
+    else:
+        expected = "completed-with-errors" if input_policy == "best-effort" else "aborted"
+        assert result.outcome == expected
+        effect = "external_metadata_omitted" if expected == "completed-with-errors" else "conversion_aborted"
+        assert any(d.kind == "metadata_input" and d.severity == "ERROR" and effect in d.facts
+                   for d in result.diagnostics)
+        if expected == "aborted":
+            assert result.ontology is None
+        else:
+            assert (BASE.Person, RDF.type, OWL.Class) in result.ontology
+            assert result.external_metadata_output == ()
 
 
 @pytest.mark.parametrize('mode', ['embedded', 'sidecar'])
