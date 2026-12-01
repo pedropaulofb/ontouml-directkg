@@ -429,14 +429,27 @@ def check_stereotypes(index: SourceIndex, diagnostics: DiagnosticCollector, poli
     omitted_relations = set(index.omitted_relations)
     omitted_relation_ends = set(index.omitted_relation_ends)
     retained: list[SourceElement] = []
+    def check_unrecognized(element: SourceElement, kind: str, value: str) -> None:
+        if value not in _STEREOTYPES[kind]:
+            accepted = policy == "allow-custom"
+            diagnostics.add("WARNING" if accepted else "ERROR", "UNRECOGNIZED_STEREOTYPE",
+                            f"Unrecognized stereotype {value!r} on {kind}.",
+                            "Accepted without stereotype-specific semantics." if accepted else
+                            "Conversion aborted by the stereotype policy.", (element.location,))
+            if not accepted:
+                raise _AbortConversion
+
     for element in index.elements:
+        kind = element.data["type"]
         if any(element.path.startswith(path + ".") for path in omitted_paths):
-            if (element.data.get("type") == "Property"
+            if (kind == "Property"
                     and any(element.path.startswith(path + ".") for path in omitted_relation_paths)
                     and _identifier_problem(element.data) is None):
                 omitted_relation_ends.add(element.data["id"])
+            value = element.data.get("stereotype")
+            if kind in _STEREOTYPES and isinstance(value, str) and value.strip():
+                check_unrecognized(element, kind, value)
             continue
-        kind = element.data["type"]
         if kind not in _STEREOTYPES:
             retained.append(element)
             continue
@@ -472,14 +485,7 @@ def check_stereotypes(index: SourceIndex, diagnostics: DiagnosticCollector, poli
                     if _identifier_problem(element.data) is None:
                         omitted_relations.add(element.data["id"])
             continue
-        if value not in _STEREOTYPES[kind]:
-            accepted = policy == "allow-custom"
-            diagnostics.add("WARNING" if accepted else "ERROR", "UNRECOGNIZED_STEREOTYPE",
-                            f"Unrecognized stereotype {value!r} on {kind}.",
-                            "Accepted without stereotype-specific semantics." if accepted else
-                            "Conversion aborted by the stereotype policy.", (element.location,))
-            if not accepted:
-                raise _AbortConversion
+        check_unrecognized(element, kind, value)
         retained.append(element)
     retained_paths = {element.path for element in retained}
     return SourceIndex(
