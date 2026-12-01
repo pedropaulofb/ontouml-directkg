@@ -343,6 +343,17 @@ def test_cli_delivery_and_presentation_controls_are_inspected_without_inventing_
     else:assert control.choices is None and control.default==default
 
 
+def test_cli_help_describes_every_public_option(invoke):
+    """Rules: §15 CLI controls; issue #26 requires descriptions for all public options."""
+    surface = invoke.inspect_controls()
+    help_text = "".join(surface.raw["cli_help"].split())
+    for flag, control in surface.cli.items():
+        action = control.raw
+        assert action.help and action.help.strip(), flag
+        description = action.help.replace("%(default)s", str(action.default))
+        assert "".join(description.split()) in help_text, flag
+
+
 @pytest.mark.parametrize('feature',['ontology_iri','local_value_restrictions','omit_reverse_cardinalities','qualified_relation_cardinalities'])
 @pytest.mark.parametrize('interface',['cli','python'])
 def test_unestablished_semantic_shortcuts_are_not_exposed(invoke,feature,interface):
