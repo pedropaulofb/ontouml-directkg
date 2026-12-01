@@ -15,7 +15,7 @@ from rdflib import BNode, Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCAT, DCTERMS, OWL, RDF, RDFS, XSD
 
 from tests.support.data import fixture_path, fixture_issues, load_json, mixed_hierarchy_document, package_contents_document, source_element, source_elements, write_input
-from tests.support.dkgm import DKGM, DKGM_ONTOLOGY, DKGM_STEREOTYPES, assert_dkgm_vocabulary
+from tests.support.dkgm import DKGM, DKGM_CHAINS, DKGM_ONTOLOGY, DKGM_STEREOTYPES, assert_dkgm_vocabulary
 from tests.support.invocation import (DKGM_CHAIN_WARNING_FACTS, Fault, absent_attribute_property_type_error,
                                       console_covers_diagnostic_records,
                                       diagnostic_record_counts, diagnostic_signatures,
@@ -1486,7 +1486,8 @@ def test_c11_dkgm_ontology_identity_cli_python_parity(invoke, tmp_path, monkeypa
     sidecar = cli_dir / "out.provenance.ttl"
     programmatic = _c11_convert_without_network(invoke, monkeypatch, source, options, python_dir)
     process = invoke.cli(source, options=options, workdir=cli_dir, output_path=destination,
-                         diagnostics_path=report)
+                         diagnostics_path=report, faults=(Fault("network", "unavailable"),))
+    assert process.execution_trace["network_probe"] == {"active": True, "attempts": []}
 
     if base_form != "slash":
         # Both interfaces have been invoked independently. A successful or
@@ -1526,6 +1527,24 @@ def test_c11_dkgm_ontology_identity_cli_python_parity(invoke, tmp_path, monkeypa
     expected = ({DKGM[name] for name in DKGM_STEREOTYPES} if mode == "embed" else
                 {DKGM.memberOf} if mode == "none" and model == "member_of" else set())
     assert declared == expected
+    # F2: agreement between interfaces alone is not evidence that the mode's
+    # actual fixed chain contribution is correct. Assert ordered members and
+    # the complete set of conclusions independently for each graph.
+    expected_chains = DKGM_CHAINS if mode == "embed" else {}
+    for observed_graph in (graph, programmatic.ontology):
+        assert set(observed_graph.subjects(OWL.propertyChainAxiom)) == set(expected_chains)
+        for term in (DKGM[name] for name in DKGM_STEREOTYPES):
+            assert property_chains(observed_graph, term) == (
+                {expected_chains[term]} if term in expected_chains else set())
+
+    converted, delivered = invoke.cli_report_content(process)
+    for events in (invoke.report_content(programmatic).events, converted.events, delivered.events):
+        notices = [event for event in events if dkgm_chain_facts(event[2], event[3])]
+        if mode == "none" and model == "member_of":
+            assert any(event[0] == "WARNING" and DKGM_CHAIN_WARNING_FACTS <= dkgm_chain_facts(event[2], event[3])
+                       for event in notices), notices
+        else:
+            assert not notices
 
 
 def _c11_convert_without_network(invoke, monkeypatch, source, options, workdir):
@@ -1543,6 +1562,38 @@ def _c11_convert_without_network(invoke, monkeypatch, source, options, workdir):
         result = invoke.convert(source, options=options, workdir=workdir)
     assert not attempts
     return result
+
+
+def test_c11_cli_network_probe_records_and_blocks_real_attempts(tmp_path):
+    """Harness only: establish both the activation and sensitivity of the child observer."""
+    import sys
+    from tests.support.invocation import _run_observed_cli
+
+    # The real socket entry points are called in a separate interpreter. All
+    # calls address localhost and must be stopped before a network operation.
+    # This harness control is not evidence of production conversion behavior.
+    command = [sys.executable, "-c", """
+import socket
+import sitecustomize
+assert sitecustomize.trace['network_probe']['active'] is True
+def blocked(operation):
+    try:
+        operation()
+    except OSError as exc:
+        assert 'Network access is unavailable' in str(exc)
+    else:
+        raise AssertionError('The real socket operation was not blocked')
+blocked(lambda: socket.getaddrinfo('localhost', 0))
+with socket.socket() as sock:
+    blocked(lambda: sock.connect(('127.0.0.1', 1)))
+with socket.socket() as sock:
+    blocked(lambda: sock.connect_ex(('127.0.0.1', 1)))
+"""]
+    completed, trace = _run_observed_cli(command, tmp_path, cli_faults=(Fault("network", "unavailable"),))
+    assert completed.returncode == 0, completed.stderr
+    assert trace["network_probe"] == {
+        "active": True, "attempts": ["socket.getaddrinfo", "socket.connect", "socket.connect"]}
+    assert trace["conversion_started"] is False
 
 
 def _assert_c11_accepted_configuration(invoke, programmatic, process, destination, sidecar, report, derived):
@@ -1582,7 +1633,8 @@ def test_c11_dkgm_identity_restriction_preserves_other_valid_iris(invoke, tmp_pa
     source = fixture_path("shared/base_iri")
     programmatic = _c11_convert_without_network(invoke, monkeypatch, source, options, python_dir)
     process = invoke.cli(source, options=options, workdir=cli_dir, output_path=destination,
-                         diagnostics_path=report)
+                         diagnostics_path=report, faults=(Fault("network", "unavailable"),))
+    assert process.execution_trace["network_probe"] == {"active": True, "attempts": []}
     _assert_c11_accepted_configuration(invoke, programmatic, process, destination, sidecar, report, derived)
     graph = load_graph(destination)
     ontology = URIRef(derived)

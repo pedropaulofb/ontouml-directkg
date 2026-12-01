@@ -225,11 +225,11 @@ class Fault:
     """Test-only instruction to fail a REAL boundary, never a public option.
 
     kind: metadata, provenance, optional_enrichment, ontology, sidecar, diagnostics, transformation,
-    stdout, stderr, runtime.
+    stdout, stderr, runtime, network.
     operation: read, construct, output_construct, serialize, encode, create, write, flush,
     write_unexpected, flush_unexpected, unexpected, pre_conversion, parser_setup, post_delivery,
     enrich, emit_relations, result_construction, allocate_resources, allocate_inverses,
-    allocate_name_fallbacks. Bind to an observed implementation operation or standard I/O,
+    allocate_name_fallbacks, unavailable. Bind to an observed implementation operation or standard I/O,
     including child-process I/O for CLI cases. Do not implement a replacement transformation,
     pre-return expected outcomes, or add production fault hooks to satisfy this protocol.
     """
@@ -960,6 +960,25 @@ import json
 import os
 import sys
 from pathlib import Path
+
+# C11: opt-in, child-process-only observation at actual Python socket
+# boundaries, installed before importing the native converter. The separate
+# self-check event shows that the audit hook really received an event; it is
+# never counted as a network attempt.
+cli_faults = json.loads(os.environ.get("DIRECTKG_TEST_CLI_FAULTS", "[]"))
+network_probe = None
+if any(f["kind"] == "network" and f["operation"] == "unavailable" for f in cli_faults):
+    network_probe = {"active": False, "attempts": []}
+    def observe_network(event, args):
+        if event == "directkg.test.network_probe":
+            network_probe["active"] = True
+        elif event in {"socket.getaddrinfo", "socket.gethostbyname", "socket.gethostbyaddr",
+                       "socket.getnameinfo", "socket.connect", "socket.sendto", "socket.sendmsg"}:
+            network_probe["attempts"].append(event)
+            raise OSError("Network access is unavailable during observed CLI execution")
+    sys.addaudithook(observe_network)
+    sys.audit("directkg.test.network_probe")
+
 from ontouml_directkg.conversion import ConversionResult, read_project, convert
 from ontouml_directkg.diagnostics import export_report
 
@@ -971,13 +990,14 @@ trace = {"input_reader": {"module": read_project.__module__, "name": read_projec
          "conversion_calls": 0, "conversion_returns": 0, "diagnostics_exports": [],
          "console_io_errors": [], "report_export_errors": [], "runtime_faults": [],
          "delivery_faults": []}
+if network_probe is not None:
+    trace["network_probe"] = network_probe
 metadata = _MetadataCapture()
 native_result = None
 ontology_fault = os.environ.get("DIRECTKG_TEST_ONTOLOGY_FAULT")
 probe = _OntologySerializationProbe(ontology_fault) if ontology_fault is not None else None
 transformation_fault = os.environ.get("DIRECTKG_TEST_TRANSFORMATION_FAULT")
 provenance_fault = os.environ.get("DIRECTKG_TEST_PROVENANCE_FAULT") == "construct"
-cli_faults = json.loads(os.environ.get("DIRECTKG_TEST_CLI_FAULTS", "[]"))
 if transformation_fault == "emit_relations":
     _fail_relation_emission(trace).start()
 elif transformation_fault == "result_construction":
@@ -1275,6 +1295,11 @@ def _run_observed_cli(command, workdir, *, ontology_fault=None, transformation_f
                 or type(trace.get("conversion_started")) is not bool
                 or not isinstance(trace.get("parser_errors"), list)):
             raise ImplementationUnavailable("Incomplete CLI input-processing evidence")
+        if any((f.kind, f.operation) == ("network", "unavailable") for f in cli_faults):
+            network = trace.get("network_probe")
+            if (not isinstance(network, dict) or network.get("active") is not True
+                    or not isinstance(network.get("attempts"), list)):
+                raise ImplementationUnavailable("Incomplete CLI network-attempt evidence")
         return completed, trace
 
 
@@ -4785,6 +4810,7 @@ class _DirectKGInvocation(_UnboundInvocation):
             ("stderr", "write"), ("stderr", "encode"), ("stderr", "flush"),
             ("stderr", "write_unexpected"), ("stderr", "flush_unexpected"),
             ("runtime", "pre_conversion"), ("runtime", "parser_setup"), ("runtime", "post_delivery"),
+            ("network", "unavailable"),
         }
         new_cli_faults = tuple(
             f for f in faults
