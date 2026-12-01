@@ -73,10 +73,11 @@ DirectKG registers persistent URLs under `https://w3id.org/directkg/` so its res
 
 - [Documentation](https://w3id.org/directkg/docs) — `https://w3id.org/directkg/docs`
 - [Source repository](https://w3id.org/directkg/git) — `https://w3id.org/directkg/git`
+- [Issue tracker](https://w3id.org/directkg/issues) — `https://w3id.org/directkg/issues`
 - [Current DKGM ontology](https://w3id.org/directkg/vocab/dkgm) — `https://w3id.org/directkg/vocab/dkgm`
 - [Turtle representation](https://w3id.org/directkg/vocab/dkgm/ttl) — `https://w3id.org/directkg/vocab/dkgm/ttl`
 
-See [Persistent identifiers and redirects](documentation/site/reference/persistent-identifiers.md) for the **canonical inventory of all 14 redirect-rule families**, vocabulary term IRIs, HTTP behavior, version patterns, and examples. The [official W3ID configuration](https://github.com/perma-id/w3id.org/blob/master/ids/directkg/.htaccess) controls the redirects; registration does not guarantee published destinations. The default DKGM `import` mode uses `https://w3id.org/directkg/vocab/dkgm`. The [vocabulary modes](documentation/site/mapping/mereology.md#vocabulary-delivery-modes) describe the local alternatives and their implementation status. The DKGM route migration was [merged upstream on 26 October 2026](https://github.com/perma-id/w3id.org/commit/51c4025f381ede8f543bc27bf9ff8b2f1feb6612); that integration does not by itself establish current HTTP availability.
+See [Persistent identifiers and redirects](documentation/site/reference/persistent-identifiers.md) for the **canonical inventory of all 15 redirect-rule families**, vocabulary term IRIs, HTTP behavior, version patterns, and examples. The [official W3ID configuration](https://github.com/perma-id/w3id.org/blob/master/ids/directkg/.htaccess) controls the redirects; registration does not guarantee published destinations. The default DKGM `import` mode uses `https://w3id.org/directkg/vocab/dkgm`. The [vocabulary modes](documentation/site/mapping/mereology.md#vocabulary-delivery-modes) describe the local alternatives and their implementation status. The DKGM route migration was [merged upstream on 26 October 2026](https://github.com/perma-id/w3id.org/commit/51c4025f381ede8f543bc27bf9ff8b2f1feb6612); that integration does not by itself establish current HTTP availability.
 
 ## License
 
