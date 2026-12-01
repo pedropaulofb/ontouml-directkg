@@ -11,7 +11,7 @@ from .annotations import TextAnnotations, validate_project_languages, validate_t
 from .classifiers import allocate_resources, baseline_classes, emit_classes, emit_stereotype_disjointness
 from .chains import emit_material_chains
 from .diagnostics import Diagnostic, DiagnosticCollector, Outcome, _AbortConversion, export_report
-from .dkgm import DKGM, DKGM_MODES, emit_dkgm
+from .dkgm import DKGM, DKGM_MODES, DKGM_ONTOLOGY, emit_dkgm
 from .enumerations import collect_enumerations, emit_enumerations
 from .generalizations import emit_generalizations, emit_relation_generalizations
 from .identity import ConfigurationError, is_absolute_iri, is_valid_language_tag, select_base
@@ -100,6 +100,8 @@ def convert(source: str | os.PathLike, *, base_iri: str | None = None, iri_strat
     provenance graph. Conversion writes no output files.
     """
     base, ontology_iri = select_base(base_iri)
+    if ontology_iri == str(DKGM_ONTOLOGY):
+        raise ConfigurationError(f"base_iri must not derive the DKGM ontology IRI {ontology_iri}")
     if ontology_version_iri is not None and (not isinstance(ontology_version_iri, str)
                                            or not is_absolute_iri(ontology_version_iri)):
         raise ConfigurationError("ontology_version_iri must be a syntactically valid absolute IRI")
