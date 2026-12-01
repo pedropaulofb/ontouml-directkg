@@ -34,6 +34,7 @@ The design intentionally **does not perform general OntoUML semantic validation*
 | Resource | What it provides |
 | --- | --- |
 | [Current specification](documentation/specification/transformation-specification.md) | Authoritative requirements for mappings, controls, and intended behavior. |
+| [Python implementation](src/ontouml_directkg/README.md) | Internal module organization and implementation entry points. |
 | [Mereology vocabulary](vocabulary/latest/dkgm-vocabulary.ttl) | Current Turtle representation of the four generic mereological properties and their accepted generic chains; archived releases and PyLODE documentation are maintained under [`vocabulary/`](vocabulary/README.md). **Not** conversion output. |
 | [Tests](tests/README.md) and [coverage inventory](tests/coverage.md) | Executable development tests, fixtures, traceability, and partial production-interface bindings. |
 | [Open design issues](documentation/specification/open-design-issues.md) | Non-normative state record of design issues (zero open issues remain following the 2026-11-25 closures). |
