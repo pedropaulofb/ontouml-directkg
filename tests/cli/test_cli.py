@@ -22,7 +22,8 @@ from tests.support.invocation import (DKGM_CHAIN_WARNING_FACTS, Fault, absent_at
                                       diagnostics_delivery_error, diagnostics_report_write_error, dkgm_chain_facts, escaped_id_collision_diagnostic,
                                       malformed_package_contents_diagnostic, ontology_serialization_error,
                                       mixed_hierarchy_error,
-                                      read_dkgm_mode_setting, reports_older_ontology_retained,
+                                      read_dkgm_mode_setting, read_rdf_provenance,
+                                      reports_older_ontology_retained,
                                       transformation_failure_diagnostic)
 from tests.support.rdf import assert_graph_equal, load_graph, one_object, property_chains, rdf_list, rooted_graph
 
@@ -444,8 +445,9 @@ def test_cli_default_controls_match_python_defaults_and_record_effective_configu
         assert list(observed.ontology.objects(config,DCTERMS.format)) and observed.configuration_format=='yaml'
     assert (BASE.Person,RDF.type,OWL.Class) in Graph().parse(destination,format='turtle')
     assert process.observation.embedded_output_configuration==()
-    assert diagnostic_signatures(process.console)==diagnostic_signatures(process.observation.diagnostics)
-    _report(invoke,report,process.observation)
+    reported=_report(invoke,report,process.observation)
+    produced,mirrored=invoke.diagnostic_mirror_records(process,reported)
+    assert mirrored==produced
 
 
 def _dkgm_mode_from_provenance(invoke, graph, source_bytes):
@@ -2272,12 +2274,16 @@ def test_cli_sidecar_names_and_final_ontology_byte_digest_are_observed(invoke,tm
     sidecar=destination.with_name(destination.stem+'.provenance.ttl')
     assert sidecar.is_file()
     graph=Graph().parse(sidecar,format='turtle');result=process.observation
+    evidence=read_rdf_provenance(result.ontology,graph,'sidecar');roles=evidence['provenance_roles']
     assert result.provenance_roles is not None and result.provenance_roles.get('output')
-    output=result.provenance_roles['output'][0]
+    assert roles.get('output')
+    output=roles['output'][0]
     assert (output,DCTERMS.isFormatOf,ONTOLOGY) in graph and (output,RDF.type,PROV.Entity) in graph
     assert list(graph.objects(output,PROV.wasGeneratedBy))
     assert result.output_filename and Path(result.output_filename).name==filename and result.output_format=='turtle'
-    assert result.output_artifact_evidence and all(triple in graph for triple in result.output_artifact_evidence)
+    assert evidence['output_filename'] and Path(evidence['output_filename']).name==filename and evidence['output_format']=='turtle'
+    assert result.output_artifact_evidence and evidence['output_artifact_evidence']
+    assert all(triple in graph for triple in evidence['output_artifact_evidence'])
     checksums=[node for node in graph.objects(output,spdx.checksum) if (node,spdx.algorithm,spdx.checksumAlgorithm_sha256) in graph]
     assert checksums
     expected=hashlib.sha256(destination.read_bytes()).hexdigest()
@@ -2285,7 +2291,8 @@ def test_cli_sidecar_names_and_final_ontology_byte_digest_are_observed(invoke,tm
     assert not list(result.ontology.objects(ONTOLOGY,PROV.wasGeneratedBy))
     assert (ONTOLOGY,DCTERMS.title,Literal('External Ontology Title')) in result.ontology
     for role,path in [('source',source),('metadata',metadata)]:
-        entity=result.provenance_roles[role][0]
+        assert result.provenance_roles.get(role) and roles.get(role)
+        entity=roles[role][0]
         assert list(graph.subjects(PROV.used,entity))
         digests=[node for node in graph.objects(entity,spdx.checksum) if (node,spdx.algorithm,spdx.checksumAlgorithm_sha256) in graph]
         assert digests
@@ -2312,6 +2319,7 @@ def test_cli_metadata_file_failures_follow_policy_and_report_delivery_precedence
         assert (BASE.Person,RDF.type,OWL.Class) in Graph().parse(destination,format='turtle')
         assert process.observation.external_metadata_output==()
         assert process.observation.provenance_roles is not None
+        assert process.observation.provenance_roles.get('source') and process.observation.provenance_roles.get('configuration')
         if failure in {'missing','permission','malformed'}:
             assert not process.observation.provenance_roles.get('metadata',())
     else:assert process.observation.ontology is None and not destination.exists()
@@ -2416,9 +2424,12 @@ def test_cli_ontology_version_iri_sidecar_records_setting_and_final_byte_digest(
         assert (ONTOLOGY, OWL.imports, URIRef('https://w3id.org/directkg/vocab/dkgm')) in ontology
         sidecar = Graph().parse(destination.with_name(destination.stem + '.provenance.ttl'), format='turtle')
         observed = process.observation
+        evidence = read_rdf_provenance(ontology, sidecar, 'sidecar')
+        roles = evidence['provenance_roles']
         assert observed.provenance_roles is not None
         assert observed.provenance_roles.get('output') and observed.provenance_roles.get('configuration')
-        output = observed.provenance_roles['output'][0]
+        assert roles.get('output') and roles.get('configuration')
+        output = roles['output'][0]
         assert (output, DCTERMS.isFormatOf, ONTOLOGY) in sidecar
         checksums = [node for node in sidecar.objects(output, spdx.checksum)
                      if (node, spdx.algorithm, spdx.checksumAlgorithm_sha256) in sidecar]
@@ -2426,12 +2437,13 @@ def test_cli_ontology_version_iri_sidecar_records_setting_and_final_byte_digest(
         for node in checksums:
             assert {str(value).lower() for value in sidecar.objects(node, spdx.checksumValue)} == {
                 hashlib.sha256(destination.read_bytes()).hexdigest()}
-        configuration = observed.provenance_roles['configuration'][0]
-        assert (configuration, PROV.value, observed.configuration_literal) in sidecar
+        configuration = roles['configuration'][0]
+        assert (configuration, PROV.value, evidence['configuration_literal']) in sidecar
         assert isinstance(observed.configuration_literal, Literal)
         assert isinstance(yaml.safe_load(str(observed.configuration_literal)), dict)
         assert observed.configuration_controls is not None
         assert observed.configuration_controls.get('ontology_version_iri') == version
+        assert evidence['configuration_controls'].get('ontology_version_iri') == version
 
 
 

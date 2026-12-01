@@ -236,9 +236,14 @@ def test_project_text_is_preserved_on_ontology_with_language_resolution(run, sou
     for value in expected:
         assert set(result.ontology.subjects(predicate, value)) == {ontology}
     if field == "description":
-        assert set(result.project_description_output) == {
-            (ontology, RDFS.comment, value) for value in expected
-        }
+        baseline = run(
+            path=write_input(tmp_path, {**document, "description": None}, "no_description.json"),
+            iri_strategy="id",
+            **options,
+        )
+        assert baseline.outcome == "completed"
+        assert set(result.ontology.objects(ontology, RDFS.comment)) - set(baseline.ontology.objects(ontology, RDFS.comment)) == expected
+        assert not list(result.ontology.subjects(RDFS.comment, Literal("<p>Project & documentation.\nSecond line.</p>")))
     assert not any(BASE.projectOne in triple for triple in result.ontology)
     assert not list(result.ontology.subjects(DCTERMS.identifier, Literal("projectOne")))
 
@@ -259,7 +264,22 @@ def test_missing_project_text_has_no_fallback_annotation_or_diagnostic(run, sour
     assert baseline.outcome == result.outcome == "completed"
     ontology = URIRef("https://example.test/model")
     if field == "description":
-        _assert_project_description_omitted(result.ontology, result.project_description_output)
+        comments = set(result.ontology.objects(ontology, RDFS.comment))
+        assert comments == set(baseline.ontology.objects(ontology, RDFS.comment))
+        described = run(
+            path=write_input(tmp_path, {**document, "description": "Explicit project description"}, "described_project.json"),
+            iri_strategy="id",
+            input_policy=input_policy,
+        )
+        assert described.outcome == "completed"
+        independent = set(described.ontology.objects(ontology, RDFS.comment)) - {Literal("Explicit project description")}
+        assert comments <= independent
+        assert Literal("") not in comments
+        assert not any(
+            token in str(comment).casefold()
+            for comment in comments
+            for token in ("sentinel", "absent_project_text", "root_container_sentinel", str(ontology).casefold())
+        )
         assert not any(d.kind == "omitted_description" for d in result.diagnostics)
     else:
         assert not list(result.ontology.objects(ontology, predicate))
@@ -508,7 +528,7 @@ def test_ignored_metadata_fields_do_not_affect_languages_settings_or_validation(
     assert set(_external_graph(result))=={(ONTOLOGY,DCTERMS.title,Literal('Selected Title'))}
     assert not any('IGNORED_' in str(term) for triple in result.ontology for term in triple)
     assert not any(d.kind=='metadata_field' for d in result.diagnostics)
-    for key,value in {**PROVENANCE_DEFAULTS,'input_policy':input_policy}.items():assert result.configuration_controls[key]==value
+    for key,value in {**PROVENANCE_DEFAULTS,'input_policy':input_policy,'language':None,'dkgm_vocabulary':'import'}.items():assert result.configuration_controls[key]==value
     assert (BASE.Person,RDF.type,OWL.Class) in result.ontology
 
 
@@ -766,7 +786,8 @@ def test_optional_enrichment_failure_keeps_required_provenance(invoke,source_pat
     result=invoke.convert(source_path('shared/base_iri'),options={'base_iri':str(BASE),'provenance':mode},workdir=tmp_path,faults=(Fault('optional_enrichment','enrich'),))
     assert result.outcome in {'completed','completed-with-errors'} and result.ontology is not None
     assert any(op.kind=='optional_enrichment' and op.failed and op.raw is not None for op in result.operations or ())
-    _provenance(result,mode,source_path('shared/base_iri').read_bytes())
+    graph,_,_=_provenance(result,mode,source_path('shared/base_iri').read_bytes())
+    assert not list(graph.objects(_role(result,'source'),PROV.atLocation))
 
 
 def _parse_turtle_exact(monkeypatch, source=None, *, data=None):
