@@ -8,7 +8,7 @@ Never populate observations from expected fixtures or implement mappings here.
 """
 
 from ast import literal_eval
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from collections import Counter
 from contextlib import contextmanager, nullcontext
 import errno
@@ -362,13 +362,16 @@ class Invocation(Protocol):
         ...
 
     def convert(
-        self, source: Path, *, options: Mapping[str, Any], workdir: Path, faults: tuple[Fault, ...] = ()
+        self, source: Path, *, options: Mapping[str, Any], workdir: Path, faults: tuple[Fault, ...] = (),
+        native_diagnostics_only: bool = False,
     ) -> Observation:
         """Execute the public library; options are TEST-side semantic controls.
 
         Omitted controls must stay omitted so tests can examine real defaults.
         Do not auto-export diagnostics or repair the source. Use workdir for
         temporary execution artifacts; never write in fixture directories.
+        Native-only observation explicitly uses report_content rather than
+        interpreting diagnostics through the shared semantic classification.
         """
         ...
 
@@ -518,7 +521,7 @@ class _UnboundInvocation:
             "do not substitute a transformer, skip, or xfail other operations."
         )
 
-    def convert(self, source, *, options, workdir, faults=()):
+    def convert(self, source, *, options, workdir, faults=(), native_diagnostics_only=False):
         self._unavailable()
 
     def attempt_source_input(self, source, *, options, workdir):
@@ -616,6 +619,12 @@ class _MetadataPythonObservation(_PythonObservation):
 
 class _InputObservedMetadataPython(_InputObservedPython):
     _available_fields = _InputObservedPython._available_fields | {"external_metadata_output"}
+
+
+class _NativeInputObservedMetadataPython(_InputObservedMetadataPython):
+    # Native records are available via report_content; do not imply that the
+    # normalized diagnostic snapshot is empty when classification was omitted.
+    _available_fields = _InputObservedMetadataPython._available_fields - {"diagnostics"}
 
 
 class _ProvenanceObservedPython(_InputObservedMetadataPython):
@@ -801,6 +810,28 @@ def _native_diagnostic_fields(events):
     return [(event.severity, event.code, event.message, event.effect,
              tuple((source.path, source.identifier, source.element_type) for source in event.sources),
              event.generated_iri) for event in events]
+
+
+@contextmanager
+def relabel_native_diagnostic_for_harness(record, replacement_code):
+    """Harness sensitivity only: change one emitted record's code at collection.
+
+    The real conversion still produces its own outcome, message, effect and
+    source locators. Match the complete previously observed record, not a
+    particular provisional identifier, and restore the collector afterward.
+    """
+    from ontouml_directkg.diagnostics import DiagnosticCollector
+
+    original_add = DiagnosticCollector.add
+
+    def add(collector, *args, **kwargs):
+        original_add(collector, *args, **kwargs)
+        event = collector.events[-1]
+        if _native_diagnostic_fields((event,))[0] == record:
+            collector.events[-1] = replace(event, code=replacement_code)
+
+    with patch.object(DiagnosticCollector, "add", add):
+        yield
 
 
 def diagnostic_record_counts(events):
@@ -4252,7 +4283,9 @@ def _delivery_provenance(result):
 class _DirectKGInvocation(_UnboundInvocation):
     """Bind native calls and observations; no transformation rules live here."""
 
-    def convert(self, source, *, options, workdir, faults=()):
+    def convert(self, source, *, options, workdir, faults=(), native_diagnostics_only=False):
+        if native_diagnostics_only and faults:
+            raise ImplementationUnavailable("Native-only Python observation is bound for unfaulted calls")
         transformation_fault = _transformation_fault(faults)
         provenance_fault = faults == (Fault("provenance", "construct"),)
         if faults and not (transformation_fault or provenance_fault):
@@ -4283,6 +4316,15 @@ class _DirectKGInvocation(_UnboundInvocation):
             except ConfigurationError as exc:
                 observed = _BasicObservation(None, None, (), configuration_error=exc)
             else:
+                if native_diagnostics_only:
+                    # Preserve the native result before any semantic diagnostic
+                    # classification. Even a provisional code resembling another
+                    # bound code must not trigger its unrelated wording reader.
+                    return _NativeInputObservedMetadataPython(
+                        result.ontology, result.outcome, (), native=result, provenance=result.provenance,
+                        external_metadata_output=_captured_metadata(metadata, result.ontology),
+                        conversion_started=trace["conversion_started"], execution_trace=trace,
+                        diagnostics_exports=tuple(trace["diagnostics_exports"]))
                 observed = _MetadataPythonObservation(
                     result.ontology, result.outcome, _observed_diagnostics(
                         result.diagnostics, retain_unclassified=bool(transformation_fault)),

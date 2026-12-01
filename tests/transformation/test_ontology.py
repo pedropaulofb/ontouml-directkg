@@ -14,8 +14,10 @@ import rdflib
 from rdflib import BNode, Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, OWL, RDF, RDFS, XSD
 
-from tests.support.invocation import (Diagnostic, Operation, diagnostic_signatures, metadata_file_failure_diagnostic, ontology_serialization_error,
-                                     reports_older_ontology_retained, reports_ontology_delivery_cause)
+from tests.support.invocation import (Diagnostic, ImplementationUnavailable, Operation, diagnostic_signatures,
+                                     metadata_file_failure_diagnostic, ontology_serialization_error,
+                                     relabel_native_diagnostic_for_harness, reports_older_ontology_retained,
+                                     reports_ontology_delivery_cause)
 from tests.support.data import write_input, fixture_issues, source_element
 from tests.support.rdf import assert_contains, assert_graph_equal, assert_selected_equal, load_graph, property_chains
 
@@ -1543,7 +1545,8 @@ def test_c13_python_text_pathlike_preserves_file_processing_failure_boundary(
     source = supplied if argument == "source" else source_path("shared/base_iri")
     if argument == "metadata":
         options["metadata_file"] = supplied
-    result = invoke.convert(source, options=options, workdir=tmp_path)
+    result = invoke.convert(source, options=options, workdir=tmp_path,
+                            native_diagnostics_only=argument == "metadata")
     assert result.configuration_error is None and result.conversion_started is True
     assert result.native is not None and result.diagnostics_exports == ()
     if argument == "source":
@@ -1626,6 +1629,48 @@ def test_c13_python_metadata_file_failure_reader_requires_affirmative_condition_
                    "REQUIRED_PROVENANCE", "INTERNAL_TRANSFORMATION_FAILURE", "ONTOLOGY_DELIVERY", "SIDECAR_DELIVERY"):
         assert not metadata_file_failure_diagnostic(record(stable, messages["missing"][0], abort),
                                                     path, "missing", aborted=True)
+
+
+def test_c13_python_native_metadata_reader_receives_alternative_codes(invoke, source_path, tmp_path):
+    """Rules: DK-GEN-09, DK-DIAG-04. Harness only; no transformation coverage credit.
+
+    Relabel a real emitted diagnostic, then exercise the same observation and
+    native-record reader used by the C13 behavioral cases. No outcome, wording,
+    locator, artifact or policy effect is injected.
+    """
+    path = tmp_path / "metadata.yaml"  # absent
+    source = source_path("shared/base_iri")
+    for policy in ("strict", "best-effort"):
+        aborted = policy == "strict"
+        options = {"base_iri": str(BASE), "provenance": "none", "input_policy": policy,
+                   "metadata_file": _C13PathLike(str(path))}
+        baseline = invoke.convert(source, options=options, workdir=tmp_path, native_diagnostics_only=True)
+        original = invoke.report_content(baseline)
+        record = next(r for r in original.events
+                      if metadata_file_failure_diagnostic(r, path, "missing", aborted=aborted))
+        # An unknown identifier and one already used by an unrelated provisional
+        # reader must both reach the native-record reader without classification.
+        for code in ("CUSTOM_METADATA_ERROR", "MISSING_CLASS_NAME"):
+            if code == record[1]:
+                continue
+            altered = (record[0], code, *record[2:])
+            expected = Counter(original.events)
+            expected[altered] += expected.pop(record)
+            with relabel_native_diagnostic_for_harness(record, code):
+                observed = invoke.convert(source, options=options, workdir=tmp_path, native_diagnostics_only=True)
+            content = invoke.report_content(observed)
+            assert Counter(content.events) == expected
+            assert any(r == altered and metadata_file_failure_diagnostic(r, path, "missing", aborted=aborted)
+                       for r in content.events)
+            assert observed.configuration_error is None and observed.conversion_started is True
+            assert observed.diagnostics_exports == () and observed.outcome == baseline.outcome == content.outcome
+            assert observed.external_metadata_output == baseline.external_metadata_output
+            if aborted:
+                assert observed.ontology is None
+            else:
+                assert_graph_equal(observed.ontology, baseline.ontology)
+            with pytest.raises(ImplementationUnavailable):
+                _ = observed.diagnostics  # no simulated empty semantic snapshot
 
 
 @pytest.mark.parametrize('mode', ['embedded', 'sidecar'])
