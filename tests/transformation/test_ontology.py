@@ -14,7 +14,7 @@ import rdflib
 from rdflib import BNode, Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, OWL, RDF, RDFS, XSD
 
-from tests.support.invocation import (Diagnostic, Operation, diagnostic_signatures, ontology_serialization_error,
+from tests.support.invocation import (Diagnostic, Operation, diagnostic_signatures, metadata_file_failure_diagnostic, ontology_serialization_error,
                                      reports_older_ontology_retained, reports_ontology_delivery_cause)
 from tests.support.data import write_input, fixture_issues, source_element
 from tests.support.rdf import assert_contains, assert_graph_equal, assert_selected_equal, load_graph, property_chains
@@ -1553,14 +1553,79 @@ def test_c13_python_text_pathlike_preserves_file_processing_failure_boundary(
     else:
         expected = "completed-with-errors" if input_policy == "best-effort" else "aborted"
         assert result.outcome == expected
-        effect = "external_metadata_omitted" if expected == "completed-with-errors" else "conversion_aborted"
-        assert any(d.kind == "metadata_input" and d.severity == "ERROR" and effect in d.facts
-                   for d in result.diagnostics)
+        native = invoke.report_content(result)
+        assert any(metadata_file_failure_diagnostic(record, path, failure, aborted=expected == "aborted")
+                   for record in native.events), native.events
         if expected == "aborted":
             assert result.ontology is None
         else:
             assert (BASE.Person, RDF.type, OWL.Class) in result.ontology
             assert result.external_metadata_output == ()
+
+
+def test_c13_python_metadata_file_failure_reader_requires_affirmative_condition_and_effect(tmp_path):
+    """Harness only: C13 F1; same native record contract, no transformation credit."""
+    path = tmp_path / "metadata.yaml"
+    other_path = tmp_path / "other" / "metadata.yaml"
+    abort = "Conversion aborted; no ontology is delivered."
+    omit = "All external metadata omitted; source metadata and independent transformations retained."
+    messages = {
+        "missing": (f"Cannot read or parse metadata file {path}: [Errno 2] No such file or directory: {str(path)!r}.",
+                    f"Metadata file {path} is missing.", f"Cannot read or parse metadata file {path}."),
+        "unreadable": (f"Cannot read metadata file {path}: Is a directory.",
+                       "The metadata file could not be read.", f"Cannot read or parse metadata file {path}."),
+        "malformed": (f"Cannot read or parse metadata file {path}: Invalid YAML.",
+                      f"YAML parsing failed for metadata file {path}.",
+                      f"Cannot read or parse metadata file {path}.",
+                      f"Cannot read or parse metadata file {path}: while parsing a block mapping\n"
+                      "expected a mapping key, but found '<stream end>'\n"
+                      '  in "<byte string>", line 2, column 1: other: [ ^.'),
+        "wrong_root": (f"Metadata file {path} does not contain a top-level mapping.",
+                       "The metadata file root is not a mapping."),
+    }
+
+    def record(code, message, effect, *, severity="ERROR", location=path):
+        return severity, code, message, effect, ((str(location), None, "metadata file"),), None
+
+    for code in ("METADATA_INPUT", "EXTERNAL_FILE_FAILURE", "CUSTOM_METADATA_ERROR"):
+        for failure, variants in messages.items():
+            for message in variants:
+                for aborted, effect in ((True, abort), (False, omit), (True, "The transformation was aborted."),
+                                        (False, "Omit all external metadata contributions; continue processing the source."),
+                                        (False, "All external metadata was omitted and the conversion continued.")):
+                    assert metadata_file_failure_diagnostic(record(code, message, effect), path, failure, aborted=aborted)
+                assert not metadata_file_failure_diagnostic(record(code, message, omit), path, failure, aborted=True)
+                assert not metadata_file_failure_diagnostic(record(code, message, abort), path, failure, aborted=False)
+                for bad_effect in ("Conversion was not aborted.", "Conversion may be aborted.",
+                                   "Conversion aborted; conversion continued.", "All external metadata not omitted.",
+                                   "Only affected external metadata omitted.", "External metadata omission was ruled out.",
+                                   "All external metadata omitted; external metadata retained."):
+                    for aborted in (True, False):
+                        assert not metadata_file_failure_diagnostic(record(code, message, bad_effect), path, failure, aborted=aborted)
+            for wrong in ("Cannot serialize ontology.", "Selected metadata field title has an invalid value.",
+                          f"Cannot read or parse metadata file {other_path}.",
+                          f"Metadata file {path} was read and parsed successfully.",
+                          f"It is not true that {variants[0]}", f"Possibly {variants[0]}",
+                          f"{variants[0]} This failure was ruled out."):
+                assert not metadata_file_failure_diagnostic(record(code, wrong, abort), path, failure, aborted=True)
+    assert not metadata_file_failure_diagnostic(record("METADATA_INPUT", messages["missing"][1], abort),
+                                                path, "wrong_root", aborted=True)
+    assert not metadata_file_failure_diagnostic(record("METADATA_INPUT", f"Cannot read or parse metadata file {path}.", abort),
+                                                path, "wrong_root", aborted=True)
+    assert not metadata_file_failure_diagnostic(record("METADATA_INPUT", messages["wrong_root"][1], abort),
+                                                path, "missing", aborted=True)
+    assert not metadata_file_failure_diagnostic(record("METADATA_INPUT", messages["unreadable"][0], abort),
+                                                path, "missing", aborted=True)
+    assert not metadata_file_failure_diagnostic(record("METADATA_INPUT", messages["missing"][0], abort),
+                                                path, "malformed", aborted=True)
+    assert not metadata_file_failure_diagnostic(record("METADATA_INPUT", messages["unreadable"][1], abort, location=other_path),
+                                                path, "unreadable", aborted=True)
+    assert not metadata_file_failure_diagnostic(record("METADATA_INPUT", messages["missing"][0], abort, severity="WARNING"),
+                                                path, "missing", aborted=True)
+    for stable in ("PLACEHOLDER_BASE", "UNPROCESSABLE_DOCUMENT", "DUPLICATE_SOURCE_ID", "UNKNOWN_INFORMATION",
+                   "REQUIRED_PROVENANCE", "INTERNAL_TRANSFORMATION_FAILURE", "ONTOLOGY_DELIVERY", "SIDECAR_DELIVERY"):
+        assert not metadata_file_failure_diagnostic(record(stable, messages["missing"][0], abort),
+                                                    path, "missing", aborted=True)
 
 
 @pytest.mark.parametrize('mode', ['embedded', 'sidecar'])

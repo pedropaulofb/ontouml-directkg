@@ -1597,6 +1597,93 @@ def _diagnostic_destination_pattern(destination):
     return re.compile(rf"(?<![\w./\\]){path}" + end)
 
 
+def metadata_file_failure_diagnostic(record, path, failure, *, aborted):
+    """C13: bind a whole-file metadata failure and its policy effect to native prose.
+
+    The non-core identifier is not semantic evidence. Read the actual message,
+    effect and filesystem location in the same record; never infer its meaning
+    from the requested policy or the observed transformation outcome.
+    """
+    severity, code, message, effect, sources, _ = record
+    stable_core = {
+        "PLACEHOLDER_BASE", "UNPROCESSABLE_DOCUMENT", "DUPLICATE_SOURCE_ID", "UNKNOWN_INFORMATION",
+        "REQUIRED_PROVENANCE", "INTERNAL_TRANSFORMATION_FAILURE", "ONTOLOGY_DELIVERY", "SIDECAR_DELIVERY",
+    }
+    if severity != "ERROR" or not isinstance(code, str) or not code or code in stable_core:
+        return False
+    marker = "<metadata-path>"
+    identifies_path = (repr(str(path)) in message or bool(_diagnostic_destination_pattern(path).search(message))
+                       or any(source[0] == str(path) for source in sources))
+    if not identifies_path:
+        return False
+    message = message.replace(repr(str(path)), marker)
+    message = _diagnostic_destination_pattern(path).sub(marker, message)
+    wording = " ".join(message.casefold().split()).removesuffix(".")
+    # A full affirmative claim excludes incidental mentions, hedges, negated
+    # failures, selected-field errors and explicitly different pathnames.
+    target = rf"(?:the )?(?:external )?(?:metadata (?:file|input)|metadata\.yaml)(?: ['\"]?{marker}['\"]?)?"
+    if failure == "wrong_root":
+        condition = (rf"{target} (?:does not contain|lacks|has no) (?:a )?(?:valid )?(?:top[- ]level|root) mapping"
+                     rf"|{target} (?:root|top[- ]level value) (?:is|was) not (?:a )?mapping"
+                     rf"|{target} (?:has|contains) (?:a )?non[- ]mapping (?:root|top[- ]level value)"
+                     rf"|{target} (?:root|top[- ]level value) (?:is|was) (?:a )?(?:list|sequence|scalar|null)")
+        if not re.fullmatch(condition, wording):
+            return False
+    elif failure in {"missing", "unreadable", "malformed"}:
+        action, participle = ((r"(?:read|read or parse)", r"(?:read|read or parsed)")
+                              if failure != "malformed" else (r"(?:parse|read or parse)", r"(?:parsed|read or parsed)"))
+        explicit = {
+            "missing": r"(?:is|was) missing|(?:does|did) not exist|not found",
+            "unreadable": r"(?:is|was) unreadable|(?:is|was) a directory",
+            "malformed": r"(?:contains|has) (?:invalid|malformed) yaml|(?:is|was) malformed",
+        }[failure]
+        head = (rf"(?:cannot|could not|unable to|failed to) {action} {target}"
+                rf"|{target} (?:cannot|could not) be {participle}"
+                rf"|{target} (?:{explicit})")
+        if failure == "malformed":
+            head += rf"|(?:yaml )?(?:parse|parsing|syntax) (?:failed|error) (?:for|in) {target}"
+        else:
+            head += rf"|(?:read|reading) (?:failed|error) (?:for|in) {target}"
+        claim = re.fullmatch(rf"(?:{head})(?::\s*(?P<detail>.+))?", wording)
+        if claim is None:
+            return False
+        detail = claim["detail"]
+        if detail:
+            expected_reason = {
+                "missing": r"(?:\[errno 2\] )?(?:no such file or directory|file not found|file does not exist)",
+                "unreadable": r"(?:\[errno (?:21|13)\] )?(?:is a directory|permission denied|not a regular file)",
+                "malformed": (r"(?:invalid yaml|malformed yaml|yaml (?:syntax|parse|parsing) error"
+                              r"|while (?:parsing|scanning) [a-z][a-z -]* expected [a-z][a-z -]*, but found "
+                              r"(?:'[^']+'|\"[^\"]+\")(?: in \"<byte string>\", line \d+, column \d+: [^;]+ \^)?)"),
+            }[failure]
+            # The actual YAML parser may append a source excerpt and location;
+            # do not freeze that excerpt or demand a particular parser token.
+            if not re.fullmatch(rf"(?:{expected_reason})(?:: ['\"]?{marker}['\"]?)?", detail):
+                return False
+        # DK-GEN-09 requires a whole-file read/parse failure to be reported,
+        # not an errno, parser token, or more specific explanation. If a cause
+        # is stated, it must nevertheless be consistent with the condition.
+    else:
+        raise ValueError(f"Unknown metadata failure evidence: {failure}")
+
+    # Read a complete effect rather than looking for 'aborted' or 'omitted'
+    # anywhere in the record. Accept affirmative paraphrases, not a denial or
+    # a partial-field omission. Additional allowed clauses describe preservation.
+    clauses = [" ".join(part.split()) for part in re.split(
+        r"[.;]|\s+and\s+(?=(?:the )?(?:conversion|transformation)\b)", effect.casefold()) if part.strip()]
+    abort_claim = r"(?:the )?(?:conversion|transformation) (?:(?:is|was|has been) )?aborted|(?:abort|aborting) (?:the )?(?:conversion|transformation)"
+    omit_claim = (r"(?:all )?external metadata(?: contributions)? (?:(?:is|are|was|were|has been|have been) )?(?:omitted|discarded)"
+                  r"|(?:omit|omitting|discard|discarding) (?:all )?external metadata(?: contributions)?"
+                  r"|no external metadata(?: contributions)? (?:(?:is|are|was|were) )?(?:ingested|included|retained)")
+    abort_detail = r"no ontology(?: output)? (?:(?:is|was|will be) )?(?:delivered|produced)"
+    omit_detail = (r"(?:source metadata and independent transformations|source-project metadata and independent transformations) (?:(?:are|were) )?retained"
+                   r"|(?:the )?(?:conversion|transformation)(?:(?: of)? (?:the )?source(?: model)?)? (?:continues|continued|proceeds|proceeded)"
+                   r"|continue(?:s|d)? (?:transforming|processing) (?:the )?source(?: model)?")
+    required, companion = (abort_claim, abort_detail) if aborted else (omit_claim, omit_detail)
+    return (any(re.fullmatch(required, clause) for clause in clauses)
+            and all(re.fullmatch(rf"(?:{required}|{companion})", clause) for clause in clauses))
+
+
 def _delivery_clauses(message, effect, destination):
     """Split diagnostic prose while preserving which statement names the destination."""
     clauses = []
