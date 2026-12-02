@@ -159,6 +159,29 @@ def _cli_json_report_contract(payload):
     return payload["outcome"], Counter(records)
 
 
+def _assert_cli_report_and_display(invoke, process, path, *, console_level="info"):
+    converted, native = invoke.cli_report_content(process)
+    assert converted.outcome == native.outcome == process.observation.outcome
+    native_records = diagnostic_record_counts(native.events)
+    assert diagnostic_record_counts(converted.events) <= native_records
+
+    report = invoke.read_report(path)
+    assert report.raw == json.loads(path.read_bytes()) and report.schema is not None
+    assert report.outcomes == (native.outcome,)
+    assert _cli_json_report_contract(report.raw) == (native.outcome, native_records)
+    assert all(isinstance(d.code, str) and d.code for d in report.diagnostics)
+
+    allowed = {
+        "info": {"INFO", "WARNING", "ERROR"},
+        "warning": {"WARNING", "ERROR"},
+        "error": {"ERROR"},
+    }[console_level]
+    visible = tuple(event for event in native.events if event[0] in allowed)
+    captured, rendered = invoke.cli_console_records(process, visible)
+    assert captured == rendered
+    return report, converted, native
+
+
 def _json_contract_cli_source(tmp_path, scenario):
     document = load_json("shared/instantiation" if scenario == "instantiation" else "shared/base_iri")
     for element in source_elements(document):
@@ -620,18 +643,17 @@ def test_dkgm_vocabulary_cli_python_parity_and_effective_configuration(invoke, t
 
 @pytest.mark.parametrize('scenario',['info','warning','singleton','instantiation','partial','duplicate_abort','unprocess','provenance_abort'])
 def test_cli_exit_outcome_and_json_mirror_cover_success_recovery_abort_and_loss_notices(invoke,tmp_path,scenario):
-    """Rules: DK-DIAG-04, DK-DIAG-05, DK-DIAG-14, DK-DIAG-15, DK-DIAG-16, DK-DIAG-17, DK-INS-02, DK-GEN-10. Also §15 exits."""
+    """Rules: DK-DIAG-04, DK-DIAG-05, DK-DIAG-14, DK-DIAG-15, DK-DIAG-16, DK-DIAG-17, DK-INS-02, DK-GEN-10; §15.
+
+    T2 owner-authorized audit remediation verifies the report and default-info
+    display against native records from the same CLI execution.
+    """
     source,options,faults=_source(tmp_path,scenario);destination=tmp_path/'out.ttl';path=tmp_path/'exact-name.reportdata'
     process=invoke.cli(source,options=options,workdir=tmp_path,output_path=destination,diagnostics_path=path,faults=faults)
     _assert_process(process);result=process.observation
     expected='completed-with-errors' if scenario=='partial' else 'aborted' if scenario in {'duplicate_abort','unprocess','provenance_abort'} else 'completed'
     assert result.outcome==expected and process.returncode=={'completed':0,'completed-with-errors':1,'aborted':3}[expected]
-    report=_report(invoke,path,result)
-    if scenario=='instantiation':
-        produced,mirrored=invoke.diagnostic_mirror_records(process,report)
-        assert mirrored==produced
-    else:
-        assert diagnostic_signatures(process.console)==diagnostic_signatures(report.diagnostics)
+    report, converted, native = _assert_cli_report_and_display(invoke, process, path)
     if expected=='aborted':assert not destination.exists() and result.ontology is None
     else:assert destination.is_file() and len(Graph().parse(destination,format='turtle'))>0
     if scenario=='info':
@@ -643,7 +665,6 @@ def test_cli_exit_outcome_and_json_mirror_cover_success_recovery_abort_and_loss_
         assert {'association_data_not_materialized','discarded_identifier','discarded_association_name',
                 'discarded_role_names','discarded_multiplicities','discarded_characteristics'}<=warnings[0].facts
         assert warnings[0].generated_iris==()
-        converted,native=invoke.cli_report_content(process)
         assert converted.outcome==native.outcome=='completed'
         non_info=[ev for ev in native.events if ev[0]!='INFO']
         assert len(non_info)==1 and non_info[0][0]=='WARNING' and non_info[0][5] is None
@@ -678,18 +699,29 @@ def test_cli_exit_outcome_and_json_mirror_cover_success_recovery_abort_and_loss_
 @pytest.mark.parametrize('level',['info','warning','error'])
 @pytest.mark.parametrize('scenario',['info','warning','partial','duplicate_abort'])
 def test_console_threshold_filters_only_display_and_keeps_reports_outcomes_exit_and_graph(invoke,tmp_path,level,scenario):
-    """Rules: DK-DIAG-04, DK-DIAG-05, DK-IRI-04. Also §15 console levels."""
-    source,options,faults=_source(tmp_path,scenario)
-    observations=[]
-    for selected in ('info',level):
-        directory=tmp_path/('baseline' if not observations else 'selected');directory.mkdir()
-        process=invoke.cli(source,options={**options,'console_level':selected},workdir=directory,output_path=directory/'out.ttl',diagnostics_path=directory/'report.json',faults=faults)
-        _assert_process(process);_report(invoke,directory/'report.json',process.observation);observations.append(process)
-    first,second=observations
+    """Rules: DK-DIAG-04, DK-DIAG-05, DK-IRI-04; §15.
+
+    T2 owner-authorized audit remediation checks both displays and reports
+    against their own native events before comparing executions.
+    """
+    source, options, faults = _source(tmp_path, scenario)
+    observations = []
+    for label, selected in (('baseline', 'info'), ('selected', level)):
+        directory = tmp_path / label
+        directory.mkdir()
+        destination = directory / 'out.ttl'
+        report_path = directory / 'report.json'
+        process = invoke.cli(source, options={**options, 'console_level': selected}, workdir=directory,
+                             output_path=destination, diagnostics_path=report_path, faults=faults)
+        _assert_process(process)
+        _, converted, native = _assert_cli_report_and_display(invoke, process, report_path, console_level=selected)
+        assert native.events  # These scenarios produce diagnostics even with a quiet display.
+        assert destination.is_file() == (scenario != 'duplicate_abort')
+        observations.append((process, converted, native))
+    (first, first_converted, first_native), (second, second_converted, second_native) = observations
     assert first.returncode==second.returncode and first.observation.outcome==second.observation.outcome
-    assert diagnostic_signatures(first.observation.diagnostics)==diagnostic_signatures(second.observation.diagnostics)
-    allowed={'INFO','WARNING','ERROR'} if level=='info' else {'WARNING','ERROR'} if level=='warning' else {'ERROR'}
-    assert diagnostic_signatures(second.console)==diagnostic_signatures([d for d in second.observation.diagnostics if d.severity in allowed])
+    assert diagnostic_record_counts(first_converted.events) == diagnostic_record_counts(second_converted.events)
+    assert diagnostic_record_counts(first_native.events) == diagnostic_record_counts(second_native.events)
     class_iri=BASE.unnamedClass_C17 if scenario=='warning' else BASE.C17
     if scenario=='warning':
         for observed in (first.observation,second.observation):

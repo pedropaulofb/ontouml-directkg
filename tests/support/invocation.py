@@ -431,6 +431,12 @@ class Invocation(Protocol):
         """Read native conversion-return and post-delivery snapshots, independent of JSON."""
         ...
 
+    def cli_console_records(
+        self, process: CLIObservation, visible_events: tuple[tuple[Any, ...], ...]
+    ) -> tuple[Counter[bytes], Counter[bytes]]:
+        """Compare captured records with the CLI rendering of selected diagnostic fields."""
+        ...
+
     def diagnostic_mirror_records(
         self, process: CLIObservation, report: ReportObservation
     ) -> tuple[Counter[bytes], Counter[bytes]]:
@@ -553,6 +559,9 @@ class _UnboundInvocation:
         self._unavailable()
 
     def cli_report_content(self, process):
+        self._unavailable()
+
+    def cli_console_records(self, process, visible_events):
         self._unavailable()
 
     def diagnostic_mirror_records(self, process, report):
@@ -5512,20 +5521,25 @@ class _DirectKGInvocation(_UnboundInvocation):
         threshold = build_parser().parse_args(process.command[3:]).console_level
         if threshold != "info":
             raise ImplementationUnavailable("Complete diagnostic mirroring requires unfiltered console evidence")
-        produced = Counter(event.raw["data"] for event in process.console)
-        reported = Counter()
+        events = []
         for event in report.diagnostics:
-            native = event.raw
-            if not isinstance(native, NativeDiagnostic):
+            if not isinstance(event.raw, NativeDiagnostic):
                 raise ImplementationUnavailable("Interpret this report event before diagnostic mirroring")
+            events.append(event.raw)
+        return self.cli_console_records(process, tuple(_native_diagnostic_fields(events)))
+
+    def cli_console_records(self, process, visible_events):
+        captured = Counter(event.raw["data"] for event in process.console)
+        rendered = Counter()
+        for severity, code, message, effect, sources, generated_iri in visible_events:
             context = "; ".join(
-                f"{source.element_type or 'source'} {source.identifier or ''} at {source.path}"
-                for source in native.sources
+                f"{element_type or 'source'} {identifier or ''} at {path}"
+                for path, identifier, element_type in sources
             )
             record = (
-                f"[{native.severity}] {native.code}: {native.message} {native.effect}"
+                f"[{severity}] {code}: {message} {effect}"
                 + (" Sources: " + context if context else "")
-                + (" Generated IRI: " + native.generated_iri if native.generated_iri else "")
+                + (" Generated IRI: " + generated_iri if generated_iri else "")
                 + "\n"
             )
             # The inspected Python CLI's stderr escapes unencodable source
@@ -5534,8 +5548,8 @@ class _DirectKGInvocation(_UnboundInvocation):
             # separator on writing, including LFs inside source identifiers.
             # Translate the reconstructed rendering in that direction only:
             # normalizing CRLF on both sides would conflate distinct identifiers.
-            reported[record.replace("\n", os.linesep).encode("utf-8", errors="backslashreplace")] += 1
-        return produced, reported
+            rendered[record.replace("\n", os.linesep).encode("utf-8", errors="backslashreplace")] += 1
+        return captured, rendered
 
     def cli(self, source, *, options, workdir, output_path=None, diagnostics_path=None, extra_args=(), faults=()):
         serialization_fault = (faults[0] if len(faults) == 1 and faults[0].kind == "ontology"
