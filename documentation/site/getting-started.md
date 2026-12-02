@@ -4,7 +4,7 @@ Install the development package and convert the small [classes-and-attributes ex
 
 ## Installation status
 
-The repository declares Python **3.12 or later** and development version **`0.0.0.dev1`**. Use a virtual environment, then run:
+The package declares Python **3.12** as the installation minimum and **`0.0.0.dev1`** as the development version. See the [compatibility test instructions](https://github.com/pedropaulofb/ontouml-directkg/blob/main/tests/README.md#compatibility-testing-in-github-actions) for the assessment targets and current evidence. Use a virtual environment, then run:
 
 ```bash
 git clone https://github.com/pedropaulofb/ontouml-directkg.git
