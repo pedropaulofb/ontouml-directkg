@@ -629,7 +629,7 @@ def test_unnamed_endpoints_and_relation_continue_without_forcing_should_message_
 @pytest.mark.parametrize('reverse',[False,True],ids=['relation_first','relator_first'])
 @pytest.mark.parametrize('localized',[False,True],ids=['plain','localized'])
 def test_material_name_uses_original_grounding_relator_text_without_has_prefix(run, source_json, tmp_path, reverse, localized, label_mode):
-    """Rules: DK-REL-02, DK-REL-05, DK-GEN-03, DK-PROP-02, DK-IRI-10, DK-REL-08, DK-LBL-01, DK-LBL-02, DK-IRI-03."""
+    """Rules: DK-REL-02, DK-REL-05, DK-GEN-03, DK-PROP-02, DK-IRI-10, DK-REL-08, DK-LBL-01, DK-LBL-02, DK-IRI-03. Audit remediation T5."""
     document=source_json('relations/material_naming')
     source_element(document,'cGround')['name']={'nl':'Werk','en':'Employment Contract'} if localized else 'Employment Contract'
     # A same-named source class disambiguates the class IRI, not the lexical name.
@@ -650,7 +650,7 @@ def test_material_name_uses_original_grounding_relator_text_without_has_prefix(r
 
 @pytest.mark.parametrize('failure',['absent','ambiguous','unnamed','unusable','mode_grounded'])
 def test_unavailable_material_grounding_warns_and_uses_endpoint_fallback(run, source_json, tmp_path, failure):
-    """Rules: DK-REL-02, DK-REL-03, DK-REL-05, DK-REL-06, DK-PROP-02, DK-GEN-03, DK-DIAG-06."""
+    """Rules: DK-REL-02, DK-REL-03, DK-REL-05, DK-REL-06, DK-PROP-02, DK-GEN-03, DK-DIAG-06. Audit remediation T5."""
     document=source_json('relations/material_naming')
     contents=document['model']['contents']
     if failure=='absent': contents.remove(source_element(document,'rDerivation'))
@@ -667,8 +667,82 @@ def test_unavailable_material_grounding_warns_and_uses_endpoint_fallback(run, so
     assert result.outcome=='completed'
     prop=_primary(result,strategy='name');_candidate(result.ontology,prop,{'hTTPServer_xMLNode'},'HTTPServer')
     _direction(result.ontology,prop,BASE.HTTPServer,BASE.XMLNode)
-    assert any(d.kind=='unavailable_grounding_relator' and d.severity=='WARNING' for d in result.diagnostics)
+    assert _has_material_grounding_warning(result.diagnostics, 'rFocus'), result.diagnostics
     assert not any(d.severity=='ERROR' for d in result.diagnostics)
+
+
+def test_material_naming_diagnostic_reader_requires_affirmative_attributed_meaning():
+    """Rules: DK-REL-05, DK-REL-06, DK-DIAG-04. T5 harness only."""
+    from ontouml_directkg import Diagnostic, SourceLocation
+
+    relation = SourceLocation('$.model.contents[2]', 'rFocus', 'Relation')
+    grounding = SourceLocation('$.model.contents[3]', 'cGround', 'Class')
+    other = SourceLocation('$.model.contents[4]', 'rOther', 'Relation')
+
+    def observe(severity, code, message, effect, sources):
+        native = Diagnostic(severity, code, message, effect, sources)
+        observed, = _observed_diagnostics((native,), retain_unclassified=True)
+        assert observed.raw is native and observed.code == code and observed.severity == severity
+        assert observed.identified_sources == tuple(s.identifier for s in sources)
+        assert tuple(observed.raw.sources) == sources
+        return observed
+
+    def is_info(d):
+        return d.kind == 'relator_naming' and d.severity == 'INFO' and 'relator_naming' in d.facts
+
+    info = ('The resolved grounding relator supplies the lexical material-property name.',
+            "Property retains the material relation's original source and target.")
+    warning = ('A usable unique grounding relator name is unavailable.',
+               'Material property retained with source-target naming.')
+    for code in ('RELATOR_NAMING', 'ALTERNATIVE_GROUNDING_INFO'):
+        assert is_info(observe('INFO', code, *info, (relation, grounding)))
+        assert is_info(observe('INFO', code,
+                               "Material relation 'rFocus' is named using the resolved grounding relator 'cGround'.",
+                               "Material relation 'rFocus' source-target direction is retained.", (relation, grounding)))
+        assert not is_info(observe('WARNING', code, *info, (relation, grounding)))
+        assert not is_info(observe('INFO', code, info[0] + ' However, source-target naming is used.',
+                                   info[1], (relation, grounding)))
+        assert not is_info(observe('INFO', code, info[0], 'Conversion aborted.', (relation, grounding)))
+        assert not is_info(observe('INFO', code,
+                                   "Material relation 'rFocus' is named using grounding relator 'cOther'.",
+                                   info[1], (relation, grounding)))
+
+    for code in ('UNAVAILABLE_GROUNDING_RELATOR', 'ALTERNATIVE_GROUNDING_WARNING'):
+        assert _has_material_grounding_warning((observe('WARNING', code, *warning, (relation,)),), 'rFocus')
+        named = ("No usable grounding relator could be resolved for material relation 'rFocus'.",
+                 "Material relation 'rFocus' uses source-target fallback.")
+        assert _has_material_grounding_warning((observe('WARNING', code, *named, (relation, other)),), 'rFocus')
+        assert _has_material_grounding_warning((observe('WARNING', code,
+                                                        warning[0] + ' Therefore source-target naming is used.',
+                                                        'Processing continues.', (relation,)),), 'rFocus')
+        rejected = (
+            (warning[0], 'Ordinary primary-property mapping retained.', (relation,)),
+            (warning[0], 'Source-target naming is not used.', (relation,)),
+            (warning[0], warning[1] + ' However, conversion aborted.', (relation,)),
+            (warning[0] + ' However, a grounding relator supplies the lexical material-property name.', warning[1], (relation,)),
+            ('If a usable grounding relator name is unavailable, source-target naming is used.', warning[1], (relation,)),
+            (warning[0] + ' A usable grounding relator name is available.', warning[1], (relation,)),
+            (warning[0], warning[1], (other,)),
+            (warning[0], warning[1], (grounding,)),
+            (warning[0], warning[1], (relation, other)),
+            (named[0].replace('rFocus', 'rOther'), named[1].replace('rFocus', 'rOther'), (relation, other)),
+            (named[0], named[1].replace('rFocus', 'rOther'), (relation, other)),
+            (named[0].replace('rFocus', 'RFOCUS'), named[1], (relation,)),
+        )
+        for msg, eff, sources in rejected:
+            assert not _has_material_grounding_warning((observe('WARNING', code, msg, eff, sources),), 'rFocus'), (msg, eff)
+        assert not _has_material_grounding_warning((observe('INFO', code, *warning, (relation,)),), 'rFocus')
+
+    # Neither a separate fallback event nor a stabilized identifier can
+    # supply the missing evidence on the unavailable-grounding event.
+    condition_only = observe('WARNING', 'ALT_GROUNDING', warning[0], 'Processing continues.', (relation,))
+    fallback_only = observe('WARNING', 'RELATION_NAMING',
+                            'Relation has no usable name or target role; source-target naming is used.',
+                            'Ordinary primary-property mapping retained.', (relation,))
+    assert not _has_material_grounding_warning((condition_only, fallback_only), 'rFocus')
+    for code in STABLE_DIAGNOSTIC_CODES:
+        assert not is_info(observe('INFO', code, *info, (relation, grounding)))
+        assert not _has_material_grounding_warning((observe('WARNING', code, *warning, (relation,)),), 'rFocus')
 
 
 LABEL_CASES=[
@@ -2655,6 +2729,14 @@ def _source_target_naming_warning(result, relation_id):
                and relation_id in d.identified_sources for d in result.diagnostics), result.diagnostics
 
 
+def _has_material_grounding_warning(diagnostics, relation_id):
+    return any(d.kind == 'unavailable_grounding_relator' and d.severity == 'WARNING'
+               and {'unavailable_grounding_relator', 'source_target_naming',
+                    'material_relation:' + relation_id} <= d.facts
+               and any(s.identifier == relation_id and s.element_type == 'Relation' for s in d.raw.sources)
+               for d in diagnostics)
+
+
 def _relation_limitation_warning(result):
     assert any(d.severity == 'WARNING' and 'residual_relation_semantics' in d.facts
                for d in result.diagnostics), result.diagnostics
@@ -4066,6 +4148,7 @@ def test_datatype_valued_relation_naming_labels_identifiers_and_dkgm_modes(
 
     RD-02 Q1/Q7: compatible datatype-valued relations follow relation-naming
     precedence, primary-relation label modes, omit-identifiers, and DKGM modes.
+    Audit remediation T5.
     """
     document = source_json('relations/material_naming' if branch == 'relator_grounding' else 'shared/binary_relation')
     document['languages'] = ['nl']
@@ -4115,9 +4198,14 @@ def test_datatype_valued_relation_naming_labels_identifiers_and_dkgm_modes(
         assert set(graph.objects(primary, RDFS.label)) == (
             {Literal(expected_candidate)} if label_mode == 'generated' else set())
     if branch == 'endpoints' and strategy == 'name':
-        _source_target_naming_warning(result, 'rFocus')
+        assert _has_material_grounding_warning(result.diagnostics, 'rFocus'), result.diagnostics
     elif branch == 'target_role' and strategy == 'name':
         assert any(d.kind == 'relation_naming' and d.severity == 'WARNING' for d in result.diagnostics)
+    elif branch == 'relator_grounding' and strategy == 'name':
+        # INFO remains optional (SHOULD). A warning solely for successful
+        # grounding-based naming is prohibited by DK-REL-05.
+        assert not any(d.kind in {'relator_naming', 'unavailable_grounding_relator'} and d.severity == 'WARNING'
+                       for d in result.diagnostics)
     if strategy == 'name':
         omitted = run(path=write_input(tmp_path, document, 'omit.json'), iri_strategy='name',
                       relation_labels=label_mode, dkgm_vocabulary=dkgm_mode, omit_identifiers=True)

@@ -1519,7 +1519,6 @@ _DIAGNOSTIC_KINDS = {
     "EXTENSIONALITY_ANNOTATION": "extensionality",
     "VOID_DATATYPE": "void_datatype", "ORDERING_ANNOTATION": "ordering",
     "RELATION_NAMING": "relation_naming", "MISSING_RELATION_NAME": "missing_name",
-    "UNAVAILABLE_GROUNDING_RELATOR": "unavailable_grounding_relator",
     "METADATA_FIELD": "metadata_field", "METADATA_INPUT": "metadata_input",
     "UNMAPPED_RELATION_STEREOTYPE": "unmapped_relation_stereotype",
     "MISSING_CARDINALITY": "missing_cardinality",
@@ -4472,6 +4471,96 @@ def _enumeration_list_diagnostic(event):
     return None, set()
 
 
+def _material_naming_diagnostic(event):
+    """Read DK-REL-05 meaning from one event, without fixing provisional codes.
+
+    Complete affirmative clauses are recognized in either field. Unknown or
+    conflicting claims do not earn credit. Preserve explicit subject IDs
+    before folding prose; do not combine conditions about different subjects.
+    """
+    stable_codes = {
+        "PLACEHOLDER_BASE", "UNPROCESSABLE_DOCUMENT", "DUPLICATE_SOURCE_ID", "UNKNOWN_INFORMATION",
+        "REQUIRED_PROVENANCE", "INTERNAL_TRANSFORMATION_FAILURE", "ONTOLOGY_DELIVERY", "SIDECAR_DELIVERY",
+    }
+    if not isinstance(event.code, str) or not event.code or event.code in stable_codes:
+        return None, set()
+    if event.severity not in {"INFO", "WARNING", "ERROR"}:
+        return None, set()
+    raw = event.message + "; " + event.effect
+    if not re.search(r"\bgrounding relator\b", raw, re.I) or "<naming_subject>" in raw.casefold():
+        return None, set()
+    relation_ids = {s.identifier for s in event.sources if s.element_type == "Relation" and isinstance(s.identifier, str)}
+    relator_ids = {s.identifier for s in event.sources if s.element_type == "Class" and isinstance(s.identifier, str)}
+    explicit = {"Relation": set(), "Class": set()}
+    subject = re.compile(
+        rf"(?P<prefix>\b(?:material )?relation|\bgrounding relator)\s+(?P<identifier>{_DIAGNOSTIC_ID_TOKEN})(?=$|[\s.,;:!?])",
+        re.I,
+    )
+    reserved = {"name", "has", "had", "is", "was", "supplies", "provides", "determines", "could", "can",
+                "cannot", "retains", "retained", "preserved", "uses", "falls", "and", "original"}
+
+    def preserve(match):
+        token = match.group("identifier")
+        if token[0] not in "'\"`" and token.casefold() in reserved:
+            return match.group(0)
+        kind = "Class" if match.group("prefix").casefold() == "grounding relator" else "Relation"
+        explicit[kind].add(_diagnostic_identifier(token))
+        return match.group("prefix") + " <naming_subject>"
+
+    wording = " ".join(subject.sub(preserve, raw).casefold().replace("`", "").split())
+    if (len(explicit["Relation"]) > 1 or len(explicit["Class"]) > 1
+            or not explicit["Relation"] <= relation_ids or not explicit["Class"] <= relator_ids):
+        return None, set()
+
+    relator = r"(?:the |a |an )?(?:usable |unique |resolved )*grounding relator(?: <naming_subject>)?(?: name)?"
+    relation = r"(?:the )?(?:material )?relation(?: <naming_subject>)?"
+    property_name = r"(?:the )?(?:lexical )?material[- ](?:property|relation) name"
+    fallback = r"source[- ]target (?:naming|fallback)"
+    grounded = (
+        rf"{relator} (?:supplies|provides|determines) {property_name}",
+        rf"{property_name} (?:is|was) derived from {relator}",
+        rf"{relation} (?:is|was) named (?:from|using|after) {relator}",
+    )
+    unavailable = (
+        rf"{relator} (?:is|was) (?:unavailable|missing|not available|not usable|not resolvable)",
+        rf"no (?:usable |unique )*grounding relator(?: name)? (?:is|was|could be|can be) (?:available|resolved|found)(?: for {relation})?",
+        rf"{relation} (?:has|had) no (?:usable |unique )*grounding relator(?: name)?",
+    )
+    endpoint_naming = (
+        rf"(?:the )?(?:material )?property (?:is |was )?retained with {fallback}",
+        rf"{fallback} (?:is |was )?used(?: for {relation})?",
+        rf"{relation} (?:uses|falls back to) {fallback}",
+    )
+    retained = (
+        r"(?:the )?(?:material )?property retains (?:the )?material relation's original source and target",
+        rf"{relation}(?:'s)? (?:original )?(?:source and target|source[- ]target direction) (?:are|is|were|was) retained",
+        r"ordinary primary-property mapping retained",
+        r"(?:conversion|transformation|processing) (?:continues|continued|completes|completed)",
+    )
+    clauses = re.split(r"[.!?;]+|,\s*(?=(?:and|so|thus|therefore|however|but)\b)|\s+and\s+(?=(?:source[- ]target|the material relation|material property))", wording)
+    facts = set()
+    for clause in clauses:
+        clause = re.sub(r"^(?:(?:and|so|thus|therefore|however|but)\b[ ,]*)+", "", clause.strip())
+        if not clause:
+            continue
+        if any(re.fullmatch(pattern, clause) for pattern in grounded):
+            facts.add("relator_naming")
+        elif any(re.fullmatch(pattern, clause) for pattern in unavailable):
+            facts.add("unavailable_grounding_relator")
+        elif any(re.fullmatch(pattern, clause) for pattern in endpoint_naming):
+            facts.add("source_target_naming")
+        elif not any(re.fullmatch(pattern, clause) for pattern in retained):
+            return None, set()
+    affected = explicit["Relation"] or relation_ids
+    if len(affected) == 1:
+        facts.add("material_relation:" + next(iter(affected)))
+    if ("relator_naming" in facts and not {"unavailable_grounding_relator", "source_target_naming"} & facts):
+        return "relator_naming", facts
+    if "unavailable_grounding_relator" in facts and "relator_naming" not in facts:
+        return "unavailable_grounding_relator", facts
+    return None, set()
+
+
 def _diagnostic_observation(event, kind, facts):
     ids = tuple(source.identifier for source in event.sources if source.identifier is not None)
     return Diagnostic(
@@ -4498,6 +4587,11 @@ def _observed_diagnostics(events, *, retain_unclassified=False):
         if enum_kind is not None:
             facts.update(enum_facts)
             observed.append(_diagnostic_observation(event, enum_kind, facts))
+            continue
+        material_kind, material_facts = _material_naming_diagnostic(event)
+        if material_kind is not None:
+            facts.update(material_facts)
+            observed.append(_diagnostic_observation(event, material_kind, facts))
             continue
         kind = _DIAGNOSTIC_KINDS.get(event.code)
         if event.severity == "ERROR":
