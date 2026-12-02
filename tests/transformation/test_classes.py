@@ -1238,7 +1238,7 @@ def test_order_is_only_the_fixed_english_comment(run, source_json, tmp_path, val
 
 
 @pytest.mark.parametrize("input_policy", POLICIES)
-def test_restricted_to_is_recognized_but_wholly_omitted(run, source_json, tmp_path, input_policy):
+def test_restricted_to_is_recognized_but_wholly_omitted(run, invoke, source_json, tmp_path, input_policy):
     """Rules: DK-CLS-01, DK-CLS-03, DK-CLS-04, DK-CLS-05, DK-DIAG-05, DK-GEN-02, DK-GEN-05."""
     document = source_json("classes/disjointness")
     baseline = run("classes/disjointness", iri_strategy="id", input_policy=input_policy)
@@ -1259,20 +1259,37 @@ def test_restricted_to_is_recognized_but_wholly_omitted(run, source_json, tmp_pa
                           {RDF.type, RDFS.subClassOf, RDFS.domain, RDFS.range,
                            OWL.disjointUnionOf, OWL.equivalentProperty},
                           {OWL.disjointWith}, subjects=roots, type_objects=logical_types)
+    assert_graph_equal(result.ontology, ordered.ontology)
+    observed_comments = []
     for observation in (ordered, result):
         _assert_values(observation.ontology, BASE.cEnumeration, {BASE.vGroup}, complete=True)
-        assert not observation.restricted_to_output
-        assert all((c.subject, RDFS.comment, c.literal) in observation.ontology for c in observation.comments)
+        comments = generated_comment_meanings(observation.ontology)
+        observed_comments.append(comments)
+        assert all((c.subject, RDFS.comment, c.literal) in observation.ontology for c in comments)
+        assert not any(c.field == "restrictedTo" for c in comments)
+        assert not list(observation.ontology.subjects(RDF.type, OWL.Restriction))
+        assert not list(observation.ontology.triples((None, RDFS.subClassOf, None)))
+        for ptype in (OWL.AnnotationProperty, OWL.ObjectProperty, OWL.DatatypeProperty):
+            assert not list(observation.ontology.subjects(RDF.type, ptype))
+        assert not any(BASE.dInt in triple or BASE.dVoid in triple for triple in observation.ontology)
+        assert not any("restrictedto" in str(term).casefold()
+                       for triple in observation.ontology for term in triple)
         for item in document["model"]["contents"]:
             if item["id"] not in {"dInt", "dVoid"}:
                 assert (BASE[item["id"]], RDFS.comment, Literal("OntoUML classifier order: 12.", lang="en")) in observation.ontology
                 _assert_comment(observation, BASE[item["id"]], "isAbstract", False)
                 _assert_comment(observation, BASE[item["id"]], "isDerived", False)
         _assert_comment(observation, BASE.cAbstract, "stereotype", "abstract")
-    assert {(c.subject, c.field, c.value) for c in result.comments} == {(c.subject, c.field, c.value) for c in ordered.comments}
+    assert {(c.subject, c.field, c.value) for c in observed_comments[1]} == {
+        (c.subject, c.field, c.value) for c in observed_comments[0]
+    }
     assert diagnostic_signatures(result.diagnostics) == diagnostic_signatures(ordered.diagnostics)
+    assert diagnostic_record_counts(invoke.report_content(result).events) == diagnostic_record_counts(
+        invoke.report_content(ordered).events
+    )
     assert _pairs(result.ontology) == _pairs(baseline.ontology)
-    assert not any(d.kind in {"restricted_to", "unknown_information", "semantic_validation"} for d in result.diagnostics)
+    assert not any(d.kind in {"restricted_to", "unknown_information", "semantic_validation"}
+                   or d.severity in {"WARNING", "ERROR"} for d in result.diagnostics)
 
 
 def _configure_non_enum_target(document, class_kind):

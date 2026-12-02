@@ -1502,6 +1502,8 @@ _DIAGNOSTIC_KINDS = {
     "INVALID_PROPERTY_REFERENCES": "invalid_property_references",
     "AMBIGUOUS_PROJECT_LANGUAGE": "ambiguous_language",
     "UNSUPPORTED_RELATION_CONNECTOR": "unsupported_connector",
+    "COMPARATIVE_NAMING": "comparative_naming",
+    "UNSUPPORTED_COMPARATIVE_DERIVATION": "comparative_derivation_semantics",
 }
 
 

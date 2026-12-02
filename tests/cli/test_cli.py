@@ -21,6 +21,7 @@ from tests.support.invocation import (DKGM_CHAIN_WARNING_FACTS, Fault, Implement
                                       console_covers_diagnostic_records,
                                       diagnostic_record_counts, diagnostic_signatures,
                                       diagnostics_delivery_error, diagnostics_report_write_error, dkgm_chain_facts, escaped_id_collision_diagnostic,
+                                      generated_comment_meanings,
                                       malformed_package_contents_diagnostic, metadata_file_failure_diagnostic,
                                       ontology_serialization_error, mixed_hierarchy_error,
                                       read_dkgm_mode_setting, read_rdf_provenance,
@@ -555,7 +556,11 @@ def test_cli_exit_outcome_and_json_mirror_cover_success_recovery_abort_and_loss_
     expected='completed-with-errors' if scenario=='partial' else 'aborted' if scenario in {'duplicate_abort','unprocess','provenance_abort'} else 'completed'
     assert result.outcome==expected and process.returncode=={'completed':0,'completed-with-errors':1,'aborted':3}[expected]
     report=_report(invoke,path,result)
-    assert diagnostic_signatures(process.console)==diagnostic_signatures(report.diagnostics)
+    if scenario=='instantiation':
+        produced,mirrored=invoke.diagnostic_mirror_records(process,report)
+        assert mirrored==produced
+    else:
+        assert diagnostic_signatures(process.console)==diagnostic_signatures(report.diagnostics)
     if expected=='aborted':assert not destination.exists() and result.ontology is None
     else:assert destination.is_file() and len(Graph().parse(destination,format='turtle'))>0
     if scenario=='info':
@@ -564,10 +569,38 @@ def test_cli_exit_outcome_and_json_mirror_cover_success_recovery_abort_and_loss_
     elif scenario=='instantiation':
         warnings=[d for d in report.diagnostics if d.kind=='discarded_instantiation_data']
         assert len(warnings)==1 and warnings[0].severity=='WARNING' and 'rInstantiation' in warnings[0].source_ids
-        assert result.discarded_instantiation_output==()
+        assert {'association_data_not_materialized','discarded_identifier','discarded_association_name',
+                'discarded_role_names','discarded_multiplicities','discarded_characteristics'}<=warnings[0].facts
+        assert warnings[0].generated_iris==()
+        converted,native=invoke.cli_report_content(process)
+        assert converted.outcome==native.outcome=='completed'
+        non_info=[ev for ev in native.events if ev[0]!='INFO']
+        assert len(non_info)==1 and non_info[0][0]=='WARNING' and non_info[0][5] is None
+        assert {ev[1] for ev in native.events if ev[0]=='INFO'}<={'ABSTRACTNESS_ANNOTATION'}
+        delivered=Graph().parse(destination,format='turtle')
+        assert_graph_equal(delivered,result.ontology)
+        baseline_doc=load_json('shared/instantiation')
+        baseline_doc['model']['contents'].remove(source_element(baseline_doc,'rInstantiation'))
+        baseline_res=invoke.convert(write_input(tmp_path,baseline_doc,'without_instantiation.json'),options=options,workdir=tmp_path)
+        assert baseline_res.outcome=='completed'
+        assert_graph_equal(delivered,baseline_res.ontology)
+        for ptype in (OWL.ObjectProperty,OWL.DatatypeProperty,OWL.AnnotationProperty,OWL.Restriction,OWL.Axiom,RDF.Statement):
+            assert not list(delivered.subjects(RDF.type,ptype))
+        counts={OWL.minCardinality,OWL.maxCardinality,OWL.cardinality,OWL.minQualifiedCardinality,OWL.maxQualifiedCardinality,OWL.qualifiedCardinality}
+        assert not any(p in counts for _,p,_ in delivered)
+        assert not list(delivered.triples((None,OWL.propertyChainAxiom,None)))
+        assert not list(delivered.triples((None,OWL.inverseOf,None)))
+        assert not any(term in {BASE.rInstantiation,BASE.sInstantiation,BASE.tInstantiation} for triple in delivered for term in triple)
+        assert not [c for c in generated_comment_meanings(delivered) if c.context in {'relation','source_end','target_end'}]
+        assert read_rdf_provenance(delivered,None,'none')['transformation_provenance_output']==()
+        assert {OWL.Class,OWL.NamedIndividual,BASE.cCategorizer,BASE.cOtherCategorizer}<=set(delivered.objects(BASE.cSpecific,RDF.type))
+        assert (BASE.cOutside,RDF.type,BASE.cCategorizer) not in delivered
         discarded = ('DISCARDED_ASSOCIATION_SENTINEL', 'DISCARDED_SOURCE_ROLE_SENTINEL',
                      'DISCARDED_TARGET_ROLE_SENTINEL', 'DISCARDED_DESCRIPTION_SENTINEL', '37..41', '43..47')
-        assert not any(value in path.read_text() for value in discarded)
+        report_text=path.read_text(encoding='utf-8')
+        console_text=(process.stdout+process.stderr).decode('utf-8',errors='replace')
+        assert not any(value in text for text in (report_text,console_text,str(list(delivered))) for value in discarded)
+        assert not any(ident in text for text in (report_text,console_text) for ident in ('sInstantiation','tInstantiation'))
     elif scenario=='partial':assert any(d.severity=='ERROR' for d in report.diagnostics)
 
 

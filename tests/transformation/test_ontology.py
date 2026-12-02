@@ -20,6 +20,7 @@ from tests.support.invocation import (Diagnostic, ImplementationUnavailable, Ope
                                      relabel_native_diagnostic_for_harness, reports_older_ontology_retained,
                                      reports_ontology_delivery_cause)
 from tests.support.data import write_input, fixture_issues, source_element
+from tests.support.dkgm import assert_dkgm_vocabulary
 from tests.support.rdf import assert_contains, assert_graph_equal, assert_selected_equal, load_graph, property_chains
 
 
@@ -362,15 +363,17 @@ def test_generated_ontology_uses_observed_core_import_without_copying_generic_ax
     """Rules: DK-GEN-04, DK-GEN-01, DK-IRI-01."""
     result=run(key,iri_strategy='id')
     assert result.outcome=='completed'
-    ontology=URIRef('https://example.test/model');u=result.mereology_import
-    assert u == DKGM_ONTOLOGY
-    assert isinstance(u,URIRef) and not urlsplit(str(u)).fragment
-    assert (ontology,OWL.imports,u) in result.ontology
+    ontology=URIRef('https://example.test/model')
+    assert set(result.ontology.objects(ontology,OWL.imports))=={DKGM_ONTOLOGY}
+    assert set(result.ontology.objects(None,OWL.imports))=={DKGM_ONTOLOGY}
+    assert isinstance(DKGM_ONTOLOGY,URIRef) and not urlsplit(str(DKGM_ONTOLOGY)).fragment
+    assert_dkgm_vocabulary(result.ontology,ontology,'import')
     for name in ('memberOf','subCollectionOf','subQuantityOf','componentOf'):
-        term=URIRef(str(u)+'#'+name)
+        term=URIRef(str(DKGM_ONTOLOGY)+'#'+name)
         assert (term,RDF.type,OWL.ObjectProperty) not in result.ontology
         assert (term,RDF.type,OWL.AsymmetricProperty) not in result.ontology
         assert not list(result.ontology.objects(term,OWL.propertyChainAxiom))
+    assert not list(result.ontology.triples((None,OWL.propertyChainAxiom,None)))
     # Read actual import evidence; external redirect behavior is a separate check.
 
 
