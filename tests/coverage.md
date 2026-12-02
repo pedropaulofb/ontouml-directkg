@@ -15496,3 +15496,29 @@ All nine completed native jobs of [Run #10](https://github.com/pedropaulofb/onto
 - Base and candidate: `python -m pytest --rootdir=. -p no:cacheprovider -q --collect-only tests`. All 10,247 collected node IDs identical. Python syntax, stored enumeration input JSON parsing and `git diff --check` passed.
 
 No fixture, production, workflow or specification modifications. Full-suite and native Windows/macOS candidate execution not performed locally. Pending independent Test Reviewer review.
+
+### T3 F1/F2 correction after independent Test Reviewer NOT OK
+
+Reviewed revision `ebd7eca487192976e5c29408bf83b5b9dee4368f`; refreshed base `9fe1c3dc8476101ae61eae8626854e62be640dda`. Intervening metadata/issue-tracker changes leave the T3 tests, production diagnostics and both governing specifications unchanged. The earlier code-specific reader above is superseded; the 15 behavioral nodes, their fixture pairings and all RDF, outcome, severity and source assertions are unchanged.
+
+- **F1:** Interpret complete affirmative clauses across message and effect. The unavailable-list warning requires both unavailable values and omitted closure; a malformed-list error specifically identifies the container condition, distinct from an invalid individual Literal. Do not credit matching prefixes, partial claims, contradictory assertions, or hypothetical claims. Unknown wording does not earn semantic credit.
+- **F2:** Recognize the condition independently of the provisional code, permitting alternative affirmative phrasing and distribution of the claims between message and effect. Exclude all eight reserved stable codes from these noncore categories; preserve severity, original code, raw event, attribution and multiplicity. The reader is bounded to recognized semantic clauses rather than fixing a normative message format.
+
+| Harness-only exact pytest node (`tests/transformation/test_input_diagnostics.py::`) | Authority and evidence |
+| --- | --- |
+| `test_enumeration_value_list_diagnostic_reader_requires_complete_affirmative_meaning[unavailable]` | DK-CLS-10/11, DK-DIAG-04/05/13; no stored fixture. Actual native diagnostic-shaped records (synthetic malformed code solely for the reader), alternate noncore IDs and equivalent phrases, complete unavailable/closure claims in either field, optional Property clarification, contradictory message/effect, partial/hypothetical claims, stable-code and severity controls; exact raw and source retention. |
+| `test_enumeration_value_list_diagnostic_reader_requires_complete_affirmative_meaning[malformed]` | Same authority, no stored fixture. Container-specific malformed-list condition, equivalent phrasing and alternate IDs, positive strict-abort and recovery effects, rejection of contradictory validity/closure claims, hypothetical conditions, individual-Literal and non-enumeration/other-field conditions, stable-code and severity controls; exact raw and source retention. |
+
+**Validation:** Linux x86-64, Python 3.12.16 and the same pinned dependencies. Re-ran the original T3 selection above: 15 passed. Re-ran the original 364-case neighboring/fixture selection above with `or test_enumeration_value_list_diagnostic_reader_requires_complete_affirmative_meaning` added to `-k`: 366 passed. Full collection: 10,249, retaining exactly all 10,247 base IDs and adding the two harness nodes listed above. Syntax and `git diff --check` passed.
+
+Additional temporary actual-conversion sensitivity probes used `T3_PROBE_MODE=<mode> PYTHONPATH="$PWD/src:$PWD/.." python -m pytest -p t3_mutation_probe --rootdir=. -p no:cacheprovider -q tests/transformation/test_classes.py -k 'test_unavailable_enum_values_warn_without_reinterpreting_owned_properties or test_malformed_enumeration_collection_obeys_error_policy' --tb=short`. The validation-only plugin monkeypatched `DiagnosticCollector.add` in memory to modify only the targeted native diagnostic code/message/effect (no production or repository fixture edits). All 15 cases were selected for each probe:
+
+| Mutation | Refreshed base | Corrected candidate |
+| --- | --- | --- |
+| `contradict_message`: append `However, enumeration closure is actually emitted.` to unavailable warning message | 15 passed (9 false passes) | 9 failed as intended, 6 unaffected passed |
+| `contradict_effect`: append `However, the closure axiom was generated.` to unavailable warning effect | 15 passed (9 false passes) | 9 failed as intended, 6 unaffected passed |
+| `contradict_malformed`: append `However, the enumeration value list is valid.` to malformed error effect | Not run | 6 failed as intended, 9 unaffected passed |
+| `alternate_codes`: replace the two provisional identifiers with `ALT_ENUM_UNAVAILABLE` / `ALT_ENUM_MALFORMED` only | 15 failed (false failures) | 15 passed |
+| `alternate_wording`: alternative codes and equivalent unavailable / closure or non-array wording, retaining appropriate effect | Not run | 15 passed |
+
+The negative probes fail explicitly at the diagnostic interpretation boundary rather than crediting contradictory evidence. The two positive probes exercise real graphs, severity, policy outcomes and unchanged attribution in all 15 existing assertions. No full-suite or native Windows/macOS execution of this correction was performed. W2 remains separate. Pending independent Test Reviewer review of the corrected submission.

@@ -3813,6 +3813,108 @@ def test_noncore_stereotype_and_enumeration_diagnostic_readers_accept_alternativ
 
 
 
+@pytest.mark.parametrize("condition", ["unavailable", "malformed"])
+def test_enumeration_value_list_diagnostic_reader_requires_complete_affirmative_meaning(condition):
+    """Rules: DK-CLS-10, DK-CLS-11, DK-DIAG-04, DK-DIAG-05, DK-DIAG-13. T3 F1/F2; harness only."""
+    from ontouml_directkg import Diagnostic, SourceLocation
+
+    location = SourceLocation("$.model.contents[0]", "eStatus", "Class")
+    if condition == "unavailable":
+        severity = "WARNING"
+        kind = "enumeration_values_unavailable"
+        required = {"no_values_available", "closure_omitted"}
+        code = "ENUMERATION_VALUES_UNAVAILABLE"
+        accepted = (
+            ("No enumeration values were available; enumeration closure is omitted.",
+             "Enumeration class and independently applicable mappings are retained."),
+            ("The enumeration has no available values.", "No closure axiom was generated."),
+            ("Enumeration values are unavailable, so no owl:oneOf axiom was emitted.", "Processing continues."),
+            ("No literals were supplied for this enumeration.", "The enumeration is preserved without closure."),
+            ("No enumeration values were available and enumeration closure was omitted.",
+             "Owned properties were not treated as values."),
+            ("Enumeration closure was not asserted.", "No values are available for the enumeration."),
+            ("No values available for this enumeration; its closure is omitted.", "Processing continues."),
+            ("Because enumeration values are unavailable, closure was omitted.", "The enumeration is retained."),
+        )
+        message, effect = accepted[0]
+        rejected = (
+            (message + " However, enumeration closure is actually emitted.", effect),
+            (message, effect + " However, the closure axiom was generated."),
+            (message + " Enumeration values are available.", effect),
+            (message, effect + " All enumeration values were available."),
+            ("No enumeration values were available.", effect),
+            ("Enumeration closure is omitted.", effect),
+            ("If no enumeration values were available, enumeration closure would be omitted.", effect),
+            ("No enumeration values were available; enumeration closure is not omitted.", effect),
+            (message, "Conversion aborted; no ontology is delivered."),
+            ("The enumeration contains values; no closure axiom was generated.", effect),
+        )
+    else:
+        severity = "ERROR"
+        kind = "malformed_enumeration_values"
+        required = {"malformed_enumeration_values"}
+        code = "MALFORMED_ENUMERATION_VALUES"
+        accepted = (
+            ("Enumeration literals must be a collection of source Literal elements.",
+             "Conversion aborted; no ontology is delivered."),
+            ("The enumeration's `literals` field is not an array.",
+             "Malformed value list omitted; enumeration class retained without closure."),
+            ("The enumeration value-list is malformed: expected an array of Literal objects.",
+             "The enumeration is retained without closure."),
+            ("Enumeration literals are invalid.", "Conversion was aborted."),
+            ("The enumeration has a non-array value list.", "Processing continues."),
+            ("Enumeration literals must be an array, but was a string.", "Conversion aborted."),
+            ("Invalid literals collection for the enumeration — expected a list of Literals.", "Conversion aborted."),
+            ("Enumeration value list must be an array.", "Aborted."),
+            ("The enumeration value list is malformed.", "Affected output omitted; conversion continued."),
+        )
+        message, effect = accepted[0]
+        rejected = (
+            (message + " The enumeration literals are valid.", effect),
+            (message, "The enumeration value list is valid."),
+            (message, "Malformed value list omitted; enumeration closure was generated."),
+            ("The enumeration value list is not malformed.", effect),
+            ("If enumeration literals are malformed, they should be omitted.", effect),
+            ("An enumeration literal is invalid.", effect),
+            ("Non-enumeration Class literals must be an array.", effect),
+            ("Class properties must be an array.", "Enumeration class retained."),
+            ("Enumeration class retained.", "Expected an array."),
+            (message, "Conversion aborted; processing continued."),
+        )
+
+    def observe(level, identifier, msg, eff):
+        # The producer's dataclass rejects an empty code at construction;
+        # probe that malformed reader input independently of production.
+        native = (Diagnostic(level, identifier, msg, eff, (location,)) if identifier else
+                  SimpleNamespace(severity=level, code=identifier, message=msg, effect=eff,
+                                  sources=(location,), generated_iri=None))
+        observed, = _observed_diagnostics((native,), retain_unclassified=True)
+        assert observed.raw is native
+        assert observed.severity == level and observed.code == identifier
+        assert observed.identified_sources == ("eStatus",)
+        assert tuple(observed.raw.sources) == (location,)
+        return observed
+
+    def credited(observed):
+        return observed.kind == kind and required <= observed.facts
+
+    # Both the current implementation spelling and alternative provisional
+    # identifiers work, including with semantically equivalent phrasings.
+    for msg, eff in accepted:
+        for identifier in (code, "ALTERNATIVE_ENUM_LIST_NOTICE"):
+            assert credited(observe(severity, identifier, msg, eff)), (identifier, msg, eff)
+    for msg, eff in rejected:
+        for identifier in (code, "ALTERNATIVE_ENUM_LIST_NOTICE"):
+            assert not credited(observe(severity, identifier, msg, eff)), (identifier, msg, eff)
+
+    # No credit for wrong severity, missing code or a stabilized identifier
+    # whose condition meaning is different, even with affirmative wording.
+    for identifier in ("", *_STABLE_DIAGNOSTIC_CODES):
+        assert not credited(observe(severity, identifier, message, effect)), identifier
+    assert not credited(observe("INFO", code, message, effect))
+    assert not credited(observe("ERROR" if severity == "WARNING" else "WARNING", code, message, effect))
+
+
 @pytest.mark.parametrize("input_policy", POLICIES)
 @pytest.mark.parametrize("bad_case,bad_value", [
     ("base_iri", "relative/base"),

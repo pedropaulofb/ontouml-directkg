@@ -1510,8 +1510,6 @@ _DIAGNOSTIC_KINDS = {
     "ONTOLOGY_DELIVERY": "ontology_delivery", "SIDECAR_DELIVERY": "sidecar_delivery",
     "MISSING_SOURCE_ID": "missing_id", "INVALID_SOURCE_ID": "invalid_id",
     "FAILED_RELATION": "failed_relation", "DUPLICATE_SOURCE_ID": "duplicate_id",
-    "ENUMERATION_VALUES_UNAVAILABLE": "enumeration_values_unavailable",
-    "MALFORMED_ENUMERATION_VALUES": "malformed_enumeration_values",
     "UNTRANSFORMABLE_ENUMERATION_VALUE": "invalid_enumeration_value",
     "ABSTRACTNESS_ANNOTATION": "abstractness", "MISSING_CLASS_NAME": "missing_name",
     "MISSING_NAME": "missing_name", "GENERIC_ID_FALLBACK": "generic_id_fallback",
@@ -4282,6 +4280,7 @@ def _invalid_enumeration_value_facts(message: str) -> set[str]:
         r"\b(?:may|might|could)\s+or\s+(?:may|might|could)\s+not\b",
         r"\bnot\s+(?:untransformable|invalid|malformed|unusable)\b",
         r"\bnon[- ]?enumeration\b|\boutside\s+(?:an?\s+)?enumerations?\b|\bnot\s+(?:an?\s+)?enumeration\b",
+        r"\benumeration\s+value[- ]list\b",
         r"\bno\s+enumeration\s+values\s+(?:were\s+)?available\b",
         r"\b(?:enumeration|class)\b[^.!?;]*\bhas\s+no\s+(?:enumeration\s+)?values\b",
         rf"\b(?:stereotype|name|description|languagestring|project\s+languages|generalizations|categorizer|cardinality|propertytype|order|package\.contents|class\.properties|relation\.properties|{'|'.join(_BOOLEAN_FLAG_NAMES)})\b",
@@ -4316,6 +4315,114 @@ def invalid_enumeration_value_diagnostic(message: str) -> frozenset[str]:
     return frozenset(_invalid_enumeration_value_facts(message))
 
 
+def _enumeration_list_diagnostic(event):
+    """Interpret the complete T3 diagnostic, independently of provisional codes.
+
+    Recognize affirmative clauses in either message or effect. An unfamiliar or
+    conflicting clause makes this reading unavailable, rather than silently
+    granting credit for a matching fragment. This is a bounded test-side
+    interpretation of observed wording, not a prescribed message format.
+    """
+    stable_codes = {
+        "PLACEHOLDER_BASE", "UNPROCESSABLE_DOCUMENT", "DUPLICATE_SOURCE_ID", "UNKNOWN_INFORMATION",
+        "REQUIRED_PROVENANCE", "INTERNAL_TRANSFORMATION_FAILURE", "ONTOLOGY_DELIVERY", "SIDECAR_DELIVERY",
+    }
+    if not isinstance(event.code, str) or not event.code or event.code in stable_codes:
+        return None, set()
+    if event.severity not in {"WARNING", "ERROR"}:
+        return None, set()
+    wording = _normalize_container_message(event.message + "; " + event.effect)
+    if not re.search(r"\benumeration\b", wording) or re.search(r"\bnon[- ]?enumeration\b", wording):
+        return None, set()
+
+    enum = r"(?:the |this |an )?enumeration(?: class| classifier)?(?: <quoted>)?"
+    values = rf"(?:enumeration )?(?:values|literals)(?: (?:for|of|in) {enum})?"
+    closure = r"(?:enumeration )?(?:closure(?: axiom| assertion)?|owl:oneof(?: axiom| assertion| triple)?)"
+    omitted = r"(?:omitted|skipped|not (?:emitted|generated|asserted|produced|added|constructed|created))"
+    list_subject = r"(?:value[- ]list(?: container| field)?|literal collection|literals(?: field| list| collection| container)?)"
+    container = rf"(?:the |this |supplied )?(?:(?:enumeration(?:'s)? )?{list_subject}|{list_subject} (?:for|of|in) {enum})"
+    collection = r"(?:a |an )?(?:json )?(?:array|list|collection)(?: of (?:source )?literals?(?: elements| objects| declarations| values)?)?"
+
+    unavailable = (
+        rf"(?:there (?:are|were) )?no (?:available |supplied |provided )?{values}(?: (?:are |were |have been |had been |could be )?(?:available|supplied|provided|found|obtained))?",
+        rf"(?:the )?{values} (?:are |were )?(?:unavailable|absent|missing|not available|not supplied|not provided)",
+        rf"(?:there (?:are|were) )?no (?:available |supplied |provided )?(?:values|literals) (?:are |were |have been )?(?:available|provided|supplied) (?:for|in) {enum}",
+        rf"{enum} (?:has|had|contains) no (?:available |supplied |provided )?(?:values|literals)",
+        rf"{enum} lacks (?:available |supplied |provided )?(?:values|literals)",
+    )
+    no_closure = (
+        rf"(?:the |its )?{closure} (?:is |was |has been |will be )?{omitted}",
+        rf"no {closure} (?:is |was |has been )?(?:emitted|generated|asserted|produced|added|constructed|created)",
+        rf"(?:omit(?:ting|ted)|skip(?:ping|ped)) (?:the )?{closure}",
+        rf"{enum} (?:is |was )?(?:retained|preserved) without (?:the )?{closure}",
+        rf"{enum} (?:is|was) not closed",
+    )
+    malformed = (
+        rf"{container} (?:must be|should be|is required to be|is expected to be) {collection}",
+        rf"{container} (?:is|was|are|were) (?:malformed|invalid|non[- ]?array|not {collection})",
+        rf"{container} (?:has|contains) (?:a )?non[- ]?array value",
+        rf"{enum} (?:has|contains) (?:a |an )?(?:malformed|invalid|non[- ]?array) (?:value[- ]list|literals field|literal collection)",
+        rf"(?:malformed|invalid|non[- ]?array) {container}(?: (?:is |was )?omitted)?",
+    )
+    # These are independently meaningful, compatible supplementary claims;
+    # they cannot by themselves establish the condition. In particular the
+    # optional owned-Property clarification must not be required for credit.
+    supplementary = (
+        r"(?:enumeration[- ]owned |owned )?properties (?:are|were) not (?:reinterpreted|interpreted|treated|used) as (?:enumeration )?values",
+        rf"{enum}(?: and (?:independently applicable |independent |other )?mappings)? (?:are |is |were |was )?(?:retained|preserved)",
+        rf"(?:retain(?:ed|ing)|preserv(?:ed|ing)) {enum}(?: and (?:independently applicable |independent |other )?mappings)?",
+        r"(?:independently applicable |independent )?mappings (?:are|were) (?:retained|preserved)",
+        r"(?:independently |successfully )?transformable information (?:is |was )?(?:retained|preserved)",
+    )
+    malformed_details = (rf"(?:expected|required) {collection}",
+                         r"(?:was|is|got|received) (?:a |an )?(?:string|object|number|boolean)(?: value)?",
+                         r"affected (?:output|information) (?:is |was )?omitted")
+    # Split complete assertions, not lexical occurrences of 'and' inside the
+    # retained-class/mappings claim. A contrast marker does not erase its claim.
+    clauses = re.split(
+        r"[.!?;]+|:\s+|\s+[—–]\s+|\s+because\s+|,\s*(?=(?:and|so|thus|therefore|however|but|consequently|closure|enumeration closure|its closure)\b)"
+        r"|\s+and\s+(?=(?:so |thus |therefore )?(?:the |its |no |enumeration |closure |owl:oneof))",
+        wording,
+    )
+    facts = set()
+    aborted = continued = False
+    for clause in clauses:
+        clause = re.sub(r"^(?:(?:and|so|thus|therefore|however|but|consequently|because|as a result)\b[ ,]*)+", "", clause.strip())
+        if not clause:
+            continue
+        if any(re.fullmatch(pattern, clause) for pattern in unavailable):
+            facts.add("no_values_available")
+        elif any(re.fullmatch(pattern, clause) for pattern in no_closure):
+            facts.add("closure_omitted")
+        elif any(re.fullmatch(pattern, clause) for pattern in malformed):
+            facts.add("malformed_enumeration_values")
+        elif re.fullmatch(r"(?:(?:conversion|transformation) (?:is |was )?)?aborted|no ontology (?:is|was) delivered", clause):
+            aborted = True
+        elif re.fullmatch(r"(?:conversion|transformation|processing) (?:continues|continued|completed)(?: with (?:successfully |independently )?transformable information)?", clause):
+            continued = True
+        elif not (any(re.fullmatch(pattern, clause) for pattern in supplementary)
+                  or (event.severity == "ERROR" and any(re.fullmatch(pattern, clause) for pattern in malformed_details))):
+            return None, set()
+    if event.severity == "WARNING" and not aborted and facts == {"no_values_available", "closure_omitted"}:
+        return "enumeration_values_unavailable", facts
+    if (event.severity == "ERROR" and not (aborted and continued)
+            and "malformed_enumeration_values" in facts and "no_values_available" not in facts):
+        return "malformed_enumeration_values", facts
+    return None, set()
+
+
+def _diagnostic_observation(event, kind, facts):
+    ids = tuple(source.identifier for source in event.sources if source.identifier is not None)
+    return Diagnostic(
+        event.severity, kind, event.message + " " + event.effect,
+        source_ids=ids,
+        source_types=tuple(source.element_type for source in event.sources if source.element_type is not None),
+        generated_iris=() if event.generated_iri is None else (event.generated_iri,),
+        facts=frozenset(facts), raw=event, identified_sources=ids,
+        code=event.code,
+    )
+
+
 def _observed_diagnostics(events, *, retain_unclassified=False):
     """Read inspected production fields; retain every event and its raw object.
 
@@ -4326,17 +4433,14 @@ def _observed_diagnostics(events, *, retain_unclassified=False):
     for event in events:
         wording = (event.message + " " + event.effect).casefold()
         facts = dkgm_chain_facts(event.message, event.effect)
+        enum_kind, enum_facts = _enumeration_list_diagnostic(event)
+        if enum_kind is not None:
+            facts.update(enum_facts)
+            if "aborted" in event.effect.casefold():
+                facts.add("conversion_aborted")
+            observed.append(_diagnostic_observation(event, enum_kind, facts))
+            continue
         kind = _DIAGNOSTIC_KINDS.get(event.code)
-        # T3: the codes identify the inspected renderer, not normative codes.
-        # Credit the actual reported condition/omission, not the code alone.
-        if kind == "enumeration_values_unavailable" and re.match(
-                r"^No enumeration values were available; enumeration closure is omitted\.",
-                event.message, re.I):
-            facts.update({"no_values_available", "closure_omitted"})
-        if kind == "malformed_enumeration_values" and re.fullmatch(
-                r"Enumeration literals must be a collection of source Literal elements\.",
-                event.message, re.I):
-            facts.add("malformed_enumeration_values")
         if event.severity == "ERROR":
             hierarchy_conditions = {condition for condition, _ in _hierarchy_condition_claims(event.message)}
             if hierarchy_conditions & {"mixed_set", "mixed_edge"}:
@@ -4608,15 +4712,7 @@ def _observed_diagnostics(events, *, retain_unclassified=False):
         if event.code == "UNSUPPORTED_RELATION_CONNECTOR":
             if "no accepted mapping" in wording:
                 facts.add("no_accepted_endpoint_mapping")
-        ids = tuple(source.identifier for source in event.sources if source.identifier is not None)
-        observed.append(Diagnostic(
-            event.severity, kind, event.message + " " + event.effect,
-            source_ids=ids,
-            source_types=tuple(source.element_type for source in event.sources if source.element_type is not None),
-            generated_iris=() if event.generated_iri is None else (event.generated_iri,),
-            facts=frozenset(facts), raw=event, identified_sources=ids,
-            code=event.code,
-        ))
+        observed.append(_diagnostic_observation(event, kind, facts))
     return tuple(observed)
 
 
