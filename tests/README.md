@@ -13,10 +13,12 @@ Use the current authoritative specification and applicable accepted decisions fo
 
 ## Run from the repository root
 
-Use Python 3.12 or later, as declared in [pyproject.toml](../pyproject.toml), preferably in an isolated environment. Install the actual package and the pinned test dependencies:
+Create and activate a virtual environment with the Python version you want to test. [pyproject.toml](../pyproject.toml) declares Python 3.12 as the installation minimum. Install the package and pinned test dependencies as CI does. Use `-e .` in place of `.` for an editable development installation.
 
 ```bash
-python -m pip install -e . -r tests/requirements.txt
+python -m pip install . -r tests/requirements.txt
+python -m pip check
+ontouml-directkg --version
 ```
 
 Collect the suite, run the independent fixture/helper and vocabulary-resource checks, or run the full suite:
@@ -30,6 +32,18 @@ python -m pytest --rootdir=. -q tests --tb=short
 For a focused run, replace `tests` with a repository-relative module path or pytest node ID listed in [coverage.md](coverage.md), retaining `--rootdir=.`. Invocation from inside a test subdirectory is not supported. No standalone pytest configuration is currently tracked; dependencies are declared in [requirements.txt](requirements.txt) and the project configuration.
 
 Collection and independent fixture/helper checks do not certify production transformation behavior. The full suite includes test-first expectations and partial integration bindings; do not assume a passing full suite from historical results or successful focused runs.
+
+## Compatibility testing in GitHub Actions
+
+The [Python compatibility workflow](../.github/workflows/test-compatibility.yml) runs the full suite on every pull request targeting `main` and on pushes to `main` that affect package inputs, tests, vocabulary resources or the workflow itself. Each runner uses a clean environment and logs the interpreter version, platform and resolved dependencies. The pinned direct dependencies are shared with local execution. Runner images, Python patch versions and transitive dependencies can change between runs.
+
+| GitHub-hosted runner | Architecture | Python versions assessed |
+| --- | --- | --- |
+| Ubuntu 24.04 | x64 | 3.12, 3.13, 3.14 |
+| Windows Server 2025 | x64 | 3.12, 3.13, 3.14 |
+| macOS 15 | ARM64 | 3.12, 3.13, 3.14 |
+
+Review the individual job outcomes in [GitHub Actions](https://github.com/pedropaulofb/ontouml-directkg/actions/workflows/test-compatibility.yml). A green job provides evidence for its runner, interpreter, dependencies and commit. Each job reports its own outcome even if another combination fails. Python 3.15 is evaluated outside this matrix and remains experimental for DirectKG. Other runner images and architectures are unverified by this workflow.
 
 ## Test organization
 
