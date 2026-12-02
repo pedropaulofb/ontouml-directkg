@@ -18,7 +18,7 @@ from rdflib.namespace import DCTERMS, OWL, RDF, RDFS, XSD
 from tests.support.invocation import (Diagnostic, ImplementationUnavailable, Operation, diagnostic_signatures,
                                      metadata_file_failure_diagnostic, ontology_serialization_error,
                                      relabel_native_diagnostic_for_harness, reports_older_ontology_retained,
-                                     reports_ontology_delivery_cause)
+                                     reports_ontology_delivery_cause, transformation_failure_diagnostic)
 from tests.support.data import write_input, fixture_issues, source_element
 from tests.support.dkgm import assert_dkgm_vocabulary
 from tests.support.rdf import assert_contains, assert_graph_equal, assert_selected_equal, load_graph, property_chains
@@ -562,14 +562,15 @@ def test_invalid_selected_metadata_follows_policy_without_losing_independent_fie
         assert (BASE.Person,RDF.type,OWL.Class) in result.ontology
 
 
-@pytest.mark.parametrize('failure',['missing','permission','malformed','root_list','root_null','root_scalar'])
+@pytest.mark.parametrize('failure',['missing','permission','malformed','invalid_date','root_list','root_null','root_scalar'])
 @pytest.mark.parametrize('input_policy',['strict','tolerant','best-effort'])
 def test_metadata_file_failure_aborts_or_omits_every_external_contribution_without_salvage(invoke,source_json,tmp_path,failure,input_policy):
-    """Rules: DK-GEN-09, DK-GEN-10, DK-DIAG-04, DK-DIAG-05."""
+    """Rules: DK-GEN-04, DK-GEN-08, DK-GEN-09, DK-GEN-10, DK-DIAG-04, DK-DIAG-05."""
     document=source_json('shared/base_iri');document.update(name='Kept Project',description='Kept Description')
     metadata=tmp_path/'metadata.yaml';faults=()
     if failure=='permission':metadata.write_text('title: NOT_INGESTED');faults=(Fault('metadata','read',metadata),)
     elif failure=='malformed':metadata.write_text('title: NOT_INGESTED\nlicense: [')
+    elif failure=='invalid_date':metadata.write_text('title: 2026-02-30\nkeyword:\n  - NOT_INGESTED\n',encoding='utf-8')
     elif failure=='root_list':metadata.write_bytes(fixture_path(METADATA,'metadata/root_list/metadata.yaml').read_bytes())
     elif failure=='root_null':metadata.write_text('null\n')
     elif failure=='root_scalar':metadata.write_text('42\n')
@@ -577,23 +578,29 @@ def test_metadata_file_failure_aborts_or_omits_every_external_contribution_witho
     result=invoke.convert(source,options={'base_iri':str(BASE),'metadata_file':metadata,'provenance':'embedded','input_policy':input_policy},workdir=tmp_path,faults=faults)
     assert any(d.kind=='metadata_input' and d.severity=='ERROR' and
                ('conversion_aborted' if input_policy!='best-effort' else 'external_metadata_omitted') in d.facts for d in result.diagnostics)
-    if failure=='permission':
-        assert metadata.read_text(encoding='utf-8')=='title: NOT_INGESTED'
+    assert all(d.code!='INTERNAL_TRANSFORMATION_FAILURE' for d in result.diagnostics)
+    if failure in {'permission','invalid_date'}:
+        if failure=='permission':assert metadata.read_text(encoding='utf-8')=='title: NOT_INGESTED'
         native=invoke.report_content(result)
-        assert any(metadata_file_failure_diagnostic(record,metadata,'unreadable',aborted=(input_policy!='best-effort'))
+        assert all(record[1]!='INTERNAL_TRANSFORMATION_FAILURE' for record in native.events)
+        expected_kind='unreadable' if failure=='permission' else 'malformed'
+        assert any(metadata_file_failure_diagnostic(record,metadata,expected_kind,aborted=(input_policy!='best-effort'))
                    for record in native.events)
     if input_policy!='best-effort':assert result.outcome=='aborted' and result.ontology is None
     else:
         assert result.outcome=='completed-with-errors' and result.external_metadata_output==()
+        assert (ONTOLOGY,RDF.type,OWL.Ontology) in result.ontology
+        assert (ONTOLOGY,OWL.imports,DKGM_ONTOLOGY) in result.ontology
         assert (BASE.Person,RDF.type,OWL.Class) in result.ontology
         assert not list(result.ontology.objects(ONTOLOGY,DCTERMS.title))
-        assert not any('NOT_INGESTED' in str(term) for triple in result.ontology for term in triple)
+        assert not list(result.ontology.objects(ONTOLOGY,DCAT.keyword))
+        assert not any('NOT_INGESTED' in str(term) or '2026-02-30' in str(term) for triple in result.ontology for term in triple)
         assert (ONTOLOGY,RDFS.label,Literal('Kept Project')) in result.ontology
         assert (ONTOLOGY,RDFS.comment,Literal('Kept Description')) in result.ontology
         _provenance(result,'embedded',source.read_bytes())
         # A parsed non-mapping root fails metadata validation; it does not
         # establish that the input artifact was never read or parsed.
-        if failure in {'missing','permission','malformed'}:
+        if failure in {'missing','permission','malformed','invalid_date'}:
             assert result.configuration_controls.get('metadata_file')==str(metadata)
             assert not result.provenance_roles.get('metadata',())
     if faults:
@@ -602,6 +609,108 @@ def test_metadata_file_failure_aborts_or_omits_every_external_contribution_witho
                    and op.raw.get('error_type')=='PermissionError'
                    and op.raw.get('errno')==errno.EACCES
                    for op in result.operations or ())
+
+
+def test_metadata_valid_yaml_date_uses_field_validation_while_invalid_date_is_whole_file_failure(
+        invoke, source_json, tmp_path):
+    """Rules: DK-GEN-01, DK-GEN-03, DK-GEN-04, DK-GEN-08, DK-GEN-09, DK-GEN-10, DK-DIAG-04, DK-DIAG-05.
+
+    C2 boundary: a valid YAML date scalar parses into a mapping and stays
+    field-level (METADATA_FIELD, sibling retained, metadata provenance recorded),
+    whereas an unquoted invalid calendar date fails YAML value construction as
+    a whole-file failure (METADATA_INPUT, sibling omitted, no metadata provenance).
+    """
+    document = source_json('shared/core_model')
+    document.update(name='Kept Core Project', description='Kept Core Description')
+    assert not fixture_issues(document)
+    source = write_input(tmp_path, document)
+
+    valid_yaml_dir = tmp_path / 'valid_yaml_date'
+    valid_yaml_dir.mkdir()
+    valid_yaml_meta = valid_yaml_dir / 'metadata.yaml'
+    valid_yaml_meta.write_text('title: 2026-02-28\nkeyword:\n  - KEPT_SIBLING\n', encoding='utf-8')
+    parsed_result = invoke.convert(
+        source,
+        options={'base_iri': str(BASE), 'metadata_file': valid_yaml_meta,
+                 'provenance': 'embedded', 'input_policy': 'best-effort'},
+        workdir=valid_yaml_dir,
+    )
+    assert parsed_result.outcome == 'completed-with-errors'
+    assert any(d.kind == 'metadata_field' and d.severity == 'ERROR' for d in parsed_result.diagnostics)
+    assert not any(d.kind == 'metadata_input' or d.code == 'INTERNAL_TRANSFORMATION_FAILURE'
+                   for d in parsed_result.diagnostics)
+    assert set(_external_graph(parsed_result)) == {(ONTOLOGY, DCAT.keyword, Literal('KEPT_SIBLING'))}
+    assert not list(parsed_result.ontology.objects(ONTOLOGY, DCTERMS.title))
+    _provenance(parsed_result, 'embedded', source.read_bytes(), metadata=valid_yaml_meta)
+
+    invalid_date_dir = tmp_path / 'invalid_date'
+    invalid_date_dir.mkdir()
+    invalid_date_meta = invalid_date_dir / 'metadata.yaml'
+    invalid_date_meta.write_text('title: 2026-02-30\nkeyword:\n  - NOT_INGESTED\n', encoding='utf-8')
+    failed_result = invoke.convert(
+        source,
+        options={'base_iri': str(BASE), 'metadata_file': invalid_date_meta,
+                 'provenance': 'embedded', 'input_policy': 'best-effort'},
+        workdir=invalid_date_dir,
+    )
+    assert failed_result.outcome == 'completed-with-errors'
+    assert failed_result.external_metadata_output == ()
+    assert any(d.kind == 'metadata_input' and d.severity == 'ERROR' and 'external_metadata_omitted' in d.facts
+               for d in failed_result.diagnostics)
+    assert not any(d.kind == 'metadata_field' or d.code == 'INTERNAL_TRANSFORMATION_FAILURE'
+                   for d in failed_result.diagnostics)
+    native = invoke.report_content(failed_result)
+    assert any(metadata_file_failure_diagnostic(record, invalid_date_meta, 'malformed', aborted=False)
+               for record in native.events)
+    for triple in (
+        (ONTOLOGY, RDF.type, OWL.Ontology),
+        (ONTOLOGY, OWL.imports, DKGM_ONTOLOGY),
+        (ONTOLOGY, RDFS.label, Literal('Kept Core Project')),
+        (ONTOLOGY, RDFS.comment, Literal('Kept Core Description')),
+        (BASE.Person, RDF.type, OWL.Class),
+        (BASE.Organization, RDF.type, OWL.Class),
+        (BASE.Address, RDF.type, OWL.Class),
+        (BASE.age, RDF.type, OWL.DatatypeProperty),
+        (BASE.address, RDF.type, OWL.ObjectProperty),
+        (BASE.worksFor, RDF.type, OWL.ObjectProperty),
+    ):
+        assert triple in failed_result.ontology
+    assert not list(failed_result.ontology.objects(ONTOLOGY, DCTERMS.title))
+    assert not list(failed_result.ontology.objects(ONTOLOGY, DCAT.keyword))
+    assert not any('NOT_INGESTED' in str(term) or '2026-02-30' in str(term)
+                   for triple in failed_result.ontology for term in triple)
+    _provenance(failed_result, 'embedded', source.read_bytes())
+    assert failed_result.configuration_controls.get('metadata_file') == str(invalid_date_meta)
+    assert not failed_result.provenance_roles.get('metadata', ())
+
+
+@pytest.mark.parametrize('input_policy', POLICIES)
+def test_unrelated_value_error_during_transformation_remains_internal_failure_with_metadata_file(
+        invoke, source_path, tmp_path, input_policy):
+    """Rules: DK-GEN-09, DK-DIAG-04, DK-DIAG-05; §15.
+
+    C2 recovery boundary: translating yaml.safe_load() ValueError must not
+    reclassify unrelated ValueError exceptions elsewhere in transformation.
+    """
+    metadata = tmp_path / 'metadata.yaml'
+    metadata.write_text('title: Valid External Title\n', encoding='utf-8')
+    result = invoke.convert(
+        source_path('shared/base_iri'),
+        options={'base_iri': str(BASE), 'metadata_file': metadata,
+                 'provenance': 'embedded', 'input_policy': input_policy},
+        workdir=tmp_path,
+        faults=(Fault('transformation', 'emit_metadata'),),
+    )
+    assert result.conversion_started is True
+    assert result.outcome == 'aborted'
+    assert result.ontology is None and result.provenance is None
+    assert not any(d.kind in {'metadata_input', 'metadata_field'} for d in result.diagnostics)
+    failure = result.execution_trace['transformation_failure']
+    native = invoke.report_content(result)
+    assert native.outcome == 'aborted'
+    assert any(code == 'INTERNAL_TRANSFORMATION_FAILURE'
+               and transformation_failure_diagnostic(severity, message, effect, failure['cause'], stage='emit_metadata')
+               for severity, code, message, effect, _, _ in native.events)
 
 
 @pytest.mark.parametrize('suffix',['json','ttl','ion'])
@@ -1667,6 +1776,40 @@ def test_c13_python_metadata_file_failure_reader_requires_affirmative_condition_
                    "REQUIRED_PROVENANCE", "INTERNAL_TRANSFORMATION_FAILURE", "ONTOLOGY_DELIVERY", "SIDECAR_DELIVERY"):
         assert not metadata_file_failure_diagnostic(record(stable, messages["missing"][0], abort),
                                                     path, "missing", aborted=True)
+
+
+def test_c2_metadata_file_failure_reader_accepts_yaml_constructor_details(tmp_path):
+    """Harness only: C2 YAML-constructor details and emit_metadata stage sensitivity."""
+    path = tmp_path / "metadata.yaml"
+    abort = "Conversion aborted; no ontology is delivered."
+    omit = "All external metadata omitted; source metadata and independent transformations retained."
+
+    def record(code, message, effect, *, severity="ERROR", location=path):
+        return severity, code, message, effect, ((str(location), None, "metadata file"),), None
+
+    for detail in ("day is out of range for month", "month must be in 1..12", "year 0 is out of range",
+                   "YAML constructor error", "invalid date"):
+        message = f"Cannot read or parse metadata file {path}: {detail}."
+        assert metadata_file_failure_diagnostic(record("METADATA_INPUT", message, abort), path, "malformed", aborted=True)
+        assert metadata_file_failure_diagnostic(record("METADATA_INPUT", message, omit), path, "malformed", aborted=False)
+        assert not metadata_file_failure_diagnostic(record("INTERNAL_TRANSFORMATION_FAILURE", message, abort),
+                                                    path, "malformed", aborted=True)
+        assert not metadata_file_failure_diagnostic(record("METADATA_INPUT", message, abort),
+                                                    path, "missing", aborted=True)
+        assert not metadata_file_failure_diagnostic(record("METADATA_INPUT", message, omit),
+                                                    path, "malformed", aborted=True)
+
+    cause = "RD04-EMIT-METADATA-VALUE-418"
+    assert transformation_failure_diagnostic(
+        "ERROR", f"Unexpected internal failure in stage 'emit_metadata': ValueError: {cause}.",
+        "Conversion aborted; no ontology or provenance sidecar is delivered.", cause, stage="emit_metadata")
+    assert not transformation_failure_diagnostic(
+        "ERROR", f"Unexpected internal failure in stage 'read_metadata': ValueError: {cause}.",
+        "Conversion aborted.", cause, stage="emit_metadata")
+    assert not transformation_failure_diagnostic(
+        "ERROR", f"Unexpected internal failure in stage 'emit_metadata': ValueError: {cause}.",
+        f"The cause was not {cause}.", cause, stage="emit_metadata")
+
 
 
 def test_c13_python_native_metadata_reader_receives_alternative_codes(invoke, source_path, tmp_path):

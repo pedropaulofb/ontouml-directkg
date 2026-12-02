@@ -228,7 +228,7 @@ class Fault:
     stdout, stderr, runtime, network.
     operation: read, construct, output_construct, serialize, encode, create, write, flush,
     write_unexpected, flush_unexpected, unexpected, pre_conversion, parser_setup, post_delivery,
-    enrich, emit_relations, result_construction, allocate_resources, allocate_inverses,
+    enrich, emit_relations, emit_metadata, result_construction, allocate_resources, allocate_inverses,
     allocate_name_fallbacks, unavailable. Bind to an observed implementation operation or standard I/O,
     including child-process I/O for CLI cases. Do not implement a replacement transformation,
     pre-return expected outcomes, or add production fault hooks to satisfy this protocol.
@@ -888,6 +888,29 @@ def _fail_relation_emission(trace):
     return patch.object(conversion, "emit_relations", fail)
 
 
+def _fail_emit_metadata_value_error(trace):
+    """Raise ValueError at emit_metadata to verify ValueError isolation outside YAML loading."""
+    import inspect
+    from unittest.mock import patch
+    from ontouml_directkg import conversion
+
+    emit = conversion.emit_metadata
+    signature = inspect.signature(emit)
+
+    def fail(*args, **kwargs):
+        arguments = signature.bind(*args, **kwargs).arguments
+        error = ValueError("RD04-EMIT-METADATA-VALUE-418")
+        trace["transformation_failure"] = {
+            "stage": "emit_metadata",
+            "graph_size": len(arguments["graph"]),
+            "earlier_events": (),
+            "cause": str(error),
+        }
+        raise error
+
+    return patch.object(conversion, "emit_metadata", fail)
+
+
 def _fail_result_construction(trace):
     """Raise once when constructing a non-aborted result, allowing aborted-result construction."""
     import inspect
@@ -922,7 +945,7 @@ def _fail_result_construction(trace):
 
 
 def _transformation_fault(faults):
-    for operation in ("emit_relations", "result_construction",
+    for operation in ("emit_relations", "emit_metadata", "result_construction",
                       "allocate_resources", "allocate_inverses", "allocate_name_fallbacks"):
         if faults == (Fault("transformation", operation),):
             return operation
@@ -1142,6 +1165,8 @@ transformation_fault = os.environ.get("DIRECTKG_TEST_TRANSFORMATION_FAULT")
 provenance_fault = os.environ.get("DIRECTKG_TEST_PROVENANCE_FAULT") == "construct"
 if transformation_fault == "emit_relations":
     _fail_relation_emission(trace).start()
+elif transformation_fault == "emit_metadata":
+    _fail_emit_metadata_value_error(trace).start()
 elif transformation_fault == "result_construction":
     _fail_result_construction(trace).start()
 elif transformation_fault:
@@ -1421,6 +1446,7 @@ def _run_observed_cli(command, workdir, *, ontology_fault=None, transformation_f
         directory = Path(directory)
         observers = tuple(map(inspect.getsource, (_MetadataCapture, _OntologySerializationProbe,
                                                    _native_diagnostic_fields, _fail_relation_emission,
+                                                   _fail_emit_metadata_value_error,
                                                    _fail_result_construction, _force_escaped_id_collision,
                                                    _fail_required_provenance, _fail_metadata_read)))
         (directory / "sitecustomize.py").write_text("\n".join((*observers, _CLI_OBSERVER)), encoding="utf-8")
@@ -1927,7 +1953,11 @@ def metadata_file_failure_diagnostic(record, path, failure, *, aborted):
             expected_reason = {
                 "missing": r"(?:\[errno 2\] )?(?:no such file or directory|file not found|file does not exist)",
                 "unreadable": r"(?:\[errno (?:21|13)\] )?(?:is a directory|permission denied|not a regular file)",
-                "malformed": (r"(?:invalid yaml|malformed yaml|yaml (?:syntax|parse|parsing) error"
+                "malformed": (r"(?:invalid yaml|malformed yaml|yaml (?:syntax|parse|parsing|constructor|construction|value) error"
+                              r"|invalid (?:yaml )?(?:date|timestamp|value)"
+                              r"|day is out of range for month|month must be in 1\.\.12|year (?:-?\d+ )?is out of range"
+                              r"|hour must be in 0\.\.23|minute must be in 0\.\.59|second must be in 0\.\.59"
+                              r"|could not determine a constructor for the tag [^\n]+"
                               r"|while (?:parsing|scanning) [a-z][a-z -]* expected [a-z][a-z -]*, but found "
                               r"(?:'[^']+'|\"[^\"]+\")(?: in \"<byte string>\", line \d+, column \d+: [^;]+ \^)?)"),
             }[failure]
@@ -2185,6 +2215,18 @@ def transformation_failure_diagnostic(severity, message, effect, cause, *, stage
             rf"(?:class(?:es)?|relations?|relationships?|metadata|provenance) (?:{operation}|reading)|"
             rf"(?:{operation}|reading) of (?:the )?{other}|"
             rf"(?:{action}|reading) (?:the )?{other})\b"
+        )
+    elif stage == "emit_metadata":
+        metadata_noun = r"(?:external )?metadata(?: (?:emission|output|annotations?))?"
+        stage_pattern = re.compile(
+            rf"\b(?:emit_metadata|{metadata_noun} {operation}|{operation} of (?:the )?{metadata_noun}"
+            rf"|{action} (?:the )?{metadata_noun})\b"
+        )
+        other = r"(?:classes|relations?|relationships?|provenance|result(?: construction)?)"
+        different_stage = re.compile(
+            rf"\b(?:emit_classes|emit_relations|read_metadata|construct_provenance|result_construction|"
+            rf"(?:class(?:es)?|relations?|relationships?|provenance) {operation}|"
+            rf"(?:{operation} of|{action}) (?:the )?{other})\b"
         )
     else:
         raise ValueError(f"Unsupported transformation failure stage: {stage!r}")
@@ -4761,6 +4803,7 @@ class _DirectKGInvocation(_UnboundInvocation):
         # no input option is used to infer that a report was or was not written.
         with _observe_metadata_output() as metadata, _observe_python_input() as trace:
             injection = (_fail_relation_emission(trace) if transformation_fault == "emit_relations" else
+                         _fail_emit_metadata_value_error(trace) if transformation_fault == "emit_metadata" else
                          _fail_result_construction(trace) if transformation_fault == "result_construction" else
                          _force_escaped_id_collision(transformation_fault, trace) if transformation_fault else
                          _fail_required_provenance(trace) if provenance_fault else
