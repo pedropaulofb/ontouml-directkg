@@ -5499,6 +5499,8 @@ class _DirectKGInvocation(_UnboundInvocation):
         Its current renderer prints the native code/message/effect, source
         locators and generated IRI. Reconstruct that presentation only for the
         reported events; the produced side reads captured bytes exclusively.
+        Apply the child text stream's platform newline translation to the
+        reconstructed presentation, not to the captured or structured data.
         A renderer change needs a binding update, not a new expected message.
         Filtered console output cannot establish complete production evidence.
         """
@@ -5528,7 +5530,11 @@ class _DirectKGInvocation(_UnboundInvocation):
             )
             # The inspected Python CLI's stderr escapes unencodable source
             # identifiers; retain that observed presentation for invalid IDs.
-            reported[record.encode("utf-8", errors="backslashreplace")] += 1
+            # Default text streams translate each LF to the platform line
+            # separator on writing, including LFs inside source identifiers.
+            # Translate the reconstructed rendering in that direction only:
+            # normalizing CRLF on both sides would conflate distinct identifiers.
+            reported[record.replace("\n", os.linesep).encode("utf-8", errors="backslashreplace")] += 1
         return produced, reported
 
     def cli(self, source, *, options, workdir, output_path=None, diagnostics_path=None, extra_args=(), faults=()):

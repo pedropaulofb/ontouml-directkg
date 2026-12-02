@@ -2,6 +2,7 @@
 
 import copy
 import errno
+import io
 import json
 import socket
 from collections import Counter
@@ -76,9 +77,12 @@ def test_cli_opaque_identifier_policy_and_report(invoke, tmp_path, input_policy,
     assert process.returncode == expected_code
     assert process.observation.outcome == expected_outcome
     assert report.outcomes == (expected_outcome,)
+    _, native = invoke.cli_report_content(process)
+    assert _cli_json_report_contract(report.raw) == (native.outcome, diagnostic_record_counts(native.events))
     produced, reported = invoke.diagnostic_mirror_records(process, report)
     assert reported == produced
     if condition == "whitespace":
+        assert any(location[1] == focus["id"] for *_, locations, _iri in native.events for location in locations)
         graph = Graph().parse(destination, format="turtle")
         assert set(graph.subjects(RDF.type, OWL.Class)) == {BASE._x09_x0A}
         assert not any(d.severity == "ERROR" for d in report.diagnostics)
@@ -287,6 +291,73 @@ def test_cli_json_report_contract_and_console_reject_empty_diagnostic_code():
     assert not console_covers_diagnostic_records(
         console, (("WARNING", "", "Placeholder base used.", "", (), None),)
     )
+
+
+def test_diagnostic_mirror_records_preserve_newline_content_and_counts(invoke, tmp_path, monkeypatch):
+    """Rules: DK-DIAG-04; §3.4. W3 harness only: independent text-stream translation and sensitivity."""
+    from tests.support.invocation import _observed_console
+
+    # Distinct opaque source IDs which would collapse under CRLF-to-LF
+    # normalization of structured fields. Include a literal CR and duplicates.
+    identifiers = ("left\nright", "left\r\nright", "left\rright", "left\nright")
+    payload = {"outcome": "completed", "diagnostics": [
+        {"severity": "INFO", "code": "ABSTRACTNESS_ANNOTATION", "message": "Line one\nLine two.",
+         "effect": "Retained as annotation.",
+         "sources": [{"path": "$.model.contents[0]", "identifier": identifier, "element_type": "Class"}],
+         "generated_iri": "https://example.test/model#class"}
+        for identifier in identifiers]}
+    report_path = tmp_path / "report.json"
+
+    def read_report(value):
+        report_path.write_text(json.dumps(value, ensure_ascii=True), encoding="utf-8")
+        return invoke.read_report(report_path)
+
+    # Independently construct the console presentation and let a real text
+    # stream perform LF or CRLF output translation; no production test credit.
+    logical = tuple(f"[INFO] ABSTRACTNESS_ANNOTATION: Line one\nLine two. Retained as annotation. "
+                    f"Sources: Class {identifier} at $.model.contents[0] "
+                    "Generated IRI: https://example.test/model#class\n" for identifier in identifiers)
+    for newline in ("\n", "\r\n"):
+        with io.BytesIO() as capture:
+            with io.TextIOWrapper(capture, encoding="utf-8", newline=newline) as stream:
+                stream.writelines(reversed(logical))  # event order is not required
+                stream.flush()
+                raw = capture.getvalue()
+        process = SimpleNamespace(command=("python", "-m", "ontouml_directkg", "source.json", "-o", "out.ttl"),
+                                  stdout=b"", stderr=raw, console=_observed_console(b"", raw))
+        before = tuple(event.raw["data"] for event in process.console)
+        assert len(before) == len(identifiers) and b"".join(before) == raw
+        report = read_report(payload)
+        with monkeypatch.context() as platform:
+            platform.setattr("tests.support.invocation.os.linesep", newline)
+            produced, reported = invoke.diagnostic_mirror_records(process, report)
+            assert produced == reported and sum(produced.values()) == 4
+            assert sorted(produced.values()) == [1, 1, 2]
+
+            mutations = []
+            for field, value in (("message", "Different message."), ("effect", "Different effect."),
+                                 ("generated_iri", "https://example.test/model#other"), ("severity", "WARNING"),
+                                 ("code", "UNKNOWN_INFORMATION")):
+                changed = copy.deepcopy(payload)
+                changed["diagnostics"][0][field] = value
+                mutations.append(changed)
+            for field, value in (("identifier", "left\r\nright"), ("identifier", "left right"),
+                                 ("identifier", "left\rright"),
+                                 ("path", "$.model.contents[1]"), ("element_type", "Relation")):
+                changed = copy.deepcopy(payload)
+                changed["diagnostics"][0]["sources"][0][field] = value
+                mutations.append(changed)
+            missing = copy.deepcopy(payload)
+            missing["diagnostics"].pop()
+            extra = copy.deepcopy(payload)
+            extra["diagnostics"].append(copy.deepcopy(extra["diagnostics"][0]))
+            for changed in (*mutations, missing, extra):
+                produced, reported = invoke.diagnostic_mirror_records(process, read_report(changed))
+                assert produced != reported
+
+        assert process.stderr == raw and tuple(event.raw["data"] for event in process.console) == before
+        assert report.raw == payload
+        assert tuple(event.raw.sources[0].identifier for event in report.diagnostics) == identifiers
 
 
 def _source(tmp_path,scenario):
