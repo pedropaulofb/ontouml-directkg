@@ -11,9 +11,9 @@ from rdflib import BNode, Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, OWL, RDF, RDFS, XSD
 
 from tests.support.data import fixture_issues, mixed_hierarchy_document, source_element, write_input
-from tests.support.dkgm import DKGM, DKGM_CHAINS, DKGM_STEREOTYPES, assert_dkgm_vocabulary
+from tests.support.dkgm import DKGM, DKGM_CHAINS, DKGM_ONTOLOGY, DKGM_STEREOTYPES, assert_dkgm_vocabulary
 from tests.support.invocation import (DKGM_CHAIN_WARNING_FACTS, _observed_diagnostics, diagnostic_signatures,
-                                      inapplicable_relation_categorizer_diagnostic,
+                                      generated_comment_meanings, inapplicable_relation_categorizer_diagnostic,
                                       malformed_aggregation_kind_diagnostic, mixed_hierarchy_error,
                                       nonclassifier_hierarchy_error, rd02_relation_diagnostic,
                                       relation_end_comment_meanings, relation_properties_container_diagnostic)
@@ -27,6 +27,13 @@ STABLE_DIAGNOSTIC_CODES = frozenset({
     'PLACEHOLDER_BASE', 'UNPROCESSABLE_DOCUMENT', 'DUPLICATE_SOURCE_ID', 'UNKNOWN_INFORMATION',
     'REQUIRED_PROVENANCE', 'INTERNAL_TRANSFORMATION_FAILURE', 'ONTOLOGY_DELIVERY', 'SIDECAR_DELIVERY',
 })
+
+
+def _without_comments(graph, meanings):
+    stripped = Graph() + graph
+    for meaning in meanings:
+        stripped.remove((meaning.subject, RDFS.comment, meaning.literal))
+    return stripped
 
 
 @pytest.mark.parametrize("input_policy", POLICIES)
@@ -1205,26 +1212,31 @@ def test_repeated_membership_preserves_relation_set_failure_boundaries(run, sour
     assert diagnostic_signatures(observations[0].diagnostics) == diagnostic_signatures(observations[1].diagnostics)
 
 
-@pytest.mark.parametrize('state',[True,False,'absent'],ids=['true','false','absent'])
-@pytest.mark.parametrize('mode',['all','none'])
+@pytest.mark.parametrize('state', [True, False, 'absent'], ids=['true', 'false', 'absent'])
+@pytest.mark.parametrize('mode', ['all', 'none'])
 def test_relation_abstractness_is_comment_only_and_keeps_counts_and_direction(run, source_json, tmp_path, state, mode):
     """Rules: DK-CLS-01, DK-DIAG-15, DK-REL-01, DK-REL-09, DK-REL-10, DK-REL-11, DK-GEN-03."""
-    document=source_json('shared/binary_relation');relation=source_element(document,'rFocus')
+    document = source_json('shared/binary_relation'); relation = source_element(document, 'rFocus')
     # Isolate the relation's INFO from otherwise applicable class INFO events.
-    for identifier in ('cA','cB'):source_element(document,identifier).pop('isAbstract')
-    if state=='absent':relation.pop('isAbstract')
-    else:relation['isAbstract']=state
-    source_element(document,'tFocus')['cardinality']='2..5';source_element(document,'sFocus')['cardinality']='0..1'
-    result=run(path=write_input(tmp_path,document),iri_strategy='id',inverse_properties=mode)
-    assert result.outcome=='completed';_both_counts(result.ontology,'target',{('min',2),('max',5)},{('max',1)},mode=mode)
-    meanings=[c for c in result.comments if c.subject==BASE.tFocus and c.field=='isAbstract']
-    for c in meanings:assert (c.subject,RDFS.comment,c.literal) in result.ontology
-    assert {c.value for c in meanings}==({state} if isinstance(state,bool) else set())
-    if isinstance(state,bool):
-        assert any(d.kind=='abstractness' and d.severity=='INFO' and {'preserved_as_annotation','not_logically_enforced'}<=d.facts for d in result.diagnostics)
-    else:assert not any(d.kind=='abstractness' for d in result.diagnostics)
-    assert not result.flag_semantic_output
-    assert not any(d.severity in {'WARNING','ERROR'} for d in result.diagnostics)
+    for identifier in ('cA', 'cB'): source_element(document, identifier).pop('isAbstract')
+    source_element(document, 'tFocus')['cardinality'] = '2..5'; source_element(document, 'sFocus')['cardinality'] = '0..1'
+    baseline_doc = copy.deepcopy(document)
+    source_element(baseline_doc, 'rFocus').pop('isAbstract', None)
+    if state == 'absent': relation.pop('isAbstract')
+    else: relation['isAbstract'] = state
+    baseline = run(path=write_input(tmp_path, baseline_doc, 'baseline.json'), iri_strategy='id', inverse_properties=mode)
+    result = run(path=write_input(tmp_path, document), iri_strategy='id', inverse_properties=mode)
+    assert baseline.outcome == result.outcome == 'completed'; _both_counts(result.ontology, 'target', {('min', 2), ('max', 5)}, {('max', 1)}, mode=mode)
+    all_comments = generated_comment_meanings(result.ontology)
+    meanings = [c for c in all_comments if c.subject == BASE.tFocus and c.field == 'isAbstract']
+    for c in meanings: assert (c.subject, RDFS.comment, c.literal) in result.ontology
+    assert {c.value for c in meanings} == ({state} if isinstance(state, bool) else set())
+    assert not [c for c in all_comments if c.subject == BASE.sFocus and c.field == 'isAbstract']
+    assert_graph_equal(_without_comments(result.ontology, meanings), baseline.ontology)
+    if isinstance(state, bool):
+        assert any(d.kind == 'abstractness' and d.severity == 'INFO' and {'preserved_as_annotation', 'not_logically_enforced'} <= d.facts for d in result.diagnostics)
+    else: assert not any(d.kind == 'abstractness' for d in result.diagnostics)
+    assert not any(d.severity in {'WARNING', 'ERROR'} for d in result.diagnostics)
 
 
 def test_binary_id_partial_graph_includes_ontology_and_explicit_inverse_declarations(run, source_path):
@@ -1617,24 +1629,33 @@ def test_emitted_chain_without_conflicting_constraints_still_reports_compatibili
     assert not {'cardinalities_omitted','property_disjointness_omitted'} & facts
 
 
-@pytest.mark.parametrize('derived',[False,True],ids=['not_derived','derived'])
-@pytest.mark.parametrize('connector',[False,True],ids=['flag_without_derivation','explicit_derivation'])
-def test_derived_flag_neither_creates_nor_suppresses_an_explicit_material_chain(run,source_json,tmp_path,derived,connector):
+@pytest.mark.parametrize('derived', [False, True], ids=['not_derived', 'derived'])
+@pytest.mark.parametrize('connector', [False, True], ids=['flag_without_derivation', 'explicit_derivation'])
+def test_derived_flag_neither_creates_nor_suppresses_an_explicit_material_chain(run, source_json, tmp_path, derived, connector):
     """Rules: DK-GEN-05, DK-REL-07, DK-REL-08, DK-DIAG-16."""
-    document=source_json('shared/material_pattern');source_element(document,'rMaterial')['isDerived']=derived
-    if not connector:document['model']['contents'].remove(source_element(document,'rDerivation'))
-    result=run(path=write_input(tmp_path,document),iri_strategy='id',material_property_chains='preserve-conflicting-constraints')
-    assert result.outcome=='completed'
-    assert bool(property_chains(result.ontology,BASE.tMaterial))==connector
-    meanings=[c for c in result.comments if c.subject==BASE.tMaterial and c.field=='isDerived']
-    assert {(c.context,c.value) for c in meanings}=={('relation',derived),('source_end',False),('target_end',False)}
-    assert all((c.subject,RDFS.comment,c.literal) in result.ontology for c in meanings)
+    document = source_json('shared/material_pattern')
+    if not connector: document['model']['contents'].remove(source_element(document, 'rDerivation'))
+    baseline_doc = copy.deepcopy(document)
+    source_element(baseline_doc, 'rMaterial').pop('isDerived', None)
+    source_element(document, 'rMaterial')['isDerived'] = derived
+    baseline = run(path=write_input(tmp_path, baseline_doc, 'baseline.json'), iri_strategy='id',
+                   material_property_chains='preserve-conflicting-constraints')
+    result = run(path=write_input(tmp_path, document), iri_strategy='id',
+                 material_property_chains='preserve-conflicting-constraints')
+    assert baseline.outcome == result.outcome == 'completed'
+    assert bool(property_chains(result.ontology, BASE.tMaterial)) == connector
+    all_comments = generated_comment_meanings(result.ontology)
+    meanings = [c for c in all_comments if c.subject == BASE.tMaterial and c.field == 'isDerived']
+    assert {(c.context, c.value) for c in meanings} == {('relation', derived), ('source_end', False), ('target_end', False)}
+    assert not [c for c in all_comments if c.subject == BASE.sMaterial and c.field == 'isDerived']
+    assert all((c.subject, RDFS.comment, c.literal) in result.ontology for c in meanings)
+    relation_derived = [c for c in meanings if c.context == 'relation']
+    assert_graph_equal(_without_comments(result.ontology, relation_derived), baseline.ontology)
     if derived:
-        events=[d for d in result.diagnostics if d.kind=='derived_status']
-        assert any(d.severity=='INFO' for d in events)
-        if connector:assert not any('explicit_derivation_omitted' in d.facts for d in events)
-    else:assert not any(d.kind=='derived_status' for d in result.diagnostics)
-    assert not result.flag_semantic_output
+        events = [d for d in result.diagnostics if d.kind == 'derived_status']
+        assert any(d.severity == 'INFO' for d in events)
+        if connector: assert not any('explicit_derivation_omitted' in d.facts for d in events)
+    else: assert not any(d.kind == 'derived_status' for d in result.diagnostics)
 
 
 @pytest.mark.parametrize('mode',CHAIN_MODES[1:])
@@ -1743,36 +1764,51 @@ def test_comparative_quality_derivation_has_no_comparison_semantics_and_a_distin
     _compatibility(result,mode,False)
 
 
-@pytest.mark.parametrize('stereotype',['memberOf','subCollectionOf','subQuantityOf','componentOf'])
-@pytest.mark.parametrize('reverse',[False,True],ids=['modeled_forward','modeled_reverse'])
-@pytest.mark.parametrize('inverse_mode',['all','none'])
-@pytest.mark.parametrize('mode',CHAIN_MODES)
-def test_mereology_uses_primary_direction_generic_bridge_and_primary_only_asserted_asymmetry(run,source_json,tmp_path,stereotype,reverse,inverse_mode,mode):
+@pytest.mark.parametrize('stereotype', ['memberOf', 'subCollectionOf', 'subQuantityOf', 'componentOf'])
+@pytest.mark.parametrize('reverse', [False, True], ids=['modeled_forward', 'modeled_reverse'])
+@pytest.mark.parametrize('inverse_mode', ['all', 'none'])
+@pytest.mark.parametrize('mode', CHAIN_MODES)
+def test_mereology_uses_primary_direction_generic_bridge_and_primary_only_asserted_asymmetry(run, source_json, tmp_path, stereotype, reverse, inverse_mode, mode):
     """Rules: DK-GEN-04, DK-REL-19, DK-REL-07, DK-PROP-04, DK-REL-09, DK-REL-10, DK-REL-11, DK-INV-04."""
-    document=source_json('shared/binary_relation');source_element(document,'rFocus')['stereotype']=stereotype
-    source_element(document,'sFocus').update(cardinality='1',aggregationKind='COMPOSITE' if reverse else 'NONE')
-    source_element(document,'tFocus')['cardinality']='2'
+    document = source_json('shared/binary_relation'); source_element(document, 'rFocus')['stereotype'] = stereotype
+    source_element(document, 'sFocus').update(cardinality='1', aggregationKind='COMPOSITE' if reverse else 'NONE')
+    source_element(document, 'tFocus')['cardinality'] = '2'
     if reverse:
-        a=source_element(document,'sFocus');b=source_element(document,'tFocus')
-        a['propertyType'],b['propertyType']=b['propertyType'],a['propertyType']
-    result=run(path=write_input(tmp_path,document),iri_strategy='id',inverse_properties=inverse_mode,material_property_chains=mode)
-    assert result.outcome=='completed'
-    source,target=(BASE.cB,BASE.cA) if reverse else (BASE.cA,BASE.cB)
-    _direction(result.ontology,BASE.tFocus,source,target)
-    u=result.mereology_import
-    assert u == URIRef('https://w3id.org/directkg/vocab/dkgm')
-    assert isinstance(u,URIRef) and '#' not in str(u)
-    generic=URIRef(str(u)+'#'+stereotype)
-    assert (BASE.tFocus,RDFS.subPropertyOf,generic) in result.ontology
-    assert (BASE.tFocus,RDF.type,OWL.AsymmetricProperty) in result.ontology
-    assert (BASE.sFocus,RDF.type,OWL.AsymmetricProperty) not in result.ontology
-    assert not list(result.ontology.objects(BASE.sFocus,RDFS.subPropertyOf))
-    _counts(result.ontology,source,BASE.tFocus,{('exact',2)})
-    _counts(result.ontology,target,BASE.sFocus if inverse_mode=='all' else ('inverse',BASE.tFocus),{('exact',1)})
-    assert ((BASE.sFocus,RDF.type,OWL.ObjectProperty) in result.ontology)==(inverse_mode=='all')
-    assert not list(result.ontology.triples((None,OWL.propertyChainAxiom,None)))
-    assert not result.flag_semantic_output
-    _compatibility(result,mode,False)
+        a = source_element(document, 'sFocus'); b = source_element(document, 'tFocus')
+        a['propertyType'], b['propertyType'] = b['propertyType'], a['propertyType']
+    baseline_doc = copy.deepcopy(document)
+    source_element(baseline_doc, 'sFocus')['aggregationKind'] = 'NONE'
+    for item_id in ('cA', 'cB', 'rFocus', 'sFocus', 'tFocus'):
+        for flag in ('isAbstract', 'isDerived'):
+            source_element(baseline_doc, item_id).pop(flag, None)
+    baseline = run(path=write_input(tmp_path, baseline_doc, 'baseline.json'), iri_strategy='id',
+                   inverse_properties=inverse_mode, material_property_chains=mode)
+    result = run(path=write_input(tmp_path, document), iri_strategy='id', inverse_properties=inverse_mode, material_property_chains=mode)
+    assert baseline.outcome == result.outcome == 'completed'
+    source, target = (BASE.cB, BASE.cA) if reverse else (BASE.cA, BASE.cB)
+    _direction(result.ontology, BASE.tFocus, source, target)
+    assert set(result.ontology.objects(ONTOLOGY, OWL.imports)) == {DKGM_ONTOLOGY}
+    assert isinstance(DKGM_ONTOLOGY, URIRef) and '#' not in str(DKGM_ONTOLOGY)
+    generic = DKGM[stereotype]
+    assert_dkgm_vocabulary(result.ontology, ONTOLOGY, 'import', bridges={(BASE.tFocus, generic)})
+    assert (BASE.tFocus, RDFS.subPropertyOf, generic) in result.ontology
+    assert (BASE.tFocus, RDF.type, OWL.AsymmetricProperty) in result.ontology
+    assert (BASE.sFocus, RDF.type, OWL.AsymmetricProperty) not in result.ontology
+    assert not list(result.ontology.objects(BASE.sFocus, RDFS.subPropertyOf))
+    _counts(result.ontology, source, BASE.tFocus, {('exact', 2)})
+    _counts(result.ontology, target, BASE.sFocus if inverse_mode == 'all' else ('inverse', BASE.tFocus), {('exact', 1)})
+    assert ((BASE.sFocus, RDF.type, OWL.ObjectProperty) in result.ontology) == (inverse_mode == 'all')
+    assert not list(result.ontology.triples((None, OWL.propertyChainAxiom, None)))
+    forbidden_prop_types = {OWL.TransitiveProperty, OWL.SymmetricProperty, OWL.ReflexiveProperty,
+                            OWL.IrreflexiveProperty, OWL.FunctionalProperty, OWL.InverseFunctionalProperty}
+    assert not forbidden_prop_types & set(result.ontology.objects(BASE.tFocus, RDF.type))
+    assert not forbidden_prop_types & set(result.ontology.objects(BASE.sFocus, RDF.type))
+    end_meanings = list(relation_end_comment_meanings(result.ontology, BASE.tFocus))
+    assert {(c.context, c.field, c.value) for c in end_meanings} == ({('source_end', 'aggregationKind', 'COMPOSITE')} if reverse else set())
+    all_comments = generated_comment_meanings(result.ontology)
+    removed = [c for c in all_comments if c.field in {'isAbstract', 'isDerived', 'aggregationKind'}]
+    assert_graph_equal(_without_comments(result.ontology, removed), baseline.ontology)
+    _compatibility(result, mode, False)
 
 
 @pytest.mark.parametrize('mode',CHAIN_MODES)

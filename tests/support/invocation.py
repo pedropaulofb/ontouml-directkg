@@ -1544,6 +1544,114 @@ def relation_end_comment_meanings(graph, subject):
                 yield CommentMeaning(subject, literal, "aggregationKind", aggregation.upper(), context=context)
 
 
+def generated_comment_meanings(graph, subject=None, *, ignore_literals=()):
+    """Read actual generated-comment meanings from an RDF graph.
+
+    Reuses ``relation_end_comment_meanings`` for association-end read-only and
+    aggregation comments, and reads class/attribute/relation/end flag,
+    abstract-stereotype, boundary-stereotype and classifier-order comments from
+    actual ``rdfs:comment`` literals without inspecting source JSON or fixtures.
+    Any unrecognized ``rdfs:comment`` outside ``ignore_literals`` raises
+    ``ImplementationUnavailable`` so unfamiliar wording cannot pass silently.
+    """
+    from rdflib.namespace import RDFS
+
+    ignored = set(ignore_literals)
+    order_re = re.compile(r"OntoUML classifier order: (.*)\.", re.DOTALL)
+    boundary_re = re.compile(
+        r"Declared OntoUML property stereotype(?: on the (source|target) association end)?: (begin|end)\."
+    )
+    abstract_stereo_re = re.compile(r"(?:ontouml\s+)?(?:class\s+)?stereotype\s*[:=]\s*abstract\.?")
+    bool_flag_re = re.compile(
+        r"(?:ontouml\s+)?(class|attribute|relation|source(?:\s+association)?\s+end|target(?:\s+association)?\s+end)\s+"
+        r"(isabstract|isderived|isextensional|isreadonly|isordered)\s*[:=]\s*(true|false)\.?"
+    )
+    attr_meta_re = re.compile(
+        r"(?:ontouml source metadata:\s*)?(?:this\s+)?attribute\s+is\s+(not\s+)?(?:(read[- ]only)|(ordered))\.?"
+    )
+    end_order_re = re.compile(
+        r"(?:ontouml source metadata:\s*)?(?:the\s+)?(source|target)\s+(?:association\s+)?end\s+is\s+(not\s+)?ordered\.?"
+    )
+    end_meta_re = re.compile(
+        r"(?:ontouml source metadata:\s*)?(?:the )?(source|target) (?:association )?end\b"
+        r"\s*:?\s*(?:(?:is )?(read[- ]only)|(?:has |uses |is marked with )?(shared|composite) aggregation)"
+    )
+
+    def _ctx(raw: str) -> str:
+        if raw.startswith("source"):
+            return "source_end"
+        if raw.startswith("target"):
+            return "target_end"
+        return raw
+
+    subjects = (subject,) if subject is not None else tuple(dict.fromkeys(graph.subjects(RDFS.comment, None)))
+    meanings = []
+    for subj in subjects:
+        end_by_literal = {}
+        for item in relation_end_comment_meanings(graph, subj):
+            end_by_literal.setdefault(item.literal, []).append(item)
+        for literal in graph.objects(subj, RDFS.comment):
+            if literal in ignored:
+                continue
+            if not isinstance(literal, Literal):
+                raise ImplementationUnavailable(
+                    f"Generated comment meaning is not bound for non-literal RDF statement: {(subj, RDFS.comment, literal)!r}"
+                )
+            text = str(literal)
+            english = literal.language == "en"
+            order_match = order_re.fullmatch(text)
+            if order_match is not None:
+                val = "*" if order_match[1] == "orderless (*)" else order_match[1]
+                meanings.append(CommentMeaning(subj, literal, "order", val, context="class", english=english))
+                continue
+            boundary_match = boundary_re.fullmatch(text)
+            if boundary_match is not None:
+                end, stereo = boundary_match.groups()
+                ctx = f"{end}_end" if end else "attribute"
+                meanings.append(CommentMeaning(subj, literal, "stereotype", stereo, context=ctx, english=english))
+                continue
+            clauses = [c.strip() for c in re.split(r"[.;!\n]|\s+and\s+(?=(?:the )?(?:source|target)\b)", text.casefold()) if c.strip()]
+            if not clauses:
+                raise ImplementationUnavailable(
+                    f"Generated comment meaning is not bound for empty RDF comment: {(subj, RDFS.comment, literal)!r}"
+                )
+            parsed = []
+            unrecognized = False
+            used_end_reader = False
+            for clause in clauses:
+                if abstract_stereo_re.fullmatch(clause):
+                    parsed.append(CommentMeaning(subj, literal, "stereotype", "abstract", context="class", english=english))
+                elif (m := bool_flag_re.fullmatch(clause)) is not None:
+                    field_name = {
+                        "isabstract": "isAbstract",
+                        "isderived": "isDerived",
+                        "isextensional": "isExtensional",
+                        "isreadonly": "isReadOnly",
+                        "isordered": "isOrdered",
+                    }[m[2]]
+                    parsed.append(CommentMeaning(subj, literal, field_name, m[3] == "true", context=_ctx(m[1]), english=english))
+                elif (m := attr_meta_re.fullmatch(clause)) is not None:
+                    negated, ro, ordered = m.groups()
+                    field_name = "isReadOnly" if ro is not None else "isOrdered"
+                    parsed.append(CommentMeaning(subj, literal, field_name, negated is None, context="attribute", english=english))
+                elif (m := end_order_re.fullmatch(clause)) is not None:
+                    parsed.append(CommentMeaning(subj, literal, "isOrdered", m[2] is None, context=f"{m[1]}_end", english=english))
+                elif end_meta_re.fullmatch(clause) is not None and literal in end_by_literal:
+                    if not used_end_reader:
+                        parsed.extend(end_by_literal[literal])
+                        used_end_reader = True
+                else:
+                    unrecognized = True
+                    break
+            if unrecognized or not parsed:
+                raise ImplementationUnavailable(
+                    "Generated comment meaning is not bound for this observed RDF statement; "
+                    f"inspect and adapt its actual wording: {(subj, RDFS.comment, literal)!r}"
+                )
+            meanings.extend(parsed)
+    return tuple(meanings)
+
+
 def dkgm_chain_facts(message, effect):
     """Read the omission and affirmative supply guidance in a native event."""
     # Either field can contain a complete clause without terminal punctuation.
@@ -4360,8 +4468,15 @@ def _observed_diagnostics(events, *, retain_unclassified=False):
                 facts.add("distinct_identifiers")
         if event.code == "RELATION_SET_COMPLETENESS" and "coverage is not represented" in wording:
             facts.add("coverage_not_represented")
-        if event.code == "ORDERING_ANNOTATION" and "value order is not represented" in wording:
-            facts.add("ordering_not_represented")
+        if event.code == "ORDERING_ANNOTATION":
+            if "ordering is documented" in wording:
+                facts.add("preserved_as_annotation")
+            if "value order is not represented" in wording:
+                facts.add("ordering_not_represented")
+        if event.code == "DERIVED_STATUS_ANNOTATION" and "supplies no derivation rule" in wording:
+            facts.add("no_derivation_rule_supplied")
+        if event.code == "EXTENSIONALITY_ANNOTATION" and "essential-parthood semantics are not enforced" in wording:
+            facts.add("essential_parthood_not_enforced")
         if event.code == "VOID_DATATYPE":
             if "void" in wording: facts.add("void")
             if "without a range" in wording: facts.add("range_omitted")
