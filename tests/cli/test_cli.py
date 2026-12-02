@@ -21,8 +21,8 @@ from tests.support.invocation import (DKGM_CHAIN_WARNING_FACTS, Fault, Implement
                                       console_covers_diagnostic_records,
                                       diagnostic_record_counts, diagnostic_signatures,
                                       diagnostics_delivery_error, diagnostics_report_write_error, dkgm_chain_facts, escaped_id_collision_diagnostic,
-                                      malformed_package_contents_diagnostic, ontology_serialization_error,
-                                      mixed_hierarchy_error,
+                                      malformed_package_contents_diagnostic, metadata_file_failure_diagnostic,
+                                      ontology_serialization_error, mixed_hierarchy_error,
                                       read_dkgm_mode_setting, read_rdf_provenance,
                                       reports_older_ontology_retained, reports_older_sidecar_retained,
                                       transformation_failure_diagnostic)
@@ -2554,20 +2554,66 @@ def test_cli_metadata_file_failures_follow_policy_and_report_delivery_precedence
     elif failure=='malformed':metadata.write_text('title: NOT_INGESTED\nlicense: [')
     elif failure=='root_list':metadata.write_bytes(fixture_path(METADATA,'metadata/root_list/metadata.yaml').read_bytes())
     if report_failure:faults+=(Fault('diagnostics','write',report),)
-    process=invoke.cli(fixture_path('shared/base_iri'),options={'base_iri':str(BASE),'provenance':'embedded','metadata_file':metadata,'input_policy':policy},workdir=tmp_path,output_path=destination,diagnostics_path=report,faults=faults)
+    source=fixture_path('shared/base_iri')
+    process=invoke.cli(source,options={'base_iri':str(BASE),'provenance':'embedded','metadata_file':metadata,'input_policy':policy},workdir=tmp_path,output_path=destination,diagnostics_path=report,faults=faults)
+    _assert_process(process)
     expected='completed-with-errors' if policy=='best-effort' else 'aborted'
     assert process.observation.outcome==expected
     assert process.returncode==(4 if report_failure else 1 if policy=='best-effort' else 3)
-    assert any(d.kind=='metadata_input' and d.severity=='ERROR' for d in process.observation.diagnostics)
-    if not report_failure:_report(invoke,report,process.observation)
+    assert any(d.kind=='metadata_input' and d.severity=='ERROR' and
+               ('conversion_aborted' if policy!='best-effort' else 'external_metadata_omitted') in d.facts
+               for d in process.observation.diagnostics)
+    converted,native=invoke.cli_report_content(process)
+    assert converted.outcome==native.outcome==expected
+    assert console_covers_diagnostic_records(process.console,native.events)
+    if failure=='permission':
+        assert metadata.read_text(encoding='utf-8')=='title: NOT_INGESTED'
+        probe=process.execution_trace['metadata_read_probe']
+        assert probe['module']=='ontouml_directkg.metadata' and probe['name']=='read_metadata'
+        assert any(call['path']==str(metadata) and call['operation']=='read'
+                   and call['error_type']=='PermissionError' and call['errno']==errno.EACCES
+                   for call in probe['calls'])
+        assert any(metadata_file_failure_diagnostic(record,metadata,'unreadable',aborted=(policy!='best-effort'))
+                   for record in native.events)
+    if report_failure:
+        assert not report.exists()
+        trace=process.execution_trace
+        assert str(report) in trace['diagnostics_exports']
+        assert any(attempt['outcome']==expected for attempt in trace['report_at_export'])
+        io_errors=[err for err in trace['report_io_errors'] if err['destination']==str(report)]
+        assert io_errors
+        assert any(diagnostics_delivery_error(event,report,reason=err['reason'])
+                   for event in process.console for err in io_errors)
+    else:
+        _report(invoke,report,process.observation)
+        _assert_cli_json_and_console(invoke,process,report)
     if policy=='best-effort':
-        assert (BASE.Person,RDF.type,OWL.Class) in Graph().parse(destination,format='turtle')
+        delivered=Graph().parse(destination,format='turtle')
+        assert_graph_equal(delivered,process.observation.ontology)
+        assert (BASE.Person,RDF.type,OWL.Class) in delivered and (ONTOLOGY,RDF.type,OWL.Ontology) in delivered
+        assert not list(delivered.objects(ONTOLOGY,DCTERMS.title))
+        assert not any('NOT_INGESTED' in str(term) for triple in delivered for term in triple)
         assert process.observation.external_metadata_output==()
-        assert process.observation.provenance_roles is not None
-        assert process.observation.provenance_roles.get('source') and process.observation.provenance_roles.get('configuration')
+        roles=process.observation.provenance_roles
+        assert roles is not None
+        assert roles.get('activity') and roles.get('software') and roles.get('source') and roles.get('configuration')
+        assert process.observation.configuration_controls is not None
+        assert process.observation.configuration_controls.get('metadata_file')==str(metadata)
+        delivered_prov=read_rdf_provenance(delivered,None,'embedded')
+        delivered_roles=delivered_prov['provenance_roles']
+        assert delivered_roles.get('source') and delivered_roles.get('configuration')
+        source_entity=delivered_roles['source'][0]
+        checksums=[node for node in delivered.objects(source_entity,SPDX.checksum)
+                   if (node,SPDX.algorithm,SPDX.checksumAlgorithm_sha256) in delivered]
+        assert checksums
+        expected_sha=sha256(source.read_bytes()).hexdigest()
+        for node in checksums:
+            assert {str(val).lower() for val in delivered.objects(node,SPDX.checksumValue)}=={expected_sha}
         if failure in {'missing','permission','malformed'}:
-            assert not process.observation.provenance_roles.get('metadata',())
-    else:assert process.observation.ontology is None and not destination.exists()
+            assert not roles.get('metadata',()) and not delivered_roles.get('metadata',())
+    else:
+        assert process.observation.ontology is None
+        assert not destination.exists() and not (tmp_path/'out.provenance.ttl').exists()
 
 
 def test_absent_base_uses_the_same_placeholder_and_nonfatal_notice_in_both_interfaces(invoke,tmp_path):

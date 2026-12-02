@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import io
 import json
 import copy
+import errno
 import os
 from collections import Counter
 
@@ -573,18 +574,31 @@ def test_metadata_file_failure_aborts_or_omits_every_external_contribution_witho
     result=invoke.convert(source,options={'base_iri':str(BASE),'metadata_file':metadata,'provenance':'embedded','input_policy':input_policy},workdir=tmp_path,faults=faults)
     assert any(d.kind=='metadata_input' and d.severity=='ERROR' and
                ('conversion_aborted' if input_policy!='best-effort' else 'external_metadata_omitted') in d.facts for d in result.diagnostics)
+    if failure=='permission':
+        assert metadata.read_text(encoding='utf-8')=='title: NOT_INGESTED'
+        native=invoke.report_content(result)
+        assert any(metadata_file_failure_diagnostic(record,metadata,'unreadable',aborted=(input_policy!='best-effort'))
+                   for record in native.events)
     if input_policy!='best-effort':assert result.outcome=='aborted' and result.ontology is None
     else:
         assert result.outcome=='completed-with-errors' and result.external_metadata_output==()
         assert (BASE.Person,RDF.type,OWL.Class) in result.ontology
+        assert not list(result.ontology.objects(ONTOLOGY,DCTERMS.title))
+        assert not any('NOT_INGESTED' in str(term) for triple in result.ontology for term in triple)
         assert (ONTOLOGY,RDFS.label,Literal('Kept Project')) in result.ontology
         assert (ONTOLOGY,RDFS.comment,Literal('Kept Description')) in result.ontology
         _provenance(result,'embedded',source.read_bytes())
         # A parsed non-mapping root fails metadata validation; it does not
         # establish that the input artifact was never read or parsed.
         if failure in {'missing','permission','malformed'}:
+            assert result.configuration_controls.get('metadata_file')==str(metadata)
             assert not result.provenance_roles.get('metadata',())
-    if faults:assert any(op.kind=='metadata' and op.operation=='read' and op.failed and op.raw is not None for op in result.operations or ())
+    if faults:
+        assert any(op.kind=='metadata' and op.operation=='read' and op.path==metadata
+                   and op.failed and op.raw is not None
+                   and op.raw.get('error_type')=='PermissionError'
+                   and op.raw.get('errno')==errno.EACCES
+                   for op in result.operations or ())
 
 
 @pytest.mark.parametrize('suffix',['json','ttl','ion'])

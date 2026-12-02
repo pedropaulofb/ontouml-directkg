@@ -1034,6 +1034,66 @@ def _fail_optional_enrichment(trace):
     return patch.object(provenance, "_artifact_location", fail)
 
 
+def _metadata_read_fault(faults):
+    if len(faults) == 1 and faults[0].kind == "metadata" and faults[0].operation == "read":
+        return faults[0]
+    return None
+
+
+def _fail_metadata_read(target_path, trace):
+    """Inject PermissionError at the real metadata-read boundary for the target path."""
+    import errno
+    import os
+    import sys
+    from pathlib import Path
+    from unittest.mock import patch
+    from ontouml_directkg import metadata as metadata_mod
+
+    read_fn = metadata_mod.read_metadata
+    read_code = read_fn.__code__
+    original_read_bytes = Path.read_bytes
+    target = Path(target_path) if target_path is not None else None
+    try:
+        resolved_target = target.resolve() if target is not None else None
+    except OSError:
+        resolved_target = None
+
+    trace["metadata_read_probe"] = {
+        "module": read_fn.__module__,
+        "name": read_fn.__qualname__,
+        "target": str(target) if target is not None else None,
+        "calls": [],
+    }
+
+    def _matches(path_obj):
+        if target is None:
+            return True
+        if path_obj == target:
+            return True
+        if resolved_target is not None:
+            try:
+                return path_obj.resolve() == resolved_target
+            except OSError:
+                return False
+        return False
+
+    def failing_read_bytes(self):
+        caller = sys._getframe(1)
+        if caller.f_code is read_code and _matches(Path(self)):
+            error = PermissionError(errno.EACCES, os.strerror(errno.EACCES), str(self))
+            trace["metadata_read_probe"]["calls"].append({
+                "path": str(self),
+                "operation": "read",
+                "error_type": type(error).__name__,
+                "errno": error.errno,
+                "cause": str(error),
+            })
+            raise error
+        return original_read_bytes(self)
+
+    return patch.object(Path, "read_bytes", failing_read_bytes)
+
+
 _CLI_OBSERVER = '''\
 import argparse
 import atexit
@@ -1219,6 +1279,10 @@ for _fault in cli_faults:
             return _FailingFailuresDeliveryResult(real_delivered)
         _delivery_mod.deliver = _post_delivery_runtime_fail
 
+_metadata_read_faults = [f for f in cli_faults if f["kind"] == "metadata" and f["operation"] == "read"]
+if len(_metadata_read_faults) == 1:
+    _fail_metadata_read(_metadata_read_faults[0].get("path"), trace).start()
+
 _diag_write_fault = any(f["kind"] == "diagnostics" and f["operation"] == "write" for f in cli_faults)
 write_bytes = Path.write_bytes
 
@@ -1358,7 +1422,7 @@ def _run_observed_cli(command, workdir, *, ontology_fault=None, transformation_f
         observers = tuple(map(inspect.getsource, (_MetadataCapture, _OntologySerializationProbe,
                                                    _native_diagnostic_fields, _fail_relation_emission,
                                                    _fail_result_construction, _force_escaped_id_collision,
-                                                   _fail_required_provenance)))
+                                                   _fail_required_provenance, _fail_metadata_read)))
         (directory / "sitecustomize.py").write_text("\n".join((*observers, _CLI_OBSERVER)), encoding="utf-8")
         trace_path = directory / "execution.json"
         environment = dict(os.environ)
@@ -1396,6 +1460,11 @@ def _run_observed_cli(command, workdir, *, ontology_fault=None, transformation_f
             if (not isinstance(network, dict) or network.get("active") is not True
                     or not isinstance(network.get("attempts"), list)):
                 raise ImplementationUnavailable("Incomplete CLI network-attempt evidence")
+        if any((f.kind, f.operation) == ("metadata", "read") for f in cli_faults):
+            metadata_probe = trace.get("metadata_read_probe")
+            if (not isinstance(metadata_probe, dict)
+                    or not isinstance(metadata_probe.get("calls"), list)):
+                raise ImplementationUnavailable("Incomplete CLI metadata-read fault evidence")
         return completed, trace
 
 
@@ -4555,7 +4624,8 @@ class _DirectKGInvocation(_UnboundInvocation):
         transformation_fault = _transformation_fault(faults)
         provenance_fault = faults == (Fault("provenance", "construct"),)
         optional_enrichment_fault = faults == (Fault("optional_enrichment", "enrich"),)
-        if faults and not (transformation_fault or provenance_fault or optional_enrichment_fault):
+        metadata_fault = _metadata_read_fault(faults)
+        if faults and not (transformation_fault or provenance_fault or optional_enrichment_fault or metadata_fault):
             self._unavailable()
         try:
             from ontouml_directkg import ConfigurationError, convert
@@ -4577,7 +4647,8 @@ class _DirectKGInvocation(_UnboundInvocation):
                          _fail_result_construction(trace) if transformation_fault == "result_construction" else
                          _force_escaped_id_collision(transformation_fault, trace) if transformation_fault else
                          _fail_required_provenance(trace) if provenance_fault else
-                         _fail_optional_enrichment(trace) if optional_enrichment_fault else nullcontext())
+                         _fail_optional_enrichment(trace) if optional_enrichment_fault else
+                         _fail_metadata_read(metadata_fault.path, trace) if metadata_fault else nullcontext())
             try:
                 with injection:
                     result = convert(source, **request)
@@ -4610,17 +4681,22 @@ class _DirectKGInvocation(_UnboundInvocation):
                 ))
                 extra["sidecar_writes"] = tuple(trace["sidecar_writes"])
             cls = _ProvenanceResultObservation if has_graphs else _InputObservedMetadataPython if extra else _InputObservedPython
-            if (provenance_fault or optional_enrichment_fault) and observed.native is not None:
+            if (provenance_fault or optional_enrichment_fault or metadata_fault) and observed.native is not None:
                 cls = _ProvenanceResultObservedPython if has_graphs else _ProvenanceObservedPython
                 if provenance_fault:
                     extra["operations"] = tuple(
                         Operation("provenance", "construct", None, True, call)
                         for call in trace["provenance_probe"]["calls"]
                     )
-                else:
+                elif optional_enrichment_fault:
                     extra["operations"] = tuple(
                         Operation("optional_enrichment", "enrich", call["path"], True, call)
                         for call in trace["optional_enrichment_probe"]["calls"]
+                    )
+                else:
+                    extra["operations"] = tuple(
+                        Operation("metadata", "read", Path(call["path"]), True, call)
+                        for call in trace["metadata_read_probe"]["calls"]
                     )
                 extra.setdefault("sidecar_writes", tuple(trace["sidecar_writes"]))
             return cls(observed.ontology, observed.outcome, observed.diagnostics,
@@ -5280,6 +5356,7 @@ class _DirectKGInvocation(_UnboundInvocation):
         transformation_fault = _transformation_fault(faults)
         provenance_fault = faults == (Fault("provenance", "construct"),)
         supported_cli_faults = {
+            ("metadata", "read"),
             ("provenance", "output_construct"),
             ("ontology", "unexpected"),
             ("sidecar", "encode"), ("sidecar", "unexpected"),
@@ -5297,6 +5374,8 @@ class _DirectKGInvocation(_UnboundInvocation):
             if (f.kind, f.operation) in supported_cli_faults
         )
         all_new_handled = bool(faults) and len(new_cli_faults) == len(faults)
+        if sum(1 for f in new_cli_faults if f.kind == "metadata" and f.operation == "read") > 1:
+            self._unavailable()
         # Also allow combined ontology/sidecar/diagnostics/console faults where ontology serialize/encode is combined
         if not all_new_handled and faults and not (serialization_fault or transformation_fault or provenance_fault):
             # Check if faults are a mix of ontology serialize/encode and supported_cli_faults
