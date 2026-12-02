@@ -1219,7 +1219,7 @@ for _fault in cli_faults:
             return _FailingFailuresDeliveryResult(real_delivered)
         _delivery_mod.deliver = _post_delivery_runtime_fail
 
-_diag_write_fault = any(f["kind"] == "diagnostics" and f["operation"] in {"create", "write"} for f in cli_faults)
+_diag_write_fault = any(f["kind"] == "diagnostics" and f["operation"] == "write" for f in cli_faults)
 write_bytes = Path.write_bytes
 
 def observed_write_bytes(path, data):
@@ -1928,6 +1928,48 @@ def reports_older_ontology_retained(record, destination):
             following = re.sub(r"^ and (?:its|the) (?:provenance )?sidecar\b", "", clause[reference.end():])
             following = re.split(r"\b(?:sidecar|(?:generated|in-memory) (?:ontology|graph)|graph)\b",
                                  following, maxsplit=1)[0]
+            if any(not _excluded_diagnostic_claim(following, match) for match in re.finditer(change, following)):
+                return False
+            if not re.search(other_location, following):
+                claims.extend((following, match) for match in re.finditer(state, following))
+    return bool(claims) and all(not _excluded_diagnostic_claim(clause, match) for clause, match in claims)
+
+
+def reports_older_sidecar_retained(record, destination):
+    """Read retention of the pre-existing provenance sidecar at the requested path."""
+    severity, code, message, effect, sources, _ = record
+    if severity != "ERROR" or code in {
+        "PLACEHOLDER_BASE", "UNPROCESSABLE_DOCUMENT", "DUPLICATE_SOURCE_ID", "UNKNOWN_INFORMATION",
+        "REQUIRED_PROVENANCE", "INTERNAL_TRANSFORMATION_FAILURE", "ONTOLOGY_DELIVERY",
+    }:
+        return False
+    if sources and not any(source[0] == str(destination) for source in sources):
+        return False
+    identifies_destination = any(source[0] == str(destination) for source in sources)
+    if not identifies_destination:
+        msg_body, _, context = message.partition(" Sources: ")
+        identifies_destination = bool(
+            _diagnostic_destination_pattern(destination).search(msg_body)
+            or repr(str(destination)) in msg_body
+            or _diagnostic_destination_pattern(destination).search(context.split(" Generated IRI: ", 1)[0])
+        )
+    if not identifies_destination:
+        return False
+    older = r"\b(?:older|old|existing|previous|prior|pre-existing) (?:(?:provenance )?sidecar(?: file)?|file|artifact|destination)\b"
+    sidecar_ref = r"\b(?:the |its )?(?:provenance )?sidecar(?: file)?\b"
+    target = rf"(?:{older}|{sidecar_ref}|<destination>|\b(?:the|requested) (?:sidecar )?destination(?: file)?\b)"
+    state = (r"\b(?:not (?:updated|changed|modified|overwritten|replaced)"
+             r"|unchanged|untouched|intact|preserved|retained|exactly as it was)\b")
+    change = r"\b(?:updated|changed|modified|overwritten|replaced|deleted|truncated)\b"
+    active_change = rf"\b(?:overwrote|overwrite|replaced|updated|modified|deleted|truncated) (?:the )?{target}"
+    other_location = r"\b(?:backup|elsewhere|another (?:path|file|location))\b|\b(?:at|in|under|as|to) ['\"]?(?:/|[a-z]:[\\/])"
+    claims = []
+    for clause in _delivery_clauses(message, effect, destination):
+        if any(not _excluded_diagnostic_claim(clause, match) for match in re.finditer(active_change, clause)):
+            return False
+        for reference in re.finditer(target, clause):
+            following = re.split(r"\b(?:(?:main |delivered |generated |in-memory )?(?:ontology|graph))\b",
+                                 clause[reference.end():], maxsplit=1)[0]
             if any(not _excluded_diagnostic_claim(following, match) for match in re.finditer(change, following)):
                 return False
             if not re.search(other_location, following):
@@ -5241,7 +5283,7 @@ class _DirectKGInvocation(_UnboundInvocation):
             ("provenance", "output_construct"),
             ("ontology", "unexpected"),
             ("sidecar", "encode"), ("sidecar", "unexpected"),
-            ("diagnostics", "create"), ("diagnostics", "write"),
+            ("diagnostics", "write"),
             ("diagnostics", "serialize"), ("diagnostics", "unexpected"),
             ("stdout", "write"), ("stdout", "encode"), ("stdout", "flush"),
             ("stdout", "write_unexpected"), ("stdout", "flush_unexpected"),
