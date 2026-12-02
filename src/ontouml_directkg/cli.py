@@ -149,6 +149,25 @@ def _finish(result: ConversionResult, threshold: str, report: Path | None, outpu
     return True
 
 
+def _same_destination_entry(left: Path, right: Path) -> bool:
+    """Compare resolved parent directories and final entry names, not file identity."""
+    if left == right:
+        return True
+    if sys.platform != "win32" or Path(left.name) != Path(right.name):
+        return False
+    extended_prefix = "\\\\?\\"
+    if left.drive.startswith(extended_prefix) == right.drive.startswith(extended_prefix):
+        return False
+    # Windows readlink() returns an extended-length spelling (\\?\...),
+    # which resolving its parent may retain. Compare the parent directories
+    # without following either final entry, so replacement-aware acceptance
+    # of distinct hard links and artifact-side symlinks is unchanged.
+    try:
+        return left.parent.samefile(right.parent)
+    except (OSError, ValueError):
+        return False
+
+
 def main(argv: list[str] | None = None) -> int:
     report_written = True
     try:
@@ -166,7 +185,7 @@ def main(argv: list[str] | None = None) -> int:
                     # Atomic Turtle delivery replaces the final directory entry,
                     # so check every report alias before following its next link.
                     report = report.parent.resolve() / report.name
-                    if report in artifacts:
+                    if any(_same_destination_entry(report, artifact) for artifact in artifacts):
                         parser.error("The diagnostics file must have a different path from the ontology and provenance files")
                     if report in seen or not report.is_symlink():
                         break
