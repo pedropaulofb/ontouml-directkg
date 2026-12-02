@@ -9,8 +9,9 @@ from rdflib import BNode, Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, OWL, RDF, RDFS, XSD
 
 from tests.support.data import source_element, write_input, fixture_issues, mixed_hierarchy_document
-from tests.support.invocation import (_observed_diagnostics, diagnostic_signatures, hierarchy_condition_error, mixed_hierarchy_error,
-                                      nonclassifier_hierarchy_error, unusable_categorizer_diagnostic)
+from tests.support.invocation import (_observed_diagnostics, diagnostic_record_counts, diagnostic_signatures,
+                                      generated_comment_meanings, hierarchy_condition_error, mixed_hierarchy_error,
+                                      nonclassifier_hierarchy_error, read_rdf_provenance, unusable_categorizer_diagnostic)
 from tests.support.rdf import assert_contains, assert_graph_equal, assert_selected_equal, load_graph, one_object, rdf_list
 
 
@@ -1250,7 +1251,7 @@ def test_unusable_categorizer_reader_requires_affirmative_condition():
 
 @pytest.mark.parametrize("input_policy", POLICIES)
 @pytest.mark.parametrize("powertype", [False, True], ids=["ordinary", "powertype"])
-def test_restricted_to_order_and_stereotype_do_not_validate_higher_order_assertions(run, source_json, tmp_path, input_policy, powertype):
+def test_restricted_to_order_and_stereotype_do_not_validate_higher_order_assertions(run, invoke, source_json, tmp_path, input_policy, powertype):
     """Rules: DK-HO-01, DK-HO-02, DK-HO-03, DK-HO-04, DK-CLS-01, DK-CLS-05, DK-GEN-02.
 
     Event as categorizer and a lower numeric order are intentionally not checked
@@ -1275,12 +1276,26 @@ def test_restricted_to_order_and_stereotype_do_not_validate_higher_order_asserti
                            OWL.equivalentClass, OWL.disjointUnionOf},
                           {OWL.disjointWith}, subjects=MODELED,
                           type_objects={OWL.Class, OWL.NamedIndividual} | MODELED)
+    assert_graph_equal(result.ontology, baseline.ontology)
+    observed_comments = []
     for observation in (baseline, result):
-        assert not observation.restricted_to_output
-        assert all((c.subject, RDFS.comment, c.literal) in observation.ontology for c in observation.comments)
-    assert {(c.subject, c.field, c.value) for c in result.comments} == {(c.subject, c.field, c.value) for c in baseline.comments}
+        comments = generated_comment_meanings(observation.ontology)
+        observed_comments.append(comments)
+        assert all((c.subject, RDFS.comment, c.literal) in observation.ontology for c in comments)
+        assert not any(c.field == "restrictedTo" for c in comments)
+        assert not list(observation.ontology.subjects(RDF.type, OWL.Restriction))
+        assert not list(observation.ontology.subjects(RDF.type, OWL.AnnotationProperty))
+        assert not any("situation" in str(term).casefold() or "restrictedto" in str(term).casefold()
+                       for triple in observation.ontology for term in triple)
+    assert {(c.subject, c.field, c.value) for c in observed_comments[1]} == {
+        (c.subject, c.field, c.value) for c in observed_comments[0]
+    }
     assert diagnostic_signatures(result.diagnostics) == diagnostic_signatures(baseline.diagnostics)
-    assert not any(d.kind in {"unknown_information", "restricted_to", "semantic_validation"} or d.severity == "ERROR" for d in result.diagnostics)
+    assert diagnostic_record_counts(invoke.report_content(result).events) == diagnostic_record_counts(
+        invoke.report_content(baseline).events
+    )
+    assert not any(d.kind in {"unknown_information", "restricted_to", "semantic_validation"}
+                   or d.severity in {"WARNING", "ERROR"} for d in result.diagnostics)
 
 
 @pytest.mark.parametrize("iri_strategy", ["name", "id"])
@@ -1303,38 +1318,93 @@ INSTANTIATION_SENTINELS=['DISCARDED_ASSOCIATION_SENTINEL','DISCARDED_SOURCE_ROLE
                          'DISCARDED_TARGET_ROLE_SENTINEL','DISCARDED_DESCRIPTION_SENTINEL','37..41','43..47']
 
 
-def _instantiation_warning_and_nonrepresentation(result,categories):
+_INSTANTIATION_CATEGORIES = frozenset({
+    'discarded_identifier', 'discarded_association_name', 'discarded_role_names',
+    'discarded_multiplicities', 'discarded_characteristics',
+})
+
+
+def _domain_graph_without_provenance(graph, provenance_mode):
+    if provenance_mode != 'embedded':
+        return graph
+    provenance = read_rdf_provenance(graph, None, 'embedded')['transformation_provenance_output']
+    stripped = Graph() + graph
+    for triple in provenance:
+        stripped.remove(triple)
+    return stripped
+
+
+def _instantiation_warning_and_nonrepresentation(result, categories, *, invoke, baseline, provenance_mode='none'):
     warnings=[d for d in result.diagnostics if d.kind=='discarded_instantiation_data']
     assert len(warnings)==1
     warning=warnings[0]
     assert warning.severity=='WARNING'
     assert 'rInstantiation' in warning.source_ids and 'Relation' in warning.source_types
     assert {'association_data_not_materialized',*categories}<=warning.facts
+    assert (_INSTANTIATION_CATEGORIES & warning.facts) == (_INSTANTIATION_CATEGORIES & set(categories))
+    assert warning.generated_iris == ()
     assert warning.raw is not None  # retain real payload evidence for the audit
-    assert result.discarded_instantiation_output==(), "Read actual output/payloads; an unbound reader is not evidence of non-leakage"
+    assert warning.raw.generated_iri is None
+    native_events = invoke.report_content(result).events
+    native_warnings = [event for event in native_events if event[0] == 'WARNING']
+    assert len(native_warnings) == 1 and native_warnings[0][5] is None
+    assert not any(value in (native_warnings[0][2] + ' ' + native_warnings[0][3]) for value in INSTANTIATION_SENTINELS)
     for diagnostic in result.diagnostics:
         text=diagnostic.message+repr(diagnostic.raw)+repr(diagnostic.facts)+repr(diagnostic.generated_iris)
         assert not any(value in text for value in INSTANTIATION_SENTINELS)
+        assert not any(ident in text for ident in ('sInstantiation', 'tInstantiation'))
         assert not {str(BASE.rInstantiation),str(BASE.sInstantiation),str(BASE.tInstantiation)} & set(diagnostic.generated_iris)
+    assert not any(d.kind in {'abstractness', 'derived_status', 'ordering'}
+                   and {'rInstantiation', 'sInstantiation', 'tInstantiation'} & set(d.identified_sources)
+                   for d in result.diagnostics)
     graphs=[result.ontology]+([result.provenance] if result.provenance is not None else [])
+    counts={OWL.minCardinality,OWL.maxCardinality,OWL.cardinality,OWL.minQualifiedCardinality,OWL.maxQualifiedCardinality,OWL.qualifiedCardinality}
     for graph in graphs:
+        for ptype in (OWL.ObjectProperty, OWL.DatatypeProperty, OWL.AnnotationProperty, OWL.Restriction, OWL.Axiom, RDF.Statement):
+            assert not list(graph.subjects(RDF.type, ptype))
+        assert not any(p in counts for _, p, _ in graph)
+        assert not list(graph.triples((None, OWL.propertyChainAxiom, None)))
+        assert not list(graph.triples((None, OWL.inverseOf, None)))
+        for ident in ('rInstantiation', 'sInstantiation', 'tInstantiation'):
+            assert not list(graph.subjects(DCTERMS.identifier, Literal(ident)))
         for triple in graph:
             assert not any(value in str(term) for term in triple for value in INSTANTIATION_SENTINELS)
             assert not any(term in {BASE.rInstantiation,BASE.sInstantiation,BASE.tInstantiation} for term in triple)
+    comments = generated_comment_meanings(result.ontology)
+    assert not [c for c in comments if c.context in {'relation', 'source_end', 'target_end'}
+                or c.subject in {BASE.rInstantiation, BASE.sInstantiation, BASE.tInstantiation}]
+    assert_graph_equal(
+        _domain_graph_without_provenance(result.ontology, provenance_mode),
+        _domain_graph_without_provenance(baseline.ontology, provenance_mode),
+    )
+    if provenance_mode in {'embedded', 'sidecar'}:
+        evidence = read_rdf_provenance(result.ontology, result.provenance, provenance_mode)
+        baseline_evidence = read_rdf_provenance(baseline.ontology, baseline.provenance, provenance_mode)
+        assert evidence['directkg_metadata_predicates'] == ()
+        roles = evidence['provenance_roles']
+        assert roles['activity'] and roles['software'] and roles['source'] and roles['configuration']
+        assert roles['metadata'] == () and roles['output'] == ()
+        assert evidence['configuration_controls'] == baseline_evidence['configuration_controls']
+        for triple in evidence['transformation_provenance_output']:
+            assert not any(value in str(term) for term in triple for value in INSTANTIATION_SENTINELS)
+            assert not any(term in {BASE.rInstantiation, BASE.sInstantiation, BASE.tInstantiation} for term in triple)
     assert not any(d.kind=='semantic_validation' or d.severity=='ERROR' for d in result.diagnostics)
 
 
 @pytest.mark.parametrize('strategy',['name','id'])
 @pytest.mark.parametrize('provenance',['none','embedded','sidecar'])
 @pytest.mark.parametrize('input_policy',POLICIES)
-def test_instantiation_discard_warning_is_consolidated_and_values_do_not_leak_into_any_output(run,source_json,tmp_path,strategy,provenance,input_policy):
+def test_instantiation_discard_warning_is_consolidated_and_values_do_not_leak_into_any_output(run,invoke,source_json,tmp_path,strategy,provenance,input_policy):
     """Rules: DK-INS-01, DK-INS-02, DK-INS-03, DK-HO-01, DK-HO-02, DK-DIAG-05, DK-GEN-05, DK-LBL-02, DK-GEN-10."""
     document=source_json('shared/instantiation')
     assert not fixture_issues(document)
+    baseline_doc=copy.deepcopy(document)
+    baseline_doc['model']['contents'].remove(source_element(baseline_doc,'rInstantiation'))
+    baseline=run(path=write_input(tmp_path,baseline_doc,'without_instantiation.json'),iri_strategy=strategy,provenance=provenance,input_policy=input_policy)
     result=run(path=write_input(tmp_path,document),iri_strategy=strategy,provenance=provenance,input_policy=input_policy)
-    assert result.outcome=='completed'
+    assert baseline.outcome==result.outcome=='completed'
     if provenance=='sidecar':assert isinstance(result.provenance,Graph) and len(result.provenance)>0
-    _instantiation_warning_and_nonrepresentation(result,{'discarded_identifier','discarded_association_name','discarded_role_names','discarded_multiplicities','discarded_characteristics'})
+    _instantiation_warning_and_nonrepresentation(result,{'discarded_identifier','discarded_association_name','discarded_role_names','discarded_multiplicities','discarded_characteristics'},invoke=invoke,baseline=baseline,provenance_mode=provenance)
     specific=BASE.cSpecific if strategy=='id' else BASE.Specific
     categorizer=BASE.cCategorizer if strategy=='id' else BASE.Categorizer
     other=BASE.cOtherCategorizer if strategy=='id' else BASE.OtherCategorizer
@@ -1348,7 +1418,7 @@ def test_instantiation_discard_warning_is_consolidated_and_values_do_not_leak_in
 
 
 @pytest.mark.parametrize('category',['identifier_only','association_name','role_names','multiplicities','characteristics','description'])
-def test_each_discarded_instantiation_category_is_reported_without_copying_its_values(run,source_json,tmp_path,category):
+def test_each_discarded_instantiation_category_is_reported_without_copying_its_values(run,invoke,source_json,tmp_path,category):
     """Rules: DK-INS-01, DK-INS-02, DK-DIAG-05."""
     document=source_json('shared/instantiation');association=source_element(document,'rInstantiation');original=copy.deepcopy(association)
     association.update(name=None,description=None)
@@ -1367,9 +1437,12 @@ def test_each_discarded_instantiation_category_is_reported_without_copying_its_v
     elif category=='characteristics':association['isAbstract']=True;expected.add('discarded_characteristics')
     elif category=='description':association['description']=original['description'];expected.add('discarded_characteristics')
     assert not fixture_issues(document)
+    baseline_doc=copy.deepcopy(document)
+    baseline_doc['model']['contents'].remove(source_element(baseline_doc,'rInstantiation'))
+    baseline=run(path=write_input(tmp_path,baseline_doc,'without_instantiation.json'),iri_strategy='id',input_policy='strict')
     result=run(path=write_input(tmp_path,document),iri_strategy='id',input_policy='strict')
-    assert result.outcome=='completed'
-    _instantiation_warning_and_nonrepresentation(result,expected)
+    assert baseline.outcome==result.outcome=='completed'
+    _instantiation_warning_and_nonrepresentation(result,expected,invoke=invoke,baseline=baseline)
 
 
 @pytest.mark.parametrize('powertype',[False,True],ids=['ordinary_categorizer','powertype'])

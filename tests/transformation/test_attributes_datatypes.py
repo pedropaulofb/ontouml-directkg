@@ -14,6 +14,7 @@ from tests.support.invocation import (_observed_diagnostics,
                                       class_properties_container_diagnostic,
                                       diagnostic_record_counts,
                                       diagnostic_signatures,
+                                      generated_comment_meanings,
                                       unresolved_attribute_type_diagnostic)
 from tests.support.rdf import (assert_contains, assert_graph_equal, cardinality_facts, load_graph,
                                necessary_restrictions, one_object, one_subject, rooted_graph)
@@ -82,7 +83,8 @@ def test_all_nine_registered_primitives_have_their_exact_ranges(run, source_json
     assert not any(BASE.dValue in triple for triple in result.ontology)
     assert not list(result.ontology.subjects(DCTERMS.identifier, Literal('dValue')))
     # GEN-05 omits source derived-status comments, not independent metadata.
-    assert not any(c.subject == target and c.field == "isDerived" for c in result.comments)
+    assert not list(result.ontology.objects(target, RDFS.comment))
+    assert not any(c.subject == target and c.field == "isDerived" for c in generated_comment_meanings(result.ontology))
     if name == 'char':
         assert not list(result.ontology.triples((None, OWL.withRestrictions, None)))
     assert not any(d.severity in {'WARNING', 'ERROR'} for d in result.diagnostics)

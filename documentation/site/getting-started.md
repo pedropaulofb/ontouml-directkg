@@ -19,6 +19,10 @@ The development implementation has unresolved branches and partial test bindings
 
 ## First conversion
 
+!!! warning "Keep source and output destinations separate"
+
+    Before running a conversion, ensure that the ontology, any automatically derived active provenance sidecar, and any diagnostics export cannot damage your source JSON or supplied metadata file. Choosing safe destinations is your responsibility in the CLI and Python API; unsafe destinations can cause irreversible data loss, including during diagnostics export after abortion. See [Preserve your input files](reference/output.md#preserve-your-input-files).
+
 Run this command from the repository root. It uses the complete downloadable JSON input and the illustration's documented configuration:
 
 ```bash
@@ -41,4 +45,4 @@ Use the [CLI guide](guides/cli.md#exit-codes-and-delivery-failures) to interpret
 
 ---
 
-Governing rules: §§2.2–2.3, 3.2–3.3, 15; DK-GEN-10; DK-DIAG-04–05; baseline consolidated: **2026-10-29**; repository commit: `25bf7b2259331d0c439fe0f79f826bae0218b8f7`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/25bf7b2259331d0c439fe0f79f826bae0218b8f7/documentation/specification/transformation-specification.md). Runtime evidence above concerns the same commit and the stated example only.
+Governing rules: §§2.2–2.3, 3.2–3.3, 15; DK-GEN-10; DK-DIAG-04–05; baseline consolidated: **2026-12-02**; repository commit: `80d792ee8e1022087f6b1943e9bc372dd327ff6b`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/80d792ee8e1022087f6b1943e9bc372dd327ff6b/documentation/specification/transformation-specification.md). Runtime evidence above concerns revision `25bf7b2259331d0c439fe0f79f826bae0218b8f7` and the stated example only.

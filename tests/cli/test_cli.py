@@ -21,6 +21,7 @@ from tests.support.invocation import (DKGM_CHAIN_WARNING_FACTS, Fault, Implement
                                       console_covers_diagnostic_records,
                                       diagnostic_record_counts, diagnostic_signatures,
                                       diagnostics_delivery_error, diagnostics_report_write_error, dkgm_chain_facts, escaped_id_collision_diagnostic,
+                                      generated_comment_meanings,
                                       malformed_package_contents_diagnostic, metadata_file_failure_diagnostic,
                                       ontology_serialization_error, mixed_hierarchy_error,
                                       read_dkgm_mode_setting, read_rdf_provenance,
@@ -555,7 +556,11 @@ def test_cli_exit_outcome_and_json_mirror_cover_success_recovery_abort_and_loss_
     expected='completed-with-errors' if scenario=='partial' else 'aborted' if scenario in {'duplicate_abort','unprocess','provenance_abort'} else 'completed'
     assert result.outcome==expected and process.returncode=={'completed':0,'completed-with-errors':1,'aborted':3}[expected]
     report=_report(invoke,path,result)
-    assert diagnostic_signatures(process.console)==diagnostic_signatures(report.diagnostics)
+    if scenario=='instantiation':
+        produced,mirrored=invoke.diagnostic_mirror_records(process,report)
+        assert mirrored==produced
+    else:
+        assert diagnostic_signatures(process.console)==diagnostic_signatures(report.diagnostics)
     if expected=='aborted':assert not destination.exists() and result.ontology is None
     else:assert destination.is_file() and len(Graph().parse(destination,format='turtle'))>0
     if scenario=='info':
@@ -564,10 +569,38 @@ def test_cli_exit_outcome_and_json_mirror_cover_success_recovery_abort_and_loss_
     elif scenario=='instantiation':
         warnings=[d for d in report.diagnostics if d.kind=='discarded_instantiation_data']
         assert len(warnings)==1 and warnings[0].severity=='WARNING' and 'rInstantiation' in warnings[0].source_ids
-        assert result.discarded_instantiation_output==()
+        assert {'association_data_not_materialized','discarded_identifier','discarded_association_name',
+                'discarded_role_names','discarded_multiplicities','discarded_characteristics'}<=warnings[0].facts
+        assert warnings[0].generated_iris==()
+        converted,native=invoke.cli_report_content(process)
+        assert converted.outcome==native.outcome=='completed'
+        non_info=[ev for ev in native.events if ev[0]!='INFO']
+        assert len(non_info)==1 and non_info[0][0]=='WARNING' and non_info[0][5] is None
+        assert {ev[1] for ev in native.events if ev[0]=='INFO'}<={'ABSTRACTNESS_ANNOTATION'}
+        delivered=Graph().parse(destination,format='turtle')
+        assert_graph_equal(delivered,result.ontology)
+        baseline_doc=load_json('shared/instantiation')
+        baseline_doc['model']['contents'].remove(source_element(baseline_doc,'rInstantiation'))
+        baseline_res=invoke.convert(write_input(tmp_path,baseline_doc,'without_instantiation.json'),options=options,workdir=tmp_path)
+        assert baseline_res.outcome=='completed'
+        assert_graph_equal(delivered,baseline_res.ontology)
+        for ptype in (OWL.ObjectProperty,OWL.DatatypeProperty,OWL.AnnotationProperty,OWL.Restriction,OWL.Axiom,RDF.Statement):
+            assert not list(delivered.subjects(RDF.type,ptype))
+        counts={OWL.minCardinality,OWL.maxCardinality,OWL.cardinality,OWL.minQualifiedCardinality,OWL.maxQualifiedCardinality,OWL.qualifiedCardinality}
+        assert not any(p in counts for _,p,_ in delivered)
+        assert not list(delivered.triples((None,OWL.propertyChainAxiom,None)))
+        assert not list(delivered.triples((None,OWL.inverseOf,None)))
+        assert not any(term in {BASE.rInstantiation,BASE.sInstantiation,BASE.tInstantiation} for triple in delivered for term in triple)
+        assert not [c for c in generated_comment_meanings(delivered) if c.context in {'relation','source_end','target_end'}]
+        assert read_rdf_provenance(delivered,None,'none')['transformation_provenance_output']==()
+        assert {OWL.Class,OWL.NamedIndividual,BASE.cCategorizer,BASE.cOtherCategorizer}<=set(delivered.objects(BASE.cSpecific,RDF.type))
+        assert (BASE.cOutside,RDF.type,BASE.cCategorizer) not in delivered
         discarded = ('DISCARDED_ASSOCIATION_SENTINEL', 'DISCARDED_SOURCE_ROLE_SENTINEL',
                      'DISCARDED_TARGET_ROLE_SENTINEL', 'DISCARDED_DESCRIPTION_SENTINEL', '37..41', '43..47')
-        assert not any(value in path.read_text() for value in discarded)
+        report_text=path.read_text(encoding='utf-8')
+        console_text=(process.stdout+process.stderr).decode('utf-8',errors='replace')
+        assert not any(value in text for text in (report_text,console_text,str(list(delivered))) for value in discarded)
+        assert not any(ident in text for text in (report_text,console_text) for ident in ('sInstantiation','tInstantiation'))
     elif scenario=='partial':assert any(d.severity=='ERROR' for d in report.diagnostics)
 
 
@@ -2544,17 +2577,22 @@ def test_cli_sidecar_names_and_final_ontology_byte_digest_are_observed(invoke,tm
         for node in digests:assert {str(value).lower() for value in graph.objects(node,spdx.checksumValue)}=={hashlib.sha256(path.read_bytes()).hexdigest()}
 
 
-@pytest.mark.parametrize('failure',['missing','permission','malformed','root_list'])
+@pytest.mark.parametrize('failure',['missing','permission','malformed','invalid_date','root_list'])
 @pytest.mark.parametrize('policy',POLICIES)
 @pytest.mark.parametrize('report_failure',[False,True],ids=['report_written','report_failure'])
 def test_cli_metadata_file_failures_follow_policy_and_report_delivery_precedence(invoke,tmp_path,failure,policy,report_failure):
-    """Rules: DK-GEN-09, DK-GEN-10, DK-DIAG-04, DK-DIAG-05. Also §15 codes 1/3/4."""
+    """Rules: DK-GEN-04, DK-GEN-08, DK-GEN-09, DK-GEN-10, DK-DIAG-04, DK-DIAG-05. Also §15 codes 1/3/4."""
     metadata=tmp_path/'metadata.yaml';report=tmp_path/'report.json';destination=tmp_path/'out.ttl';faults=()
     if failure=='permission':metadata.write_text('title: NOT_INGESTED');faults=(Fault('metadata','read',metadata),)
     elif failure=='malformed':metadata.write_text('title: NOT_INGESTED\nlicense: [')
+    elif failure=='invalid_date':metadata.write_text('title: 2026-02-30\nkeyword:\n  - NOT_INGESTED\n',encoding='utf-8')
     elif failure=='root_list':metadata.write_bytes(fixture_path(METADATA,'metadata/root_list/metadata.yaml').read_bytes())
     if report_failure:faults+=(Fault('diagnostics','write',report),)
-    source=fixture_path('shared/base_iri')
+    if failure=='invalid_date':
+        document=load_json('shared/base_iri');document.update(name='Kept Project',description='Kept Description')
+        source=write_input(tmp_path,document)
+    else:
+        source=fixture_path('shared/base_iri')
     process=invoke.cli(source,options={'base_iri':str(BASE),'provenance':'embedded','metadata_file':metadata,'input_policy':policy},workdir=tmp_path,output_path=destination,diagnostics_path=report,faults=faults)
     _assert_process(process)
     expected='completed-with-errors' if policy=='best-effort' else 'aborted'
@@ -2563,8 +2601,10 @@ def test_cli_metadata_file_failures_follow_policy_and_report_delivery_precedence
     assert any(d.kind=='metadata_input' and d.severity=='ERROR' and
                ('conversion_aborted' if policy!='best-effort' else 'external_metadata_omitted') in d.facts
                for d in process.observation.diagnostics)
+    assert all(d.code!='INTERNAL_TRANSFORMATION_FAILURE' for d in process.observation.diagnostics)
     converted,native=invoke.cli_report_content(process)
     assert converted.outcome==native.outcome==expected
+    assert all(record[1]!='INTERNAL_TRANSFORMATION_FAILURE' for record in native.events)
     assert console_covers_diagnostic_records(process.console,native.events)
     if failure=='permission':
         assert metadata.read_text(encoding='utf-8')=='title: NOT_INGESTED'
@@ -2574,6 +2614,9 @@ def test_cli_metadata_file_failures_follow_policy_and_report_delivery_precedence
                    and call['error_type']=='PermissionError' and call['errno']==errno.EACCES
                    for call in probe['calls'])
         assert any(metadata_file_failure_diagnostic(record,metadata,'unreadable',aborted=(policy!='best-effort'))
+                   for record in native.events)
+    elif failure=='invalid_date':
+        assert any(metadata_file_failure_diagnostic(record,metadata,'malformed',aborted=(policy!='best-effort'))
                    for record in native.events)
     if report_failure:
         assert not report.exists()
@@ -2591,8 +2634,13 @@ def test_cli_metadata_file_failures_follow_policy_and_report_delivery_precedence
         delivered=Graph().parse(destination,format='turtle')
         assert_graph_equal(delivered,process.observation.ontology)
         assert (BASE.Person,RDF.type,OWL.Class) in delivered and (ONTOLOGY,RDF.type,OWL.Ontology) in delivered
+        assert (ONTOLOGY,OWL.imports,DKGM_ONTOLOGY) in delivered
+        if failure=='invalid_date':
+            assert (ONTOLOGY,RDFS.label,Literal('Kept Project')) in delivered
+            assert (ONTOLOGY,RDFS.comment,Literal('Kept Description')) in delivered
         assert not list(delivered.objects(ONTOLOGY,DCTERMS.title))
-        assert not any('NOT_INGESTED' in str(term) for triple in delivered for term in triple)
+        assert not list(delivered.objects(ONTOLOGY,DCAT.keyword))
+        assert not any('NOT_INGESTED' in str(term) or '2026-02-30' in str(term) for triple in delivered for term in triple)
         assert process.observation.external_metadata_output==()
         roles=process.observation.provenance_roles
         assert roles is not None
@@ -2609,11 +2657,174 @@ def test_cli_metadata_file_failures_follow_policy_and_report_delivery_precedence
         expected_sha=sha256(source.read_bytes()).hexdigest()
         for node in checksums:
             assert {str(val).lower() for val in delivered.objects(node,SPDX.checksumValue)}=={expected_sha}
-        if failure in {'missing','permission','malformed'}:
+        if failure in {'missing','permission','malformed','invalid_date'}:
             assert not roles.get('metadata',()) and not delivered_roles.get('metadata',())
     else:
         assert process.observation.ontology is None
         assert not destination.exists() and not (tmp_path/'out.provenance.ttl').exists()
+
+
+@pytest.mark.parametrize('policy', POLICIES)
+@pytest.mark.parametrize('report_failure', [False, True], ids=['report_written', 'report_failure'])
+def test_cli_metadata_invalid_date_preserves_sidecar_eligibility_and_delivery_precedence(
+        invoke, tmp_path, policy, report_failure):
+    """Rules: DK-GEN-01, DK-GEN-03, DK-GEN-04, DK-GEN-08, DK-GEN-09, DK-GEN-10, DK-DIAG-04, DK-DIAG-05; §15.
+
+    C2 CLI sidecar counterpart: verifies actual YAML constructor ValueError
+    handling, sidecar eligibility/prohibition, output digest and absence of
+    metadata-use provenance, and diagnostics-delivery precedence.
+    """
+    document = load_json('shared/core_model')
+    document.update(name='Kept Core Project', description='Kept Core Description')
+    assert not fixture_issues(document)
+    source = write_input(tmp_path, document)
+    metadata = tmp_path / 'metadata.yaml'
+    metadata.write_text('title: 2026-02-30\nkeyword:\n  - NOT_INGESTED\n', encoding='utf-8')
+    destination = tmp_path / 'out.ttl'
+    sidecar = destination.with_name(destination.stem + '.provenance.ttl')
+    report = tmp_path / 'report.json'
+    faults = (Fault('diagnostics', 'write', report),) if report_failure else ()
+
+    process = invoke.cli(
+        source,
+        options={'base_iri': str(BASE), 'provenance': 'sidecar',
+                 'metadata_file': metadata, 'input_policy': policy},
+        workdir=tmp_path, output_path=destination, diagnostics_path=report, faults=faults,
+    )
+    _assert_process(process)
+    expected = 'completed-with-errors' if policy == 'best-effort' else 'aborted'
+    assert process.observation.outcome == expected
+    assert process.returncode == (4 if report_failure else 1 if policy == 'best-effort' else 3)
+    assert any(d.kind == 'metadata_input' and d.severity == 'ERROR' and
+               ('conversion_aborted' if policy != 'best-effort' else 'external_metadata_omitted') in d.facts
+               for d in process.observation.diagnostics)
+    assert all(d.code != 'INTERNAL_TRANSFORMATION_FAILURE' for d in process.observation.diagnostics)
+    converted, native = invoke.cli_report_content(process)
+    assert converted.outcome == native.outcome == expected
+    assert all(record[1] != 'INTERNAL_TRANSFORMATION_FAILURE' for record in native.events)
+    assert any(metadata_file_failure_diagnostic(record, metadata, 'malformed', aborted=(policy != 'best-effort'))
+               for record in native.events)
+    assert console_covers_diagnostic_records(process.console, native.events)
+
+    if report_failure:
+        assert not report.exists()
+        trace = process.execution_trace
+        assert str(report) in trace['diagnostics_exports']
+        assert any(attempt['outcome'] == expected for attempt in trace['report_at_export'])
+        io_errors = [err for err in trace['report_io_errors'] if err['destination'] == str(report)]
+        assert io_errors
+        assert any(diagnostics_delivery_error(event, report, reason=err['reason'])
+                   for event in process.console for err in io_errors)
+    else:
+        _report(invoke, report, process.observation)
+        _assert_cli_json_and_console(invoke, process, report)
+
+    if policy == 'best-effort':
+        assert destination.is_file() and sidecar.is_file()
+        delivered = Graph().parse(destination, format='turtle')
+        assert_graph_equal(delivered, process.observation.ontology)
+        for triple in (
+            (ONTOLOGY, RDF.type, OWL.Ontology),
+            (ONTOLOGY, OWL.imports, DKGM_ONTOLOGY),
+            (ONTOLOGY, RDFS.label, Literal('Kept Core Project')),
+            (ONTOLOGY, RDFS.comment, Literal('Kept Core Description')),
+            (BASE.Person, RDF.type, OWL.Class),
+            (BASE.Organization, RDF.type, OWL.Class),
+            (BASE.Address, RDF.type, OWL.Class),
+            (BASE.age, RDF.type, OWL.DatatypeProperty),
+            (BASE.address, RDF.type, OWL.ObjectProperty),
+            (BASE.worksFor, RDF.type, OWL.ObjectProperty),
+        ):
+            assert triple in delivered
+        assert not list(delivered.objects(ONTOLOGY, DCTERMS.title))
+        assert not list(delivered.objects(ONTOLOGY, DCAT.keyword))
+        assert not any('NOT_INGESTED' in str(term) or '2026-02-30' in str(term)
+                       for triple in delivered for term in triple)
+        assert not list(delivered.objects(ONTOLOGY, PROV.wasGeneratedBy))
+        assert process.observation.external_metadata_output == ()
+
+        sidecar_graph = Graph().parse(sidecar, format='turtle')
+        evidence = read_rdf_provenance(delivered, sidecar_graph, 'sidecar')
+        roles = evidence['provenance_roles']
+        assert roles.get('activity') and roles.get('software')
+        assert roles.get('source') and roles.get('configuration') and roles.get('output')
+        assert not roles.get('metadata', ())
+        assert evidence['configuration_controls'] is not None
+        assert evidence['configuration_controls'].get('metadata_file') == str(metadata)
+        source_entity = roles['source'][0]
+        source_checksums = [node for node in sidecar_graph.objects(source_entity, SPDX.checksum)
+                            if (node, SPDX.algorithm, SPDX.checksumAlgorithm_sha256) in sidecar_graph]
+        assert source_checksums
+        for node in source_checksums:
+            assert {str(val).lower() for val in sidecar_graph.objects(node, SPDX.checksumValue)} == {
+                sha256(source.read_bytes()).hexdigest()}
+        output_entity = roles['output'][0]
+        assert (output_entity, DCTERMS.isFormatOf, ONTOLOGY) in sidecar_graph
+        output_checksums = [node for node in sidecar_graph.objects(output_entity, SPDX.checksum)
+                            if (node, SPDX.algorithm, SPDX.checksumAlgorithm_sha256) in sidecar_graph]
+        assert output_checksums
+        for node in output_checksums:
+            assert {str(val).lower() for val in sidecar_graph.objects(node, SPDX.checksumValue)} == {
+                sha256(destination.read_bytes()).hexdigest()}
+    else:
+        assert process.observation.ontology is None
+        assert not destination.exists() and not sidecar.exists()
+
+
+@pytest.mark.parametrize('report_failure', [False, True], ids=['report_written', 'report_failure'])
+def test_cli_unrelated_value_error_during_transformation_aborts_with_internal_failure(
+        invoke, tmp_path, report_failure):
+    """Rules: DK-GEN-09, DK-DIAG-04, DK-DIAG-05; §15.
+
+    C2 CLI recovery boundary: an unrelated ValueError during transformation
+    (outside yaml.safe_load) remains INTERNAL_TRANSFORMATION_FAILURE under
+    best-effort with exit code 3 (overridden by 4 on diagnostics delivery failure).
+    """
+    metadata = tmp_path / 'metadata.yaml'
+    metadata.write_text('title: Valid External Title\n', encoding='utf-8')
+    destination = tmp_path / 'out.ttl'
+    sidecar = destination.with_name(destination.stem + '.provenance.ttl')
+    report = tmp_path / 'report.json'
+    faults = (Fault('transformation', 'emit_metadata'),)
+    if report_failure:
+        blocker = tmp_path / 'report-parent'
+        blocker.write_bytes(b'Not a directory')
+        report = blocker / report.name
+
+    process = invoke.cli(
+        fixture_path('shared/base_iri'),
+        options={'base_iri': str(BASE), 'provenance': 'sidecar',
+                 'metadata_file': metadata, 'input_policy': 'best-effort'},
+        workdir=tmp_path, output_path=destination, diagnostics_path=report, faults=faults,
+    )
+    _assert_process(process)
+    trace = process.execution_trace
+    failure = trace['transformation_failure']
+    assert process.returncode == (4 if report_failure else 3)
+    assert not destination.exists() and not sidecar.exists()
+    converted, native = invoke.cli_report_content(process)
+    assert converted.outcome == native.outcome == 'aborted'
+    actual = diagnostic_record_counts(native.events)
+    assert not any(code in {'METADATA_INPUT', 'METADATA_FIELD'} for _, code, _, _, _, _ in native.events)
+    assert any(code == 'INTERNAL_TRANSFORMATION_FAILURE'
+               and transformation_failure_diagnostic(severity, message, effect, failure['cause'], stage='emit_metadata')
+               for severity, code, message, effect, _, _ in native.events)
+    internal_errors = [event for event in process.console
+                       if transformation_failure_diagnostic(event.severity, event.message, '', failure['cause'], stage='emit_metadata')]
+    assert internal_errors
+    assert all(event.code is None or event.code == 'INTERNAL_TRANSFORMATION_FAILURE' for event in internal_errors)
+    if report_failure:
+        assert not report.exists()
+        io_errors = [err for err in trace['report_io_errors'] if err['destination'] == str(report)]
+        assert io_errors
+        assert any(diagnostics_report_write_error(event, report, error)
+                   for event in process.console if all(event is not internal for internal in internal_errors)
+                   for error in io_errors)
+    else:
+        assert trace['report_io_errors'] == []
+        assert _cli_json_report_contract(json.loads(report.read_bytes())) == ('aborted', actual)
+
+
 
 
 def test_absent_base_uses_the_same_placeholder_and_nonfatal_notice_in_both_interfaces(invoke,tmp_path):

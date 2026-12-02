@@ -228,7 +228,7 @@ class Fault:
     stdout, stderr, runtime, network.
     operation: read, construct, output_construct, serialize, encode, create, write, flush,
     write_unexpected, flush_unexpected, unexpected, pre_conversion, parser_setup, post_delivery,
-    enrich, emit_relations, result_construction, allocate_resources, allocate_inverses,
+    enrich, emit_relations, emit_metadata, result_construction, allocate_resources, allocate_inverses,
     allocate_name_fallbacks, unavailable. Bind to an observed implementation operation or standard I/O,
     including child-process I/O for CLI cases. Do not implement a replacement transformation,
     pre-return expected outcomes, or add production fault hooks to satisfy this protocol.
@@ -888,6 +888,29 @@ def _fail_relation_emission(trace):
     return patch.object(conversion, "emit_relations", fail)
 
 
+def _fail_emit_metadata_value_error(trace):
+    """Raise ValueError at emit_metadata to verify ValueError isolation outside YAML loading."""
+    import inspect
+    from unittest.mock import patch
+    from ontouml_directkg import conversion
+
+    emit = conversion.emit_metadata
+    signature = inspect.signature(emit)
+
+    def fail(*args, **kwargs):
+        arguments = signature.bind(*args, **kwargs).arguments
+        error = ValueError("RD04-EMIT-METADATA-VALUE-418")
+        trace["transformation_failure"] = {
+            "stage": "emit_metadata",
+            "graph_size": len(arguments["graph"]),
+            "earlier_events": (),
+            "cause": str(error),
+        }
+        raise error
+
+    return patch.object(conversion, "emit_metadata", fail)
+
+
 def _fail_result_construction(trace):
     """Raise once when constructing a non-aborted result, allowing aborted-result construction."""
     import inspect
@@ -922,7 +945,7 @@ def _fail_result_construction(trace):
 
 
 def _transformation_fault(faults):
-    for operation in ("emit_relations", "result_construction",
+    for operation in ("emit_relations", "emit_metadata", "result_construction",
                       "allocate_resources", "allocate_inverses", "allocate_name_fallbacks"):
         if faults == (Fault("transformation", operation),):
             return operation
@@ -1142,6 +1165,8 @@ transformation_fault = os.environ.get("DIRECTKG_TEST_TRANSFORMATION_FAULT")
 provenance_fault = os.environ.get("DIRECTKG_TEST_PROVENANCE_FAULT") == "construct"
 if transformation_fault == "emit_relations":
     _fail_relation_emission(trace).start()
+elif transformation_fault == "emit_metadata":
+    _fail_emit_metadata_value_error(trace).start()
 elif transformation_fault == "result_construction":
     _fail_result_construction(trace).start()
 elif transformation_fault:
@@ -1421,6 +1446,7 @@ def _run_observed_cli(command, workdir, *, ontology_fault=None, transformation_f
         directory = Path(directory)
         observers = tuple(map(inspect.getsource, (_MetadataCapture, _OntologySerializationProbe,
                                                    _native_diagnostic_fields, _fail_relation_emission,
+                                                   _fail_emit_metadata_value_error,
                                                    _fail_result_construction, _force_escaped_id_collision,
                                                    _fail_required_provenance, _fail_metadata_read)))
         (directory / "sitecustomize.py").write_text("\n".join((*observers, _CLI_OBSERVER)), encoding="utf-8")
@@ -1502,6 +1528,8 @@ _DIAGNOSTIC_KINDS = {
     "INVALID_PROPERTY_REFERENCES": "invalid_property_references",
     "AMBIGUOUS_PROJECT_LANGUAGE": "ambiguous_language",
     "UNSUPPORTED_RELATION_CONNECTOR": "unsupported_connector",
+    "COMPARATIVE_NAMING": "comparative_naming",
+    "UNSUPPORTED_COMPARATIVE_DERIVATION": "comparative_derivation_semantics",
 }
 
 
@@ -1542,6 +1570,114 @@ def relation_end_comment_meanings(graph, subject):
                 yield CommentMeaning(subject, literal, "isReadOnly", True, context=context)
             else:
                 yield CommentMeaning(subject, literal, "aggregationKind", aggregation.upper(), context=context)
+
+
+def generated_comment_meanings(graph, subject=None, *, ignore_literals=()):
+    """Read actual generated-comment meanings from an RDF graph.
+
+    Reuses ``relation_end_comment_meanings`` for association-end read-only and
+    aggregation comments, and reads class/attribute/relation/end flag,
+    abstract-stereotype, boundary-stereotype and classifier-order comments from
+    actual ``rdfs:comment`` literals without inspecting source JSON or fixtures.
+    Any unrecognized ``rdfs:comment`` outside ``ignore_literals`` raises
+    ``ImplementationUnavailable`` so unfamiliar wording cannot pass silently.
+    """
+    from rdflib.namespace import RDFS
+
+    ignored = set(ignore_literals)
+    order_re = re.compile(r"OntoUML classifier order: (.*)\.", re.DOTALL)
+    boundary_re = re.compile(
+        r"Declared OntoUML property stereotype(?: on the (source|target) association end)?: (begin|end)\."
+    )
+    abstract_stereo_re = re.compile(r"(?:ontouml\s+)?(?:class\s+)?stereotype\s*[:=]\s*abstract\.?")
+    bool_flag_re = re.compile(
+        r"(?:ontouml\s+)?(class|attribute|relation|source(?:\s+association)?\s+end|target(?:\s+association)?\s+end)\s+"
+        r"(isabstract|isderived|isextensional|isreadonly|isordered)\s*[:=]\s*(true|false)\.?"
+    )
+    attr_meta_re = re.compile(
+        r"(?:ontouml source metadata:\s*)?(?:this\s+)?attribute\s+is\s+(not\s+)?(?:(read[- ]only)|(ordered))\.?"
+    )
+    end_order_re = re.compile(
+        r"(?:ontouml source metadata:\s*)?(?:the\s+)?(source|target)\s+(?:association\s+)?end\s+is\s+(not\s+)?ordered\.?"
+    )
+    end_meta_re = re.compile(
+        r"(?:ontouml source metadata:\s*)?(?:the )?(source|target) (?:association )?end\b"
+        r"\s*:?\s*(?:(?:is )?(read[- ]only)|(?:has |uses |is marked with )?(shared|composite) aggregation)"
+    )
+
+    def _ctx(raw: str) -> str:
+        if raw.startswith("source"):
+            return "source_end"
+        if raw.startswith("target"):
+            return "target_end"
+        return raw
+
+    subjects = (subject,) if subject is not None else tuple(dict.fromkeys(graph.subjects(RDFS.comment, None)))
+    meanings = []
+    for subj in subjects:
+        end_by_literal = {}
+        for item in relation_end_comment_meanings(graph, subj):
+            end_by_literal.setdefault(item.literal, []).append(item)
+        for literal in graph.objects(subj, RDFS.comment):
+            if literal in ignored:
+                continue
+            if not isinstance(literal, Literal):
+                raise ImplementationUnavailable(
+                    f"Generated comment meaning is not bound for non-literal RDF statement: {(subj, RDFS.comment, literal)!r}"
+                )
+            text = str(literal)
+            english = literal.language == "en"
+            order_match = order_re.fullmatch(text)
+            if order_match is not None:
+                val = "*" if order_match[1] == "orderless (*)" else order_match[1]
+                meanings.append(CommentMeaning(subj, literal, "order", val, context="class", english=english))
+                continue
+            boundary_match = boundary_re.fullmatch(text)
+            if boundary_match is not None:
+                end, stereo = boundary_match.groups()
+                ctx = f"{end}_end" if end else "attribute"
+                meanings.append(CommentMeaning(subj, literal, "stereotype", stereo, context=ctx, english=english))
+                continue
+            clauses = [c.strip() for c in re.split(r"[.;!\n]|\s+and\s+(?=(?:the )?(?:source|target)\b)", text.casefold()) if c.strip()]
+            if not clauses:
+                raise ImplementationUnavailable(
+                    f"Generated comment meaning is not bound for empty RDF comment: {(subj, RDFS.comment, literal)!r}"
+                )
+            parsed = []
+            unrecognized = False
+            used_end_reader = False
+            for clause in clauses:
+                if abstract_stereo_re.fullmatch(clause):
+                    parsed.append(CommentMeaning(subj, literal, "stereotype", "abstract", context="class", english=english))
+                elif (m := bool_flag_re.fullmatch(clause)) is not None:
+                    field_name = {
+                        "isabstract": "isAbstract",
+                        "isderived": "isDerived",
+                        "isextensional": "isExtensional",
+                        "isreadonly": "isReadOnly",
+                        "isordered": "isOrdered",
+                    }[m[2]]
+                    parsed.append(CommentMeaning(subj, literal, field_name, m[3] == "true", context=_ctx(m[1]), english=english))
+                elif (m := attr_meta_re.fullmatch(clause)) is not None:
+                    negated, ro, ordered = m.groups()
+                    field_name = "isReadOnly" if ro is not None else "isOrdered"
+                    parsed.append(CommentMeaning(subj, literal, field_name, negated is None, context="attribute", english=english))
+                elif (m := end_order_re.fullmatch(clause)) is not None:
+                    parsed.append(CommentMeaning(subj, literal, "isOrdered", m[2] is None, context=f"{m[1]}_end", english=english))
+                elif end_meta_re.fullmatch(clause) is not None and literal in end_by_literal:
+                    if not used_end_reader:
+                        parsed.extend(end_by_literal[literal])
+                        used_end_reader = True
+                else:
+                    unrecognized = True
+                    break
+            if unrecognized or not parsed:
+                raise ImplementationUnavailable(
+                    "Generated comment meaning is not bound for this observed RDF statement; "
+                    f"inspect and adapt its actual wording: {(subj, RDFS.comment, literal)!r}"
+                )
+            meanings.extend(parsed)
+    return tuple(meanings)
 
 
 def dkgm_chain_facts(message, effect):
@@ -1817,7 +1953,11 @@ def metadata_file_failure_diagnostic(record, path, failure, *, aborted):
             expected_reason = {
                 "missing": r"(?:\[errno 2\] )?(?:no such file or directory|file not found|file does not exist)",
                 "unreadable": r"(?:\[errno (?:21|13)\] )?(?:is a directory|permission denied|not a regular file)",
-                "malformed": (r"(?:invalid yaml|malformed yaml|yaml (?:syntax|parse|parsing) error"
+                "malformed": (r"(?:invalid yaml|malformed yaml|yaml (?:syntax|parse|parsing|constructor|construction|value) error"
+                              r"|invalid (?:yaml )?(?:date|timestamp|value)"
+                              r"|day is out of range for month|month must be in 1\.\.12|year (?:-?\d+ )?is out of range"
+                              r"|hour must be in 0\.\.23|minute must be in 0\.\.59|second must be in 0\.\.59"
+                              r"|could not determine a constructor for the tag [^\n]+"
                               r"|while (?:parsing|scanning) [a-z][a-z -]* expected [a-z][a-z -]*, but found "
                               r"(?:'[^']+'|\"[^\"]+\")(?: in \"<byte string>\", line \d+, column \d+: [^;]+ \^)?)"),
             }[failure]
@@ -2075,6 +2215,18 @@ def transformation_failure_diagnostic(severity, message, effect, cause, *, stage
             rf"(?:class(?:es)?|relations?|relationships?|metadata|provenance) (?:{operation}|reading)|"
             rf"(?:{operation}|reading) of (?:the )?{other}|"
             rf"(?:{action}|reading) (?:the )?{other})\b"
+        )
+    elif stage == "emit_metadata":
+        metadata_noun = r"(?:external )?metadata(?: (?:emission|output|annotations?))?"
+        stage_pattern = re.compile(
+            rf"\b(?:emit_metadata|{metadata_noun} {operation}|{operation} of (?:the )?{metadata_noun}"
+            rf"|{action} (?:the )?{metadata_noun})\b"
+        )
+        other = r"(?:classes|relations?|relationships?|provenance|result(?: construction)?)"
+        different_stage = re.compile(
+            rf"\b(?:emit_classes|emit_relations|read_metadata|construct_provenance|result_construction|"
+            rf"(?:class(?:es)?|relations?|relationships?|provenance) {operation}|"
+            rf"(?:{operation} of|{action}) (?:the )?{other})\b"
         )
     else:
         raise ValueError(f"Unsupported transformation failure stage: {stage!r}")
@@ -4360,8 +4512,15 @@ def _observed_diagnostics(events, *, retain_unclassified=False):
                 facts.add("distinct_identifiers")
         if event.code == "RELATION_SET_COMPLETENESS" and "coverage is not represented" in wording:
             facts.add("coverage_not_represented")
-        if event.code == "ORDERING_ANNOTATION" and "value order is not represented" in wording:
-            facts.add("ordering_not_represented")
+        if event.code == "ORDERING_ANNOTATION":
+            if "ordering is documented" in wording:
+                facts.add("preserved_as_annotation")
+            if "value order is not represented" in wording:
+                facts.add("ordering_not_represented")
+        if event.code == "DERIVED_STATUS_ANNOTATION" and "supplies no derivation rule" in wording:
+            facts.add("no_derivation_rule_supplied")
+        if event.code == "EXTENSIONALITY_ANNOTATION" and "essential-parthood semantics are not enforced" in wording:
+            facts.add("essential_parthood_not_enforced")
         if event.code == "VOID_DATATYPE":
             if "void" in wording: facts.add("void")
             if "without a range" in wording: facts.add("range_omitted")
@@ -4644,6 +4803,7 @@ class _DirectKGInvocation(_UnboundInvocation):
         # no input option is used to infer that a report was or was not written.
         with _observe_metadata_output() as metadata, _observe_python_input() as trace:
             injection = (_fail_relation_emission(trace) if transformation_fault == "emit_relations" else
+                         _fail_emit_metadata_value_error(trace) if transformation_fault == "emit_metadata" else
                          _fail_result_construction(trace) if transformation_fault == "result_construction" else
                          _force_escaped_id_collision(transformation_fault, trace) if transformation_fault else
                          _fail_required_provenance(trace) if provenance_fault else

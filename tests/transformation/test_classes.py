@@ -8,7 +8,7 @@ from rdflib import BNode, Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, OWL, RDF, RDFS, XSD
 
 from tests.support.data import fixture_issues, source_element, write_input
-from tests.support.invocation import diagnostic_record_counts, diagnostic_signatures
+from tests.support.invocation import diagnostic_record_counts, diagnostic_signatures, generated_comment_meanings
 from tests.support.rdf import (assert_contains, assert_graph_equal, assert_selected_equal, load_graph,
                                one_object, one_subject, rdf_list)
 
@@ -71,11 +71,19 @@ def _assert_values(graph, enum, values, *, complete):
 
 
 def _assert_comment(result, target, field, value):
-    meanings = [c for c in result.comments if c.subject == target and c.field == field]
+    meanings = [c for c in generated_comment_meanings(result.ontology, target) if c.field == field]
     assert {c.value for c in meanings} == {value}
     for meaning in meanings:
         assert isinstance(meaning.literal, Literal)
         assert (target, RDFS.comment, meaning.literal) in result.ontology
+    return meanings
+
+
+def _without_comments(graph, meanings):
+    stripped = Graph() + graph
+    for meaning in meanings:
+        stripped.remove((meaning.subject, RDFS.comment, meaning.literal))
+    return stripped
 
 
 def _logic(graph):
@@ -1089,17 +1097,23 @@ def test_class_flags_preserve_only_explicit_values_without_logical_approximation
     focus = source_element(document, "cFocus")
     for flag in ("isAbstract", "isDerived", "isExtensional"):
         focus.pop(flag, None)
+    baseline_doc = copy.deepcopy(document)
     if condition == "absent":
         focus.pop(field, None)
     else:
         focus[field] = {"true": True, "false": False, "null": None}[condition]
+    baseline = run(path=write_input(tmp_path, baseline_doc, "baseline.json"), iri_strategy="id", input_policy=input_policy)
     result = run(path=write_input(tmp_path, document), iri_strategy="id", input_policy=input_policy)
-    assert result.outcome == "completed"
+    assert baseline.outcome == result.outcome == "completed"
+    all_comments = generated_comment_meanings(result.ontology)
     supplied = field in focus and isinstance(focus[field], bool)
     if supplied:
-        _assert_comment(result, BASE.cFocus, field, focus[field])
+        removed = _assert_comment(result, BASE.cFocus, field, focus[field])
+        assert len(all_comments) == len(removed)
+        assert_graph_equal(_without_comments(result.ontology, removed), baseline.ontology)
     else:
-        assert not [c for c in result.comments if c.subject == BASE.cFocus and c.field == field]
+        assert not all_comments
+        assert_graph_equal(result.ontology, baseline.ontology)
     expected = Graph()
     expected.add((BASE.cFocus, RDF.type, OWL.Class))
     assert_graph_equal(_logic(result.ontology), expected)
@@ -1122,21 +1136,26 @@ def test_abstract_stereotype_is_independent_of_abstract_flag(run, source_json, t
     document = source_json("classes/flags")
     focus = source_element(document, "cFocus")
     focus["stereotype"] = "abstract"
-    if flag == "absent":
-        del focus["isAbstract"]
-    else:
-        focus["isAbstract"] = flag
+    del focus["isAbstract"]
     other = copy.deepcopy(focus)
     other.update(id="cEvent", name="Event", stereotype="event")
     other.pop("isAbstract", None)
     document["model"]["contents"].append(other)
+    baseline_doc = copy.deepcopy(document)
+    if flag != "absent":
+        focus["isAbstract"] = flag
+    baseline = run(path=write_input(tmp_path, baseline_doc, "baseline.json"), iri_strategy="id")
     result = run(path=write_input(tmp_path, document), iri_strategy="id")
-    assert result.outcome == "completed"
+    assert baseline.outcome == result.outcome == "completed"
+    all_comments = generated_comment_meanings(result.ontology)
     _assert_comment(result, BASE.cFocus, "stereotype", "abstract")
+    assert not [c for c in all_comments if c.subject == BASE.cEvent and c.field == "isAbstract"]
     if flag == "absent":
-        assert not [c for c in result.comments if c.subject == BASE.cFocus and c.field == "isAbstract"]
+        assert not [c for c in all_comments if c.subject == BASE.cFocus and c.field == "isAbstract"]
+        assert_graph_equal(result.ontology, baseline.ontology)
     else:
-        _assert_comment(result, BASE.cFocus, "isAbstract", flag)
+        removed = _assert_comment(result, BASE.cFocus, "isAbstract", flag)
+        assert_graph_equal(_without_comments(result.ontology, removed), baseline.ontology)
     assert _pairs(result.ontology) == {frozenset((BASE.cFocus, BASE.cEvent))}
     actual = _logic(result.ontology)
     actual.remove((None, OWL.disjointWith, None))
@@ -1163,23 +1182,31 @@ def test_class_derived_status_uses_only_eligible_local_target(run, source_json, 
                  name={"custom_datatype": "Address", "enumeration": "Status", "primitive": "int", "void": "void"}[kind])
     if kind != "enumeration":
         focus["literals"] = None
+    baseline_doc = copy.deepcopy(document)
+    source_element(baseline_doc, "eStatus").pop("isDerived", None)
+    baseline = run(path=write_input(tmp_path, baseline_doc, "baseline.json"), iri_strategy="id")
     result = run(path=write_input(tmp_path, document), iri_strategy="id")
-    assert result.outcome == "completed"
+    assert baseline.outcome == result.outcome == "completed"
+    all_comments = generated_comment_meanings(result.ontology)
     events = [d for d in result.diagnostics if d.kind == "derived_status"]
     if kind in {"custom_datatype", "enumeration"}:
         assert (BASE.eStatus, RDF.type, OWL.Class) in result.ontology
-        _assert_comment(result, BASE.eStatus, "isDerived", derived)
+        removed = _assert_comment(result, BASE.eStatus, "isDerived", derived)
+        assert_graph_equal(_without_comments(result.ontology, removed), baseline.ontology)
         if derived:
             assert events and any(d.severity == "INFO" and "eStatus" in d.identified_sources and {"preserved_as_annotation", "no_derivation_rule_supplied"} <= d.facts for d in events)
         else:
             assert not events
         if kind == "enumeration":
             _assert_values(result.ontology, BASE.eStatus, {BASE.vPending, BASE.vApproved, BASE.vClosed}, complete=True)
-            assert not [c for c in result.comments if c.field == "isDerived" and c.subject in {BASE.vPending, BASE.vApproved, BASE.vClosed}]
+            assert not [c for c in all_comments if c.field == "isDerived" and c.subject in {BASE.vPending, BASE.vApproved, BASE.vClosed}]
+            for lit in (BASE.vPending, BASE.vApproved, BASE.vClosed):
+                assert not list(result.ontology.objects(lit, RDFS.comment))
     else:
         assert not events
+        assert_graph_equal(result.ontology, baseline.ontology)
         assert not any(BASE.eStatus in triple for triple in result.ontology)
-        assert not [c for c in result.comments if c.field == "isDerived"]
+        assert not [c for c in all_comments if c.field == "isDerived"]
         assert not list(result.ontology.objects(XSD.int, RDFS.comment))
         assert not set(result.ontology.subjects(RDF.type, OWL.Class))
     for predicate in (OWL.propertyChainAxiom, OWL.equivalentProperty):
@@ -1211,7 +1238,7 @@ def test_order_is_only_the_fixed_english_comment(run, source_json, tmp_path, val
 
 
 @pytest.mark.parametrize("input_policy", POLICIES)
-def test_restricted_to_is_recognized_but_wholly_omitted(run, source_json, tmp_path, input_policy):
+def test_restricted_to_is_recognized_but_wholly_omitted(run, invoke, source_json, tmp_path, input_policy):
     """Rules: DK-CLS-01, DK-CLS-03, DK-CLS-04, DK-CLS-05, DK-DIAG-05, DK-GEN-02, DK-GEN-05."""
     document = source_json("classes/disjointness")
     baseline = run("classes/disjointness", iri_strategy="id", input_policy=input_policy)
@@ -1232,20 +1259,37 @@ def test_restricted_to_is_recognized_but_wholly_omitted(run, source_json, tmp_pa
                           {RDF.type, RDFS.subClassOf, RDFS.domain, RDFS.range,
                            OWL.disjointUnionOf, OWL.equivalentProperty},
                           {OWL.disjointWith}, subjects=roots, type_objects=logical_types)
+    assert_graph_equal(result.ontology, ordered.ontology)
+    observed_comments = []
     for observation in (ordered, result):
         _assert_values(observation.ontology, BASE.cEnumeration, {BASE.vGroup}, complete=True)
-        assert not observation.restricted_to_output
-        assert all((c.subject, RDFS.comment, c.literal) in observation.ontology for c in observation.comments)
+        comments = generated_comment_meanings(observation.ontology)
+        observed_comments.append(comments)
+        assert all((c.subject, RDFS.comment, c.literal) in observation.ontology for c in comments)
+        assert not any(c.field == "restrictedTo" for c in comments)
+        assert not list(observation.ontology.subjects(RDF.type, OWL.Restriction))
+        assert not list(observation.ontology.triples((None, RDFS.subClassOf, None)))
+        for ptype in (OWL.AnnotationProperty, OWL.ObjectProperty, OWL.DatatypeProperty):
+            assert not list(observation.ontology.subjects(RDF.type, ptype))
+        assert not any(BASE.dInt in triple or BASE.dVoid in triple for triple in observation.ontology)
+        assert not any("restrictedto" in str(term).casefold()
+                       for triple in observation.ontology for term in triple)
         for item in document["model"]["contents"]:
             if item["id"] not in {"dInt", "dVoid"}:
                 assert (BASE[item["id"]], RDFS.comment, Literal("OntoUML classifier order: 12.", lang="en")) in observation.ontology
                 _assert_comment(observation, BASE[item["id"]], "isAbstract", False)
                 _assert_comment(observation, BASE[item["id"]], "isDerived", False)
         _assert_comment(observation, BASE.cAbstract, "stereotype", "abstract")
-    assert {(c.subject, c.field, c.value) for c in result.comments} == {(c.subject, c.field, c.value) for c in ordered.comments}
+    assert {(c.subject, c.field, c.value) for c in observed_comments[1]} == {
+        (c.subject, c.field, c.value) for c in observed_comments[0]
+    }
     assert diagnostic_signatures(result.diagnostics) == diagnostic_signatures(ordered.diagnostics)
+    assert diagnostic_record_counts(invoke.report_content(result).events) == diagnostic_record_counts(
+        invoke.report_content(ordered).events
+    )
     assert _pairs(result.ontology) == _pairs(baseline.ontology)
-    assert not any(d.kind in {"restricted_to", "unknown_information", "semantic_validation"} for d in result.diagnostics)
+    assert not any(d.kind in {"restricted_to", "unknown_information", "semantic_validation"}
+                   or d.severity in {"WARNING", "ERROR"} for d in result.diagnostics)
 
 
 def _configure_non_enum_target(document, class_kind):

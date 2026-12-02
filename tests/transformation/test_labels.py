@@ -7,7 +7,7 @@ from rdflib import Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, OWL, RDF, RDFS, XSD
 
 from tests.support.data import fixture_issues, source_element, source_elements, write_input
-from tests.support.invocation import diagnostic_record_counts, diagnostic_signatures
+from tests.support.invocation import diagnostic_record_counts, diagnostic_signatures, generated_comment_meanings
 from tests.support.rdf import assert_graph_equal, assert_selected_equal, one_subject
 
 
@@ -276,17 +276,44 @@ def test_language_override_does_not_propagate_to_generated_comments_or_identifie
     path = write_input(tmp_path, document)
     ordinary = run(path=path, iri_strategy="id")
     overridden = run(path=path, iri_strategy="id", language="nl")
-    assert ordinary.outcome == overridden.outcome == "completed"
+    named_overridden = run(path=path, iri_strategy="name", language="nl")
+    assert ordinary.outcome == overridden.outcome == named_overridden.outcome == "completed"
+    source_descriptions = {
+        (ONTOLOGY, document["description"]),
+        (BASE.cPerson, source_element(document, "cPerson")["description"]),
+        (BASE.aAge, source_element(document, "aAge")["description"]),
+        (BASE.aNote, source_element(document, "aNote")["description"]),
+        (BASE.aAddress, source_element(document, "aAddress")["description"]),
+        (BASE.cOrg, source_element(document, "cOrg")["description"]),
+        (BASE.cAddress, source_element(document, "cAddress")["description"]),
+        (BASE.eTarget, source_element(document, "rWorks")["description"]),
+        (BASE.eSource, source_element(document, "eSource")["description"]),
+        (BASE.eTarget, source_element(document, "eTarget")["description"]),
+        (BASE.vPending, source_element(document, "vPending")["description"]),
+        (BASE.vApproved, source_element(document, "vApproved")["description"]),
+    }
+    ordinary_desc_literals = {Literal(text) for _, text in source_descriptions}
+    overridden_desc_literals = {Literal(text, lang="nl") for _, text in source_descriptions}
+    for subject, text in source_descriptions:
+        assert (subject, RDFS.comment, Literal(text)) in ordinary.ontology
+        assert (subject, RDFS.comment, Literal(text, lang="nl")) in overridden.ontology
+        assert (subject, RDFS.comment, Literal(text)) not in overridden.ontology
     for result in (ordinary, overridden):
         assert (BASE.cPerson, RDFS.comment, Literal("OntoUML classifier order: orderless (*).", lang="en")) in result.ontology
         assert all(value.language is None for value in result.ontology.objects(None, DCTERMS.identifier))
+    named_identifiers = list(named_overridden.ontology.objects(None, DCTERMS.identifier))
+    assert named_identifiers
+    assert all(isinstance(value, Literal) and value.language is None for value in named_identifiers)
     # Normalize only meanings of actual produced comments; no fixed wording or
     # default language for the otherwise unspecified flag comments is imposed.
-    ordinary_comments = {(c.subject, c.field, c.value, c.literal) for c in ordinary.comments}
-    overridden_comments = {(c.subject, c.field, c.value, c.literal) for c in overridden.comments}
+    ordinary_meanings = generated_comment_meanings(ordinary.ontology, ignore_literals=ordinary_desc_literals)
+    overridden_meanings = generated_comment_meanings(overridden.ontology, ignore_literals=overridden_desc_literals)
+    ordinary_comments = {(c.subject, c.field, c.value, c.literal) for c in ordinary_meanings}
+    overridden_comments = {(c.subject, c.field, c.value, c.literal) for c in overridden_meanings}
     assert ordinary_comments
-    for result in (ordinary, overridden):
-        assert all((c.subject, RDFS.comment, c.literal) in result.ontology for c in result.comments)
+    assert (BASE.cPerson, "order", "*", Literal("OntoUML classifier order: orderless (*).", lang="en")) in ordinary_comments
+    for result, meanings in ((ordinary, ordinary_meanings), (overridden, overridden_meanings)):
+        assert all((c.subject, RDFS.comment, c.literal) in result.ontology for c in meanings)
     assert overridden_comments == ordinary_comments
     assert (BASE.cPerson, RDFS.label, Literal("Person", lang="nl")) in overridden.ontology
 

@@ -184,7 +184,8 @@ from tests.support.data import fixture_issues, source_element, write_input
 from tests.support.rdf import (assert_selected_equal, cardinality_facts,
                                necessary_restrictions, property_expression)
 from tests.support.invocation import (_observed_diagnostics, absent_attribute_property_type_error,
-                                      diagnostic_signatures, unresolved_property_reference_between,
+                                      diagnostic_signatures, generated_comment_meanings,
+                                      relation_end_comment_meanings, unresolved_property_reference_between,
                                       unresolved_property_reference_diagnostic,
                                       unresolved_relation_endpoint_diagnostic)
 from tests.support.rdf import assert_graph_equal, rooted_graph, one_object
@@ -218,23 +219,34 @@ def _hierarchy(graph):
 
 def _flag_values(result, subject, field):
     values = set()
-    for comment in result.comments:
-        if comment.subject == subject and comment.field == field:
+    for comment in generated_comment_meanings(result.ontology, subject):
+        if comment.field == field:
             assert (comment.subject, RDFS.comment, comment.literal) in result.ontology
             values.add((comment.context, comment.value))
     return values
 
 
-def _assert_flag_logic_equal(first, second, roots):
+def _without_comments(graph, meanings):
+    stripped = Graph() + graph
+    for meaning in meanings:
+        stripped.remove((meaning.subject, RDFS.comment, meaning.literal))
+    return stripped
+
+
+def _assert_flag_logic_equal(first, second, roots, *, comment_targets=()):
+    targets = set(comment_targets)
+    first_comments = [c for c in generated_comment_meanings(first.ontology) if (c.subject, c.field) in targets]
+    second_comments = [c for c in generated_comment_meanings(second.ontology) if (c.subject, c.field) in targets]
+    assert_graph_equal(_without_comments(first.ontology, first_comments),
+                       _without_comments(second.ontology, second_comments))
     assert_selected_equal(first.ontology, second.ontology,
                           {RDF.type, RDFS.domain, RDFS.range,
                            RDFS.subPropertyOf, OWL.equivalentProperty, OWL.propertyChainAxiom},
                           subjects=roots, type_objects=PROPERTY_TYPES | {OWL.Class})
-    for kind in (OWL.ObjectProperty,OWL.DatatypeProperty):
-        assert {s for s in first.ontology.subjects(RDF.type,kind) if isinstance(s,URIRef) and str(s).startswith(str(BASE))} == {
-            s for s in second.ontology.subjects(RDF.type,kind) if isinstance(s,URIRef) and str(s).startswith(str(BASE))}
+    for kind in (OWL.ObjectProperty, OWL.DatatypeProperty):
+        assert {s for s in first.ontology.subjects(RDF.type, kind) if isinstance(s, URIRef) and str(s).startswith(str(BASE))} == {
+            s for s in second.ontology.subjects(RDF.type, kind) if isinstance(s, URIRef) and str(s).startswith(str(BASE))}
     for result in (first, second):
-        assert not result.flag_semantic_output
         for root in roots:
             assert (root, RDF.type, RDF.Seq) not in result.ontology
             assert not list(result.ontology.objects(root, RDF.first))
@@ -551,140 +563,169 @@ def test_attribute_source_flags_preserve_only_their_accepted_meaning(run, source
     else: focus[field] = state
     result = run(path=write_input(tmp_path,document),iri_strategy='id')
     assert baseline.outcome == result.outcome == 'completed'
-    _assert_flag_logic_equal(baseline,result,{BASE.pFocus,BASE.cOwner,BASE.tFlag,BASE.sFlag})
-    values = {value for _,value in _flag_values(result,BASE.pFocus,field)}
-    if field == 'isDerived' and isinstance(state,bool): assert values == {state}
+    _assert_flag_logic_equal(baseline, result, {BASE.pFocus, BASE.cOwner, BASE.tFlag, BASE.sFlag},
+                             comment_targets={(BASE.pFocus, field)})
+    values = {value for _, value in _flag_values(result, BASE.pFocus, field)}
+    if field == 'isDerived' and isinstance(state, bool): assert values == {state}
     elif state is True: assert values == {True}
-    elif field in {'isDerived','isOrdered'}: assert not values
+    elif field in {'isDerived', 'isOrdered'}: assert not values
     else: assert values <= {False}
     notices = [d for d in result.diagnostics if d.kind == ('derived_status' if field == 'isDerived' else 'ordering')]
-    if field in {'isDerived','isOrdered'}:
+    if field in {'isDerived', 'isOrdered'}:
         if state is True:
             assert any(d.severity == 'INFO' and 'pFocus' in d.identified_sources for d in notices)
-            facts = {'preserved_as_annotation','no_derivation_rule_supplied'} if field == 'isDerived' else {'preserved_as_annotation','ordering_not_represented'}
+            facts = {'preserved_as_annotation', 'no_derivation_rule_supplied'} if field == 'isDerived' else {'preserved_as_annotation', 'ordering_not_represented'}
             assert any(facts <= d.facts for d in notices)
         else: assert not notices
-    assert {(kind,n) for kind,n,_,_ in cardinality_facts(result.ontology,BASE.cOwner,BASE.pFocus)} == {('min',2),('max',5)}
-    assert not list(result.ontology.objects(BASE.cOwner,OWL.equivalentClass))
-    for predicate in (OWL.someValuesFrom,OWL.allValuesFrom,OWL.hasValue):
-        assert not list(result.ontology.triples((None,predicate,None)))
+    assert {(kind, n) for kind, n, _, _ in cardinality_facts(result.ontology, BASE.cOwner, BASE.pFocus)} == {('min', 2), ('max', 5)}
+    assert not list(result.ontology.objects(BASE.cOwner, OWL.equivalentClass))
+    for predicate in (OWL.someValuesFrom, OWL.allValuesFrom, OWL.hasValue):
+        assert not list(result.ontology.triples((None, predicate, None)))
     assert not any(d.severity == 'ERROR' for d in result.diagnostics)
-    assert not any(d.kind in {'derived_status','ordering'} and d.severity == 'WARNING' for d in result.diagnostics)
+    assert not any(d.kind in {'derived_status', 'ordering'} and d.severity == 'WARNING' for d in result.diagnostics)
 
 
-@pytest.mark.parametrize('kind', ['custom','untyped','void'])
+@pytest.mark.parametrize('kind', ['custom', 'untyped', 'void'])
 def test_true_attribute_flags_apply_to_every_other_supported_value_kind(run, source_json, tmp_path, kind):
     """Rules: DK-GEN-05, DK-PROP-04, DK-PROP-05, DK-DAT-03, DK-DAT-04, DK-DAT-05, DK-DIAG-16, DK-DIAG-18."""
     document = source_json('properties/source_flags')
-    focus=source_element(document,'pFocus')
-    focus.update(isDerived=True,isReadOnly=True,isOrdered=True)
-    if kind == 'untyped': focus['propertyType']=None
-    else: source_element(document,'dValue')['name']='void' if kind == 'void' else 'CustomValue'
-    result=run(path=write_input(tmp_path,document),iri_strategy='id')
-    assert result.outcome=='completed'
-    assert not result.flag_semantic_output
-    for field in ('isDerived','isReadOnly','isOrdered'):
-        assert {v for _,v in _flag_values(result,BASE.pFocus,field)}=={True}
-    for category,fact in [('derived_status','no_derivation_rule_supplied'),('ordering','ordering_not_represented')]:
-        assert any(d.kind==category and d.severity=='INFO' and 'pFocus' in d.identified_sources
-                   and {'preserved_as_annotation',fact} <= d.facts for d in result.diagnostics)
-    assert (BASE.pFocus,RDF.type,OWL.ObjectProperty if kind=='custom' else OWL.DatatypeProperty) in result.ontology
-    assert set(result.ontology.objects(BASE.pFocus,RDFS.range))==({BASE.dValue} if kind=='custom' else set())
-    assert not any(d.severity=='ERROR' for d in result.diagnostics)
+    focus = source_element(document, 'pFocus')
+    if kind == 'untyped': focus['propertyType'] = None
+    else: source_element(document, 'dValue')['name'] = 'void' if kind == 'void' else 'CustomValue'
+    baseline_doc = copy.deepcopy(document)
+    source_element(baseline_doc, 'pFocus').update(isDerived=False, isReadOnly=False, isOrdered=False)
+    focus.update(isDerived=True, isReadOnly=True, isOrdered=True)
+    baseline = run(path=write_input(tmp_path, baseline_doc, 'baseline.json'), iri_strategy='id')
+    result = run(path=write_input(tmp_path, document), iri_strategy='id')
+    assert baseline.outcome == result.outcome == 'completed'
+    _assert_flag_logic_equal(
+        baseline, result, {BASE.pFocus, BASE.cOwner},
+        comment_targets={(BASE.pFocus, 'isDerived'), (BASE.pFocus, 'isReadOnly'), (BASE.pFocus, 'isOrdered')},
+    )
+    assert not necessary_restrictions(result.ontology, BASE.cOwner)
+    assert not list(result.ontology.objects(BASE.cOwner, OWL.equivalentClass))
+    assert not list(result.ontology.triples((None, OWL.propertyChainAxiom, None)))
+    for field in ('isDerived', 'isReadOnly', 'isOrdered'):
+        assert {v for _, v in _flag_values(result, BASE.pFocus, field)} == {True}
+    for category, fact in [('derived_status', 'no_derivation_rule_supplied'), ('ordering', 'ordering_not_represented')]:
+        assert any(d.kind == category and d.severity == 'INFO' and 'pFocus' in d.identified_sources
+                   and {'preserved_as_annotation', fact} <= d.facts for d in result.diagnostics)
+    assert (BASE.pFocus, RDF.type, OWL.ObjectProperty if kind == 'custom' else OWL.DatatypeProperty) in result.ontology
+    assert set(result.ontology.objects(BASE.pFocus, RDFS.range)) == ({BASE.dValue} if kind == 'custom' else set())
+    assert not any(d.severity == 'ERROR' for d in result.diagnostics)
 
 
-@pytest.mark.parametrize('mode', ['all','none'])
-@pytest.mark.parametrize('scenario', ['derived','read_only','aggregation','ordering','combined'])
+@pytest.mark.parametrize('mode', ['all', 'none'])
+@pytest.mark.parametrize('scenario', ['derived', 'read_only', 'aggregation', 'ordering', 'combined'])
 def test_relation_and_end_flag_occurrences_stay_on_primary_without_changing_logic(run, source_json, tmp_path, mode, scenario):
     """Rules: DK-GEN-05, DK-PROP-04, DK-PROP-05, DK-DIAG-16, DK-DIAG-18, DK-GEN-03, DK-IRI-06."""
-    document=source_json('properties/source_flags')
-    baseline=run(path=write_input(tmp_path,document,'baseline.json'),iri_strategy='id',inverse_properties=mode)
-    relation=source_element(document,'rFlag');source=source_element(document,'sFlag');target=source_element(document,'tFlag')
-    expected={}
-    if scenario in {'derived','combined'}:
-        relation['isDerived']=scenario=='derived'
-        source['isDerived']=scenario=='combined'
-        target['isDerived']=True
-        expected['isDerived']={('relation',relation['isDerived']),('source_end',source['isDerived']),('target_end',True)}
-    if scenario in {'read_only','combined'}:
-        source['isReadOnly']=target['isReadOnly']=True
-        expected['isReadOnly']={('source_end',True),('target_end',True)}
-    if scenario in {'aggregation','combined'}:
-        source['aggregationKind']='SHARED';target['aggregationKind']='COMPOSITE'
-        expected['aggregationKind']={('source_end','SHARED'),('target_end','COMPOSITE')}
-    if scenario in {'ordering','combined'}:
-        source['isOrdered']=target['isOrdered']=True
-        expected['isOrdered']={('source_end',True),('target_end',True)}
-    result=run(path=write_input(tmp_path,document),iri_strategy='id',inverse_properties=mode)
-    assert baseline.outcome==result.outcome=='completed'
-    _assert_flag_logic_equal(baseline,result,{BASE.pFocus,BASE.cOwner,BASE.cOther,BASE.tFlag,BASE.sFlag})
-    assert set(result.ontology.objects(BASE.tFlag,RDFS.domain))=={BASE.cOwner}
-    assert set(result.ontology.objects(BASE.tFlag,RDFS.range))=={BASE.cOther}
-    for field,values in expected.items():
-        assert _flag_values(result,BASE.tFlag,field)==values
-        if field=='isDerived': assert not _flag_values(result,BASE.sFlag,field)
-    assert ((BASE.sFlag,RDF.type,OWL.ObjectProperty) in result.ontology)==(mode=='all')
-    for owner in (BASE.cOwner,BASE.cOther):
-        assert not necessary_restrictions(result.ontology,owner)
-        assert not list(result.ontology.objects(owner,OWL.equivalentClass))
-    for field,kind,fact in [('isDerived','derived_status','no_derivation_rule_supplied'),('isOrdered','ordering','ordering_not_represented')]:
-        sources=[item['id'] for item in (relation,source,target) if item.get(field) is True]
-        events=[d for d in result.diagnostics if d.kind==kind]
+    document = source_json('properties/source_flags')
+    baseline = run(path=write_input(tmp_path, document, 'baseline.json'), iri_strategy='id', inverse_properties=mode)
+    relation = source_element(document, 'rFlag'); source = source_element(document, 'sFlag'); target = source_element(document, 'tFlag')
+    expected = {}
+    if scenario in {'derived', 'combined'}:
+        relation['isDerived'] = scenario == 'derived'
+        source['isDerived'] = scenario == 'combined'
+        target['isDerived'] = True
+        expected['isDerived'] = {('relation', relation['isDerived']), ('source_end', source['isDerived']), ('target_end', True)}
+    if scenario in {'read_only', 'combined'}:
+        source['isReadOnly'] = target['isReadOnly'] = True
+        expected['isReadOnly'] = {('source_end', True), ('target_end', True)}
+    if scenario in {'aggregation', 'combined'}:
+        source['aggregationKind'] = 'SHARED'; target['aggregationKind'] = 'COMPOSITE'
+        expected['aggregationKind'] = {('source_end', 'SHARED'), ('target_end', 'COMPOSITE')}
+    if scenario in {'ordering', 'combined'}:
+        source['isOrdered'] = target['isOrdered'] = True
+        expected['isOrdered'] = {('source_end', True), ('target_end', True)}
+    result = run(path=write_input(tmp_path, document), iri_strategy='id', inverse_properties=mode)
+    assert baseline.outcome == result.outcome == 'completed'
+    _assert_flag_logic_equal(
+        baseline, result, {BASE.pFocus, BASE.cOwner, BASE.cOther, BASE.tFlag, BASE.sFlag},
+        comment_targets={(BASE.tFlag, field) for field in expected},
+    )
+    assert set(result.ontology.objects(BASE.tFlag, RDFS.domain)) == {BASE.cOwner}
+    assert set(result.ontology.objects(BASE.tFlag, RDFS.range)) == {BASE.cOther}
+    for field, values in expected.items():
+        assert _flag_values(result, BASE.tFlag, field) == values
+        assert not _flag_values(result, BASE.sFlag, field)
+    expected_end_reader = {(ctx, f, val) for f in ('isReadOnly', 'aggregationKind') if f in expected for ctx, val in expected[f]}
+    assert {(c.context, c.field, c.value) for c in relation_end_comment_meanings(result.ontology, BASE.tFlag)} == expected_end_reader
+    assert ((BASE.sFlag, RDF.type, OWL.ObjectProperty) in result.ontology) == (mode == 'all')
+    for owner in (BASE.cOwner, BASE.cOther):
+        assert not necessary_restrictions(result.ontology, owner)
+        assert not list(result.ontology.objects(owner, OWL.equivalentClass))
+    for field, kind, fact in [('isDerived', 'derived_status', 'no_derivation_rule_supplied'), ('isOrdered', 'ordering', 'ordering_not_represented')]:
+        sources = [item['id'] for item in (relation, source, target) if item.get(field) is True]
+        events = [d for d in result.diagnostics if d.kind == kind]
         for identifier in sources:
-            assert any(d.severity=='INFO' and identifier in d.identified_sources and {'preserved_as_annotation',fact} <= d.facts for d in events)
-        if field=='isOrdered': assert len(events)>=len(sources)
+            assert any(d.severity == 'INFO' and identifier in d.identified_sources and {'preserved_as_annotation', fact} <= d.facts for d in events)
+        if field == 'isOrdered': assert len(events) >= len(sources)
         if not sources: assert not events
     assert not any(d.severity == 'ERROR' for d in result.diagnostics)
-    assert not any(d.kind in {'derived_status','ordering'} and d.severity == 'WARNING' for d in result.diagnostics)
+    assert not any(d.kind in {'derived_status', 'ordering'} and d.severity == 'WARNING' for d in result.diagnostics)
 
 
-@pytest.mark.parametrize('state', [False,None,'absent'], ids=['false','null','absent'])
-@pytest.mark.parametrize('mode', ['all','none'])
+@pytest.mark.parametrize('state', [False, None, 'absent'], ids=['false', 'null', 'absent'])
+@pytest.mark.parametrize('mode', ['all', 'none'])
 def test_absent_null_or_false_end_ordering_never_infers_order_or_loss_info(run, source_json, tmp_path, state, mode):
     """Rules: DK-PROP-05, DK-DIAG-18."""
-    document=source_json('properties/source_flags')
-    for identifier in ('sFlag','tFlag'):
-        source=source_element(document,identifier)
-        if state=='absent': source.pop('isOrdered')
-        else: source['isOrdered']=state
-    result=run(path=write_input(tmp_path,document),iri_strategy='id',inverse_properties=mode)
-    assert result.outcome=='completed'
-    assert not result.flag_semantic_output
-    assert not _flag_values(result,BASE.tFlag,'isOrdered')
-    assert not _flag_values(result,BASE.sFlag,'isOrdered')
-    assert not any(d.kind=='ordering' for d in result.diagnostics)
+    document = source_json('properties/source_flags')
+    baseline_doc = copy.deepcopy(document)
+    for identifier in ('sFlag', 'tFlag'):
+        source_element(baseline_doc, identifier).pop('isOrdered', None)
+        source = source_element(document, identifier)
+        if state == 'absent': source.pop('isOrdered')
+        else: source['isOrdered'] = state
+    baseline = run(path=write_input(tmp_path, baseline_doc, 'baseline.json'), iri_strategy='id', inverse_properties=mode)
+    result = run(path=write_input(tmp_path, document), iri_strategy='id', inverse_properties=mode)
+    assert baseline.outcome == result.outcome == 'completed'
+    assert_graph_equal(result.ontology, baseline.ontology)
+    assert not _flag_values(result, BASE.tFlag, 'isOrdered')
+    assert not _flag_values(result, BASE.sFlag, 'isOrdered')
+    for owner in (BASE.cOwner, BASE.cOther):
+        assert not necessary_restrictions(result.ontology, owner)
+    assert not any(p in {RDF.first, RDF.rest, OWL.equivalentClass, OWL.propertyChainAxiom} or o in {OWL.Restriction, RDF.Seq}
+                   for _, p, o in result.ontology)
+    assert not any(d.kind == 'ordering' for d in result.diagnostics)
 
 
 @pytest.mark.parametrize('input_policy', POLICIES)
 def test_source_flags_with_no_generated_target_do_not_create_resources_or_flag_info(run, source_json, tmp_path, input_policy):
     """Rules: DK-GEN-05, DK-PROP-04, DK-PROP-05, DK-DIAG-16, DK-DIAG-18, DK-REL-17."""
-    document=source_json('shared/omitted_connector')
-    for identifier in ('rConnector','sConnector','tConnector'):
-        source_element(document,identifier)['isDerived']=True
-    for identifier in ('sConnector','tConnector'):
-        source_element(document,identifier).update(isReadOnly=True,isOrdered=True,aggregationKind='COMPOSITE')
-    result=run(path=write_input(tmp_path,document),iri_strategy='id',input_policy=input_policy)
-    assert result.outcome=='completed'
-    assert not result.flag_semantic_output
-    for absent in (BASE.rConnector,BASE.sConnector,BASE.tConnector): assert not any(absent in triple for triple in result.ontology)
-    assert not any(d.kind in {'derived_status','ordering'} for d in result.diagnostics)
-    assert not any(c.field in {'isReadOnly','isOrdered','aggregationKind'} for c in result.comments)
-    assert not any(c.field=='isDerived' and c.value is True for c in result.comments)
+    document = source_json('shared/omitted_connector')
+    baseline_doc = copy.deepcopy(document)
+    for identifier in ('rConnector', 'sConnector', 'tConnector'):
+        source_element(document, identifier)['isDerived'] = True
+    for identifier in ('sConnector', 'tConnector'):
+        source_element(document, identifier).update(isReadOnly=True, isOrdered=True, aggregationKind='COMPOSITE')
+    baseline = run(path=write_input(tmp_path, baseline_doc, 'baseline.json'), iri_strategy='id', input_policy=input_policy)
+    result = run(path=write_input(tmp_path, document), iri_strategy='id', input_policy=input_policy)
+    assert baseline.outcome == result.outcome == 'completed'
+    assert_graph_equal(result.ontology, baseline.ontology)
+    for absent in (BASE.rConnector, BASE.sConnector, BASE.tConnector): assert not any(absent in triple for triple in result.ontology)
+    assert not any(d.kind in {'derived_status', 'ordering'} for d in result.diagnostics)
+    all_comments = generated_comment_meanings(result.ontology)
+    assert not any(c.field in {'isReadOnly', 'isOrdered', 'aggregationKind'} for c in all_comments)
+    assert not any(c.field == 'isDerived' and c.value is True for c in all_comments)
 
 
 def test_primitive_class_derived_flag_has_no_xsd_or_invented_annotation_target(run, source_json, tmp_path):
     """Rules: DK-GEN-05, DK-DIAG-16, DK-DAT-01, DK-ATT-01."""
-    document=source_json('properties/source_flags')
-    source_element(document,'dValue')['isDerived']=True
-    source_element(document,'pFocus')['isDerived']=True
-    result=run(path=write_input(tmp_path,document),iri_strategy='id')
-    assert result.outcome=='completed'
-    assert not result.flag_semantic_output
-    assert {v for _,v in _flag_values(result,BASE.pFocus,'isDerived')}=={True}
+    document = source_json('properties/source_flags')
+    source_element(document, 'pFocus')['isDerived'] = True
+    baseline_doc = copy.deepcopy(document)
+    source_element(baseline_doc, 'dValue')['isDerived'] = False
+    source_element(document, 'dValue')['isDerived'] = True
+    baseline = run(path=write_input(tmp_path, baseline_doc, 'baseline.json'), iri_strategy='id')
+    result = run(path=write_input(tmp_path, document), iri_strategy='id')
+    assert baseline.outcome == result.outcome == 'completed'
+    assert_graph_equal(result.ontology, baseline.ontology)
+    assert {v for _, v in _flag_values(result, BASE.pFocus, 'isDerived')} == {True}
     # Independent metadata is permitted; a primitive has no derived-status target.
-    assert not _flag_values(result,XSD.int,"isDerived")
+    assert not _flag_values(result, XSD.int, 'isDerived')
+    assert not list(result.ontology.objects(XSD.int, RDFS.comment))
     assert not any(BASE.dValue in triple for triple in result.ontology)
-    events=[d for d in result.diagnostics if d.kind=='derived_status']
+    events = [d for d in result.diagnostics if d.kind == 'derived_status']
     assert events and all('dValue' not in d.identified_sources for d in events)
     assert any('pFocus' in d.identified_sources for d in events)
 
@@ -1187,18 +1228,29 @@ def test_datatype_valued_relation_source_flags_and_boundary_stereotypes_stay_on_
     document = source_json('properties/source_flags')
     for identifier in ('cOwner', 'cOther'):
         source_element(document, identifier).pop('isAbstract', None)
-    source_element(document, 'rFlag').update(name='flagLink', stereotype='material', isAbstract=True, isDerived=True)
-    source_element(document, 'sFlag').update(
-        name=None, isDerived=False, isReadOnly=True, isOrdered=True,
-        aggregationKind='SHARED', stereotype='begin')
+    source_element(document, 'rFlag').update(name='flagLink', stereotype='material')
+    source_element(document, 'sFlag').update(name=None, aggregationKind='NONE', stereotype=None)
     source_element(document, 'tFlag').update(
         name='targetFlag', propertyType={'id': 'dValue', 'type': 'Class'},
+        aggregationKind='NONE', stereotype=None)
+    baseline_doc = copy.deepcopy(document)
+    source_element(baseline_doc, 'rFlag').pop('isAbstract', None)
+    source_element(baseline_doc, 'rFlag').pop('isDerived', None)
+    for end_id in ('sFlag', 'tFlag'):
+        source_element(baseline_doc, end_id).pop('isDerived', None)
+        source_element(baseline_doc, end_id).update(isReadOnly=False, isOrdered=False)
+    source_element(document, 'rFlag').update(isAbstract=True, isDerived=True)
+    source_element(document, 'sFlag').update(
+        isDerived=False, isReadOnly=True, isOrdered=True,
+        aggregationKind='SHARED', stereotype='begin')
+    source_element(document, 'tFlag').update(
         isDerived=True, isReadOnly=True, isOrdered=True,
         aggregationKind='COMPOSITE', stereotype='end')
     assert not fixture_issues(document)
 
+    baseline = run(path=write_input(tmp_path, baseline_doc, 'baseline.json'), iri_strategy=strategy, inverse_properties=mode)
     result = run(path=write_input(tmp_path, document), iri_strategy=strategy, inverse_properties=mode)
-    assert result.outcome == 'completed'
+    assert baseline.outcome == result.outcome == 'completed'
     assert not any(d.severity in {'WARNING', 'ERROR'} for d in result.diagnostics), result.diagnostics
     graph = result.ontology
     primary = BASE.tFlag if strategy == 'id' else one_subject(graph, DCTERMS.identifier, Literal('tFlag'))
@@ -1212,7 +1264,10 @@ def test_datatype_valued_relation_source_flags_and_boundary_stereotypes_stay_on_
     assert not any(BASE.dValue in triple for triple in graph)
     assert not list(graph.objects(primary, RDFS.subPropertyOf))
     assert (primary, RDF.type, OWL.AsymmetricProperty) not in graph
-    assert not result.flag_semantic_output
+    _assert_flag_logic_equal(
+        baseline, result, {primary, owner},
+        comment_targets={(primary, f) for f in ('isAbstract', 'isDerived', 'isReadOnly', 'aggregationKind', 'isOrdered', 'stereotype')},
+    )
 
     assert _flag_values(result, primary, 'isAbstract') == {('relation', True)}
     assert _flag_values(result, primary, 'isDerived') == {
@@ -1221,6 +1276,10 @@ def test_datatype_valued_relation_source_flags_and_boundary_stereotypes_stay_on_
     assert _flag_values(result, primary, 'aggregationKind') == {
         ('source_end', 'SHARED'), ('target_end', 'COMPOSITE')}
     assert _flag_values(result, primary, 'isOrdered') == {('source_end', True), ('target_end', True)}
+    assert {(c.context, c.field, c.value) for c in relation_end_comment_meanings(graph, primary)} == {
+        ('source_end', 'isReadOnly', True), ('target_end', 'isReadOnly', True),
+        ('source_end', 'aggregationKind', 'SHARED'), ('target_end', 'aggregationKind', 'COMPOSITE'),
+    }
 
     boundary = invoke.read_property_stereotype_comments(result)
     assert {(c.subject, c.context, c.value) for c in boundary if c.subject == primary} == {

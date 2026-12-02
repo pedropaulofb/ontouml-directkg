@@ -6,8 +6,8 @@ from rdflib import BNode, Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, OWL, RDF, RDFS
 
 from tests.support.data import fixture_issues, source_element, write_input
-from tests.support.invocation import diagnostic_signatures
-from tests.support.rdf import assert_contains, load_graph, one_subject
+from tests.support.invocation import diagnostic_record_counts, diagnostic_signatures, generated_comment_meanings
+from tests.support.rdf import assert_contains, assert_graph_equal, load_graph, one_subject
 
 BASE=Namespace('https://example.test/model#')
 MODES=['all','informed','named','none']
@@ -59,7 +59,7 @@ ELIGIBILITY=[
 
 @pytest.mark.parametrize('mode',['default']+MODES)
 @pytest.mark.parametrize('role,cardinality,named,informed',ELIGIBILITY)
-def test_inverse_modes_use_role_presence_or_nonnull_multiplicity_without_name_normalization(run, source_json, tmp_path, mode, role, cardinality, named, informed):
+def test_inverse_modes_use_role_presence_or_nonnull_multiplicity_without_name_normalization(run, invoke, source_json, tmp_path, mode, role, cardinality, named, informed):
     """Rules: DK-INV-01, DK-INV-02, DK-INV-03, DK-INV-04, DK-INV-05, DK-INV-09, DK-INV-10, DK-INV-11, DK-IRI-06, DK-IRI-10, DK-DIAG-09."""
     document=source_json('shared/binary_relation');end=source_element(document,'sFocus')
     if role=='absent':del end['name']
@@ -67,17 +67,32 @@ def test_inverse_modes_use_role_presence_or_nonnull_multiplicity_without_name_no
     if cardinality=='absent':del end['cardinality']
     else:end['cardinality']=cardinality
     assert not fixture_issues(document)
+    source_path=write_input(tmp_path,document)
     options={} if mode=='default' else {'inverse_properties':mode}
-    result=run(path=write_input(tmp_path,document),iri_strategy='id',**options)
+    result=run(path=source_path,iri_strategy='id',**options)
     assert result.outcome=='completed'
     expected=mode in {'default','all'} or (mode=='named' and named) or (mode=='informed' and informed)
     assert ((BASE.sFocus,RDF.type,OWL.ObjectProperty) in result.ontology)==expected
     if expected:_inverse(result.ontology,BASE.sFocus,BASE.tFocus)
-    else:assert not any(BASE.sFocus in triple for triple in result.ontology)
+    else:
+        assert not any(BASE.sFocus in triple for triple in result.ontology)
+        assert not any(isinstance(s,URIRef) for s in result.ontology.subjects(OWL.inverseOf,None))
     assert (BASE.tFocus,RDF.type,OWL.ObjectProperty) in result.ontology
     if mode in {'named','informed'} and not expected:
+        none_mode=run(path=source_path,iri_strategy='id',inverse_properties='none')
+        all_mode=run(path=source_path,iri_strategy='id',inverse_properties='all')
+        assert none_mode.outcome==all_mode.outcome=='completed'
+        assert_graph_equal(result.ontology,none_mode.ontology)
+        assert not list(result.ontology.subjects(DCTERMS.identifier,Literal('sFocus')))
+        assert not [c for c in generated_comment_meanings(result.ontology) if c.subject==BASE.sFocus]
         assert not any(d.kind=='inverse_omission' for d in result.diagnostics)
-        assert not result.inverse_omission_reports
+        native_events=invoke.report_content(result).events
+        assert diagnostic_record_counts(native_events)==diagnostic_record_counts(invoke.report_content(all_mode).events)
+        allowed_codes={'ABSTRACTNESS_ANNOTATION'}|({'MISSING_CARDINALITY'} if cardinality=='absent' else set())
+        assert {ev[1] for ev in native_events}<=allowed_codes
+        assert not any('inverse' in (ev[2]+ev[3]).casefold() or 'omission' in (ev[2]+ev[3]).casefold()
+                       or any(src[1]=='sFocus' and ev[1]!='MISSING_CARDINALITY' for src in ev[4])
+                       for ev in native_events)
     assert not any(d.severity=='ERROR' for d in result.diagnostics)
 
 
@@ -146,15 +161,24 @@ def test_end_descriptions_have_independent_primary_and_inverse_destinations(run,
 
 
 @pytest.mark.parametrize('mode',['informed','named'])
-def test_source_description_alone_does_not_generate_a_conditional_inverse(run, source_json, tmp_path, mode):
+def test_source_description_alone_does_not_generate_a_conditional_inverse(run, invoke, source_json, tmp_path, mode):
     """Rules: DK-INV-01, DK-INV-05, DK-INV-10, DK-LBL-02."""
     document=source_json('shared/binary_relation');source_element(document,'sFocus').update(name=None,description='Description alone must not force an inverse')
-    result=run(path=write_input(tmp_path,document),iri_strategy='id',inverse_properties=mode)
-    assert result.outcome=='completed'
+    source_path=write_input(tmp_path,document)
+    result=run(path=source_path,iri_strategy='id',inverse_properties=mode)
+    none_mode=run(path=source_path,iri_strategy='id',inverse_properties='none')
+    assert result.outcome==none_mode.outcome=='completed'
+    assert_graph_equal(result.ontology,none_mode.ontology)
     assert (BASE.sFocus,RDF.type,OWL.ObjectProperty) not in result.ontology
+    assert not any(BASE.sFocus in triple for triple in result.ontology)
+    assert not list(result.ontology.triples((None,OWL.inverseOf,None)))
     assert not list(result.ontology.triples((None,RDFS.comment,Literal('Description alone must not force an inverse'))))
-    assert not result.inverse_omission_reports
-    assert not any(d.kind in {'inverse_omission','omitted_description'} for d in result.diagnostics)
+    native_events=invoke.report_content(result).events
+    assert diagnostic_record_counts(native_events)==diagnostic_record_counts(invoke.report_content(none_mode).events)
+    assert {ev[1] for ev in native_events}<={'ABSTRACTNESS_ANNOTATION'}
+    assert not any('inverse' in (ev[2]+ev[3]).casefold() or 'omission' in (ev[2]+ev[3]).casefold()
+                   or any(src[1]=='sFocus' for src in ev[4]) for ev in native_events)
+    assert not any(d.kind in {'inverse_omission','omitted_description'} or d.severity in {'WARNING','ERROR'} for d in result.diagnostics)
 
 
 @pytest.mark.parametrize('role,expected_local',[pytest.param('workers','workers',id='plain'),pytest.param('équipe,  bleue','equipe_bleue',id='normalized_role'),pytest.param({'nl':'werknemers','EN':'Zulu','en':'Alpha'},'Alpha',id='localized_key_tie')])
