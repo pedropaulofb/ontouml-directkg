@@ -15477,3 +15477,22 @@ Preserves the historical C16 validation record at `823db8c16f849375ad6a62a40ed25
 - `python -m pytest --rootdir=. -p no:cacheprovider -q tests/transformation/test_input_diagnostics.py -k fixture_contract --tb=short` (Python 3.12): 68 passed. `python -m pytest --rootdir=. -p no:cacheprovider -q --collect-only tests`: 10,247 nodes, identical to the base. `git diff --check` passed.
 
 Pending independent Test Reviewer review.
+
+## Compatibility audit T3 — Enumeration value-list diagnostic observation
+
+**Authority:** Explicit owner-authorized audit remediation under DK-CLS-10–11 and DK-DIAG-05/13, at `f5919e0942e224619947b808d71bbf54e40ae0e3` (T2 independently reviewed OK per owner). Specification blob `fc7e97f778bddec2460de8d8d47a7215a6e60da3`; structure blob `ae7a5f3b392a90db8baacf938460314c87de9698`. No new normative behavior or stable diagnostic code is introduced. W2 remains separate.
+
+All nine completed native jobs of [Run #10](https://github.com/pedropaulofb/ontouml-directkg/actions/runs/46926257106) reproduce the same 15 unbound diagnostic failures. The inspected producer emits `ENUMERATION_VALUES_UNAVAILABLE` for absent/null/empty literals and `MALFORMED_ENUMERATION_VALUES` for non-array literals. Both locate the owning enumeration declaration. The adapter binds those implementation-specific codes to test-side categories and derives facts from the reported condition, not from the source mutation, code alone, or expected outcome. Raw severity, diagnostic and source locator remain unchanged.
+
+| Exact pytest node family under `tests/transformation/test_classes.py::` | Cases | Assertion and fixture evidence |
+| --- | ---: | --- |
+| `test_unavailable_enum_values_warn_without_reinterpreting_owned_properties[{absent,null,empty}-{strict,tolerant,best-effort}]` | 9 | DK-CLS-10/11, DK-DIAG-05/13; key `classes/enumerations`, `tests/fixtures/transformation/classes/enumerations/input.json`. Require WARNING with both unavailable-value and omitted-closure facts, attributed to `Class` `eStatus` at `$.model.contents[0]`; no ERROR. Preserve completed outcome, enumeration, independent properties, absence of value individuals and closure/empty-extension assertions. The SHOULD clarification is not mandatory. |
+| `test_malformed_enumeration_collection_obeys_error_policy[{string_collection,object_collection}-{strict,tolerant,best-effort}]` | 6 | DK-CLS-11, DK-DIAG-05/13; same input, intentional malformed-list fixture mutation. Require ERROR specifically reporting a malformed enumeration value-list on `Class` `eStatus` at `$.model.contents[0]`, not an unrelated error; preserve strict/tolerant abort, best-effort completed-with-errors, fixture defect check and existing partial RDF assertions. |
+
+**Validation:** Linux x86-64, CPython 3.12.16; pinned pytest 9.1.1, RDFLib 7.6.0 and PyYAML 6.0.3. Installed `tests/requirements.txt` in an isolated virtual environment and `python -m pip check` passed. Commands ran from the respective repository root with the absolute `src` on `PYTHONPATH`.
+
+- Base and candidate: `python -m pytest --rootdir=. -p no:cacheprovider -q tests/transformation/test_classes.py -k 'test_unavailable_enum_values_warn_without_reinterpreting_owned_properties or test_malformed_enumeration_collection_obeys_error_policy' --tb=short`. Base reproduced the same 15 unbound failures; candidate: 15 passed.
+- Candidate: `python -m pytest --rootdir=. -p no:cacheprovider -q tests/transformation/test_classes.py tests/transformation/test_input_diagnostics.py tests/cli/test_cli.py -k 'test_complete_enumeration_membership_closure_and_difference or test_incomplete_enumeration_never_closes_over_survivors or malformed_enumeration_value_type or non_enumeration_class_literals or test_noncore_stereotype_and_enumeration_diagnostic_readers_accept_alternative_codes or test_declaration_container_entry_readers_require_affirmative_conditions or fixture_contract' --tb=short`. 364 passed, covering independent fixture contracts, neighboring enumeration and non-enumeration cases, and malformed-Literal library/JSON/CLI controls.
+- Base and candidate: `python -m pytest --rootdir=. -p no:cacheprovider -q --collect-only tests`. All 10,247 collected node IDs identical. Python syntax, stored enumeration input JSON parsing and `git diff --check` passed.
+
+No fixture, production, workflow or specification modifications. Full-suite and native Windows/macOS candidate execution not performed locally. Pending independent Test Reviewer review.

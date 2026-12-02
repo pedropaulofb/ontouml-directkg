@@ -1510,6 +1510,8 @@ _DIAGNOSTIC_KINDS = {
     "ONTOLOGY_DELIVERY": "ontology_delivery", "SIDECAR_DELIVERY": "sidecar_delivery",
     "MISSING_SOURCE_ID": "missing_id", "INVALID_SOURCE_ID": "invalid_id",
     "FAILED_RELATION": "failed_relation", "DUPLICATE_SOURCE_ID": "duplicate_id",
+    "ENUMERATION_VALUES_UNAVAILABLE": "enumeration_values_unavailable",
+    "MALFORMED_ENUMERATION_VALUES": "malformed_enumeration_values",
     "UNTRANSFORMABLE_ENUMERATION_VALUE": "invalid_enumeration_value",
     "ABSTRACTNESS_ANNOTATION": "abstractness", "MISSING_CLASS_NAME": "missing_name",
     "MISSING_NAME": "missing_name", "GENERIC_ID_FALLBACK": "generic_id_fallback",
@@ -4325,6 +4327,16 @@ def _observed_diagnostics(events, *, retain_unclassified=False):
         wording = (event.message + " " + event.effect).casefold()
         facts = dkgm_chain_facts(event.message, event.effect)
         kind = _DIAGNOSTIC_KINDS.get(event.code)
+        # T3: the codes identify the inspected renderer, not normative codes.
+        # Credit the actual reported condition/omission, not the code alone.
+        if kind == "enumeration_values_unavailable" and re.match(
+                r"^No enumeration values were available; enumeration closure is omitted\.",
+                event.message, re.I):
+            facts.update({"no_values_available", "closure_omitted"})
+        if kind == "malformed_enumeration_values" and re.fullmatch(
+                r"Enumeration literals must be a collection of source Literal elements\.",
+                event.message, re.I):
+            facts.add("malformed_enumeration_values")
         if event.severity == "ERROR":
             hierarchy_conditions = {condition for condition, _ in _hierarchy_condition_claims(event.message)}
             if hierarchy_conditions & {"mixed_set", "mixed_edge"}:

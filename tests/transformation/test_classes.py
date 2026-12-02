@@ -722,7 +722,7 @@ def test_complete_enumeration_membership_closure_and_difference(run, source_json
 @pytest.mark.parametrize("input_policy", POLICIES)
 @pytest.mark.parametrize("condition", ["absent", "null", "empty"])
 def test_unavailable_enum_values_warn_without_reinterpreting_owned_properties(run, source_json, tmp_path, input_policy, condition):
-    """Rules: DK-CLS-10, DK-CLS-11, DK-DIAG-13, DK-DIAG-05."""
+    """Rules: DK-CLS-10, DK-CLS-11, DK-DIAG-13, DK-DIAG-05. Audit remediation T3."""
     document = source_json("classes/enumerations")
     enum = source_element(document, "eStatus")
     if condition == "absent":
@@ -738,7 +738,9 @@ def test_unavailable_enum_values_warn_without_reinterpreting_owned_properties(ru
     assert (BASE.pStatus, RDFS.range, BASE.eStatus) in result.ontology
     notices = [d for d in result.diagnostics if d.kind == "enumeration_values_unavailable"]
     assert notices and all(d.severity == "WARNING" for d in notices)
-    assert any({"no_values_available", "closure_omitted"} <= d.facts for d in notices)
+    assert any({"no_values_available", "closure_omitted"} <= d.facts
+               and any(s.path == "$.model.contents[0]" and s.identifier == "eStatus"
+                       and s.element_type == "Class" for s in d.raw.sources) for d in notices)
     assert not any(d.severity == "ERROR" for d in result.diagnostics)
     # Clarification that owned Properties are not values is SHOULD, not MUST.
 
@@ -746,12 +748,16 @@ def test_unavailable_enum_values_warn_without_reinterpreting_owned_properties(ru
 @pytest.mark.parametrize("input_policy", POLICIES)
 @pytest.mark.parametrize("malformed", ["string", "object"], ids=["string_collection", "object_collection"])
 def test_malformed_enumeration_collection_obeys_error_policy(run, source_json, tmp_path, input_policy, malformed):
-    """Rules: DK-CLS-11, DK-DIAG-13, DK-DIAG-05."""
+    """Rules: DK-CLS-11, DK-DIAG-13, DK-DIAG-05. Audit remediation T3."""
     document = source_json("classes/enumerations")
     source_element(document, "eStatus")["literals"] = "Pending" if malformed == "string" else {"value": "Pending"}
     assert fixture_issues(document) == {"malformed_literals"}
     result = run(path=write_input(tmp_path, document), iri_strategy="id", input_policy=input_policy)
-    assert any(d.severity == "ERROR" for d in result.diagnostics)
+    notices = [d for d in result.diagnostics if d.kind == "malformed_enumeration_values"]
+    assert notices and all(d.severity == "ERROR" for d in notices)
+    assert any("malformed_enumeration_values" in d.facts
+               and any(s.path == "$.model.contents[0]" and s.identifier == "eStatus"
+                       and s.element_type == "Class" for s in d.raw.sources) for d in notices)
     if input_policy != "best-effort":
         assert result.outcome == "aborted" and result.ontology is None
     else:
