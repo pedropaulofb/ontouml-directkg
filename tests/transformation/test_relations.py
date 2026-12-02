@@ -3,6 +3,7 @@
 import copy
 import json
 import socket
+import sys
 from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
@@ -875,6 +876,66 @@ def test_relation_invalid_counts_preserve_errors_valid_bounds_and_opposite_end(r
         assert result.outcome=='completed-with-errors'
         _both_counts(result.ontology,side,expected,{('exact',4)})
         assert (BASE.cA,RDF.type,OWL.Class) in result.ontology and (BASE.cB,RDF.type,OWL.Class) in result.ontology
+
+
+# C7 (28 Nov 2026 audit): 5000 redundant zeros exceed CPython's default
+# integer-string conversion limit (4300 digits); numeric values stay small.
+EXCESSIVE_ZEROS='0'*5000
+EXCESSIVE_ZERO_COUNTS=[
+ pytest.param(EXCESSIVE_ZEROS+'1','1',{('exact',1)},False,id='padded_single_one'),
+ pytest.param(EXCESSIVE_ZEROS,'0',{('exact',0)},False,id='padded_single_zero'),
+ pytest.param(f'{EXCESSIVE_ZEROS}2..{EXCESSIVE_ZEROS}2','2..2',{('exact',2)},False,id='padded_equal_two'),
+ pytest.param(f' {EXCESSIVE_ZEROS}2 .. {EXCESSIVE_ZEROS}5 ','2..5',{('min',2),('max',5)},False,id='padded_bounded'),
+ pytest.param(f'{EXCESSIVE_ZEROS}..{EXCESSIVE_ZEROS}1','0..1',{('max',1)},False,id='padded_zero_lower_optional'),
+ pytest.param(f'{EXCESSIVE_ZEROS}5..{EXCESSIVE_ZEROS}2','5..2',{('min',5),('max',2)},False,id='padded_contradictory'),
+ pytest.param(f'{EXCESSIVE_ZEROS}1..*','1..*',{('min',1)},False,id='padded_positive_unbounded'),
+ pytest.param(f'{EXCESSIVE_ZEROS}..*','0..*',set(),False,id='padded_zero_unbounded'),
+ pytest.param(f'{EXCESSIVE_ZEROS}2..n','2..n',{('min',2)},True,id='padded_lower_symbolic_upper'),
+ pytest.param(f'n..{EXCESSIVE_ZEROS}3','n..3',{('max',3)},True,id='symbolic_lower_padded_upper'),
+ pytest.param(f'-{EXCESSIVE_ZEROS}1..{EXCESSIVE_ZEROS}3','-1..3',{('max',3)},True,id='padded_signed_lower'),
+ pytest.param(f'{EXCESSIVE_ZEROS}2...*','2...*',set(),True,id='padded_extra_dot')]
+
+
+@pytest.mark.parametrize('side',['source','target'])
+@pytest.mark.parametrize('mode',['all','none'])
+@pytest.mark.parametrize('input_policy',POLICIES)
+@pytest.mark.parametrize('cardinality,reference,expected,invalid',EXCESSIVE_ZERO_COUNTS)
+def test_relation_counts_with_excessive_redundant_leading_zeros_match_ordinary_counts(run, source_json, tmp_path, side, mode, input_policy, cardinality, reference, expected, invalid):
+    """Rules: DK-REL-09, DK-REL-10, DK-REL-11, DK-REL-12, DK-DIAG-05, DK-DIAG-10, DK-DIAG-11, DK-GEN-03, DK-INV-04; §3.4 contradictory numeric bounds.
+
+    Audit remediation C7 (28 Nov 2026; Implementation Auditor I2): permanent
+    regression for production correction e047e95c29e658eb97e4eb9740777d893dd7b580.
+    Canonical shared/binary_relation runtime variants; the opposite end keeps
+    an ordinary exact count. Padded and ordinary reference cardinalities are
+    both converted by the actual converter and must yield equal graphs,
+    diagnostics and the fixed directional counts (named or anonymous inverse).
+    """
+    active_limit=sys.get_int_max_str_digits()
+    assert 0<active_limit<len(EXCESSIVE_ZEROS)+1
+    with pytest.raises(ValueError):int(EXCESSIVE_ZEROS+'1')  # Unnormalized conversion fails under this limit.
+    results={}
+    for label,value in (('padded',cardinality),('reference',reference)):
+        document=source_json('shared/binary_relation')
+        source_element(document,'sFocus' if side=='source' else 'tFocus')['cardinality']=value
+        source_element(document,'tFocus' if side=='source' else 'sFocus')['cardinality']='4'
+        assert not fixture_issues(document)
+        results[label]=run(path=write_input(tmp_path,document,f'{label}.json'),iri_strategy='id',inverse_properties=mode,input_policy=input_policy)
+    padded,ordinary=results['padded'],results['reference']
+    assert not any(d.code=='INTERNAL_TRANSFORMATION_FAILURE' for d in padded.diagnostics)
+    assert padded.outcome==ordinary.outcome
+    assert diagnostic_signatures(padded.diagnostics)==diagnostic_signatures(ordinary.diagnostics)
+    if not invalid:
+        assert padded.outcome=='completed'
+        assert not any(d.severity in {'WARNING','ERROR'} for d in padded.diagnostics)
+    else:
+        assert any(d.kind=='invalid_cardinality' and d.severity=='ERROR' for d in padded.diagnostics)
+        if input_policy!='best-effort':
+            assert padded.outcome=='aborted' and padded.ontology is None
+            return
+        assert padded.outcome=='completed-with-errors'
+    _both_counts(padded.ontology,side,expected,{('exact',4)},mode=mode)
+    assert (BASE.cA,RDF.type,OWL.Class) in padded.ontology and (BASE.cB,RDF.type,OWL.Class) in padded.ontology
+    assert_graph_equal(padded.ontology,ordinary.ontology)
 
 
 @pytest.mark.parametrize('side',['source','target'])
