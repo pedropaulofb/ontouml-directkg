@@ -1779,7 +1779,10 @@ def test_c13_python_metadata_file_failure_reader_requires_affirmative_condition_
 
 
 def test_c2_metadata_file_failure_reader_accepts_yaml_constructor_details(tmp_path):
-    """Harness only: C2 YAML-constructor details and emit_metadata stage sensitivity."""
+    """Rules: DK-GEN-09, DK-DIAG-04, DK-DIAG-05.
+
+    Harness only: C2/T1 YAML-constructor details and emit_metadata stage sensitivity.
+    """
     path = tmp_path / "metadata.yaml"
     abort = "Conversion aborted; no ontology is delivered."
     omit = "All external metadata omitted; source metadata and independent transformations retained."
@@ -1787,17 +1790,49 @@ def test_c2_metadata_file_failure_reader_accepts_yaml_constructor_details(tmp_pa
     def record(code, message, effect, *, severity="ERROR", location=path):
         return severity, code, message, effect, ((str(location), None, "metadata file"),), None
 
+    # Native calendar-constructor wording from Python 3.12/3.13 and 3.14.
+    # The detailed form must not depend on the fixture's particular date.
     for detail in ("day is out of range for month", "month must be in 1..12", "year 0 is out of range",
-                   "YAML constructor error", "invalid date"):
+                   "YAML constructor error", "invalid date",
+                   "day 30 must be in range 1..28 for month 2 in year 2026",
+                   "day 30 must be in range 1..29 for month 2 in year 2024",
+                   "day 31 must be in range 1..30 for month 4 in year 2026",
+                   "day 0 must be in range 1..31 for month 1 in year 2026",
+                   "month must be in 1..12, not 13", "year must be in 1..9999, not 0"):
         message = f"Cannot read or parse metadata file {path}: {detail}."
         assert metadata_file_failure_diagnostic(record("METADATA_INPUT", message, abort), path, "malformed", aborted=True)
         assert metadata_file_failure_diagnostic(record("METADATA_INPUT", message, omit), path, "malformed", aborted=False)
+        assert metadata_file_failure_diagnostic(record("CUSTOM_METADATA_ERROR", message, abort),
+                                                path, "malformed", aborted=True)
         assert not metadata_file_failure_diagnostic(record("INTERNAL_TRANSFORMATION_FAILURE", message, abort),
                                                     path, "malformed", aborted=True)
         assert not metadata_file_failure_diagnostic(record("METADATA_INPUT", message, abort),
                                                     path, "missing", aborted=True)
         assert not metadata_file_failure_diagnostic(record("METADATA_INPUT", message, omit),
                                                     path, "malformed", aborted=True)
+        assert not metadata_file_failure_diagnostic(record("METADATA_INPUT", message, abort),
+                                                    path, "malformed", aborted=False)
+        assert not metadata_file_failure_diagnostic(record("METADATA_INPUT", message, abort, severity="WARNING"),
+                                                    path, "malformed", aborted=True)
+        assert not metadata_file_failure_diagnostic(record("METADATA_INPUT", f"It is not true that {message}", abort),
+                                                    path, "malformed", aborted=True)
+        assert not metadata_file_failure_diagnostic(
+            record("METADATA_INPUT", f"Cannot read or parse metadata file {tmp_path / 'other' / 'metadata.yaml'}: {detail}.", abort),
+            path, "malformed", aborted=True)
+        assert not metadata_file_failure_diagnostic(
+            record("METADATA_FIELD", f"Selected metadata field title has an invalid value: {detail}.", omit),
+            path, "malformed", aborted=False)
+
+    for detail in ("day 28 must be in range 1..28 for month 2 in year 2026",  # valid day
+                   "day 30 must be in range 1..28 for month 2 in year 2024",  # false range
+                   "day 30 must be in range 1..28 for month 13 in year 2026",
+                   "month must be in 1..12, not 2", "year must be in 1..9999, not 2026",
+                   "day 30 must be in range 1..28 for month 2 in year 2026; no date error occurred",
+                   "ValueError: unexpected metadata operation"):
+        message = f"Cannot read or parse metadata file {path}: {detail}."
+        for effect, aborted in ((abort, True), (omit, False)):
+            assert not metadata_file_failure_diagnostic(record("METADATA_INPUT", message, effect),
+                                                        path, "malformed", aborted=aborted)
 
     cause = "RD04-EMIT-METADATA-VALUE-418"
     assert transformation_failure_diagnostic(

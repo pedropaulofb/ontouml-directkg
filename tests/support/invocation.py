@@ -8,6 +8,7 @@ Never populate observations from expected fixtures or implement mappings here.
 """
 
 from ast import literal_eval
+from calendar import monthrange
 from dataclasses import dataclass, field, replace
 from collections import Counter
 from contextlib import ExitStack, contextmanager, nullcontext
@@ -1898,6 +1899,26 @@ def _diagnostic_destination_pattern(destination):
     return re.compile(rf"(?<![\w./\\]){path}" + end)
 
 
+def _detailed_yaml_date_constructor_failure(detail):
+    """Recognize detailed calendar-range errors emitted by Python 3.14.
+
+    Check the stated numbers for consistency, rather than accepting arbitrary
+    ValueError wording or freezing the specific invalid date in a fixture.
+    """
+    day_error = re.fullmatch(
+        r"day ([0-9]{1,2}) must be in range 1\.\.(28|29|30|31) for month "
+        r"([1-9]|1[0-2]) in year ([1-9][0-9]{0,3})", detail)
+    if day_error:
+        day, last, month, year = map(int, day_error.groups())
+        return last == monthrange(year, month)[1] and not 1 <= day <= last
+    component_error = re.fullmatch(r"(month|year) must be in 1\.\.(12|9999), not ([0-9]{1,5})", detail)
+    if component_error:
+        component, last, value = component_error.groups()
+        limit = 12 if component == "month" else 9999
+        return int(last) == limit and not 1 <= int(value) <= limit
+    return False
+
+
 def metadata_file_failure_diagnostic(record, path, failure, *, aborted):
     """C13: bind a whole-file metadata failure and its policy effect to native prose.
 
@@ -1963,7 +1984,8 @@ def metadata_file_failure_diagnostic(record, path, failure, *, aborted):
             }[failure]
             # The actual YAML parser may append a source excerpt and location;
             # do not freeze that excerpt or demand a particular parser token.
-            if not re.fullmatch(rf"(?:{expected_reason})(?:: ['\"]?{marker}['\"]?)?", detail):
+            if not (re.fullmatch(rf"(?:{expected_reason})(?:: ['\"]?{marker}['\"]?)?", detail)
+                    or (failure == "malformed" and _detailed_yaml_date_constructor_failure(detail))):
                 return False
         # DK-GEN-09 requires a whole-file read/parse failure to be reported,
         # not an errno, parser token, or more specific explanation. If a cause
