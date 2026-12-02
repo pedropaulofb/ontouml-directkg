@@ -1,7 +1,7 @@
 # OntoUML DirectKG Current Specification
 
 **Status:** Consolidated normative baseline
-**Consolidated:** 2026-11-29
+**Consolidated:** 2026-12-02
 **Repository:** https://github.com/pedropaulofb/ontouml-directkg
 
 ## 1. Document purpose and authority
@@ -3680,6 +3680,10 @@ Conversion and direct programmatic serialization operations (such as `convert()`
 Explicit delivery (such as `deliver()`) MUST write complete ontology and sidecar bytes safely without leaving partial artifacts at the destination, and MUST write no files and add no diagnostics when invoked on an already-aborted result (`outcome == "aborted"`).
 
 Required-provenance construction failure (including post-conversion `sidecar` output-provenance construction inside explicit delivery before writing any ontology or sidecar file) MUST abort before writing any ontology or provenance-sidecar file (`aborted`, `REQUIRED_PROVENANCE`), MUST leave existing ontology and provenance-sidecar files untouched, and MUST still attempt requested `--diagnostics-file` export (CLI exit code `3`, overridden by `4`).
+
+**First-release input-file preservation boundary (issue #28, Alternative A).** For both the CLI and the Python API, the caller MUST select destinations for ontology delivery, automatically derived provenance-sidecar delivery (when active), and explicitly requested diagnostics export that do not overwrite, replace, or otherwise damage the supplied OntoUML JSON input or any explicitly supplied `metadata.yaml`. This responsibility applies even when an input is unreadable or missing, when conversion aborts and diagnostics export is requested, and when Python delivery or export is invoked separately after conversion. No additional source-to-destination alias validation, filesystem-protection mechanism, diagnostic, rejection, or failure classification is established for the first release. Input preservation is not guaranteed if callers choose unsafe destinations. The existing output-to-output aliasing requirements under DK-DIAG-04 (C13) and all existing delivery, diagnostic, and exit-code requirements remain unchanged.
+
+User-facing documentation MUST explicitly explain this caller responsibility and the associated risk of irreversible input-file damage for all three writing operations and both interfaces, including diagnostics export after abortion. Successful conversion or delivery does not establish that the input files were preserved. Additional source-file protection may be reconsidered for a future release; no commitment to implement it is established.
 
 ### Ontology delivery after conversion abort (RD-04)
 
