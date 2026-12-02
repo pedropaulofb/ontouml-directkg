@@ -4315,6 +4315,51 @@ def invalid_enumeration_value_diagnostic(message: str) -> frozenset[str]:
     return frozenset(_invalid_enumeration_value_facts(message))
 
 
+def _enumeration_list_subject(event):
+    """Preserve explicit enumeration IDs before general wording normalization.
+
+    The list reader combines facts into one subject's observation. Implicit
+    subjects require unambiguous Class attribution; explicit subjects must all
+    agree and identify a structured Class source. Other locators remain raw.
+    """
+    sources = {source.identifier for source in event.sources
+               if source.element_type == "Class" and isinstance(source.identifier, str)}
+    if not sources or any("<enum_subject>" in field.casefold() for field in (event.message, event.effect)):
+        return None
+    explicit = set()
+    subject = re.compile(
+        rf"(?P<prefix>\benumeration(?:\s+(?:class|classifier))?)\s+(?P<identifier>{_DIAGNOSTIC_ID_TOKEN})(?=$|[\s.,;:!?])",
+        re.I,
+    )
+    # These are grammatical continuations, not unquoted source IDs.
+    reserved = {"class", "classifier", "values", "literals", "literal", "value", "value-list", "closure", "owl",
+                "has", "had", "contains", "lacks", "is", "was", "are", "were", "retained", "preserved",
+                "and", "without", "not", "must", "should"}
+
+    def preserve(field):
+        def replace(match):
+            token = match.group("identifier")
+            identifier = _diagnostic_identifier(token)
+            if token[0] not in "'\"`" and token.casefold() in reserved:
+                return match.group(0)
+            # Quoting the field name is also valid prose, not necessarily an
+            # explicit ID: distinguish it from a named Class followed by a
+            # subject predicate or a separate value-list field.
+            if (identifier.casefold() in {"literals", "values"} and token[0] in "'\"`"
+                    and re.match(r"\s+(?:field|collection|list|container|must|should|are|were|(?:is|was) (?:not an? |malformed\b|invalid\b))\b",
+                                 field[match.end():], re.I)):
+                return match.group(0)
+            explicit.add(identifier)
+            return match.group("prefix") + " <enum_subject>"
+        return subject.sub(replace, field)
+
+    message, effect = preserve(event.message), preserve(event.effect)
+    identities = explicit or sources
+    if len(identities) != 1 or not identities <= sources:
+        return None
+    return message, effect, next(iter(identities))
+
+
 def _enumeration_list_diagnostic(event):
     """Interpret the complete T3 diagnostic, independently of provisional codes.
 
@@ -4331,16 +4376,23 @@ def _enumeration_list_diagnostic(event):
         return None, set()
     if event.severity not in {"WARNING", "ERROR"}:
         return None, set()
-    wording = _normalize_container_message(event.message + "; " + event.effect)
+    subject = _enumeration_list_subject(event)
+    if subject is None:
+        return None, set()
+    message, effect, identifier = subject
+    message, effect = _normalize_container_message(message), _normalize_container_message(effect)
+    if (not message and event.message.strip()) or (not effect and event.effect.strip()):
+        return None, set()
+    wording = message + "; " + effect
     if not re.search(r"\benumeration\b", wording) or re.search(r"\bnon[- ]?enumeration\b", wording):
         return None, set()
 
-    enum = r"(?:the |this |an )?enumeration(?: class| classifier)?(?: <quoted>)?"
-    values = rf"(?:enumeration )?(?:values|literals)(?: (?:for|of|in) {enum})?"
-    closure = r"(?:enumeration )?(?:closure(?: axiom| assertion)?|owl:oneof(?: axiom| assertion| triple)?)"
+    enum = r"(?:the |this |an )?enumeration(?: class| classifier)?(?: <enum_subject>)?"
+    values = rf"(?:enumeration(?: <enum_subject>)? )?(?:values|literals)(?: (?:for|of|in) {enum})?"
+    closure = r"(?:enumeration(?: <enum_subject>)? )?(?:closure(?: axiom| assertion)?|owl:oneof(?: axiom| assertion| triple)?)"
     omitted = r"(?:omitted|skipped|not (?:emitted|generated|asserted|produced|added|constructed|created))"
     list_subject = r"(?:value[- ]list(?: container| field)?|literal collection|literals(?: field| list| collection| container)?)"
-    container = rf"(?:the |this |supplied )?(?:(?:enumeration(?:'s)? )?{list_subject}|{list_subject} (?:for|of|in) {enum})"
+    container = rf"(?:the |this |supplied )?(?:(?:enumeration(?:'s)?(?: <enum_subject>)? )?{list_subject}|{list_subject} (?:for|of|in) {enum})"
     collection = r"(?:a |an )?(?:json )?(?:array|list|collection)(?: of (?:source )?literals?(?: elements| objects| declarations| values)?)?"
 
     unavailable = (
@@ -4354,9 +4406,9 @@ def _enumeration_list_diagnostic(event):
         rf"(?:the |its )?{closure} (?:is |was |has been |will be )?{omitted}",
         rf"no {closure} (?:is |was |has been )?(?:emitted|generated|asserted|produced|added|constructed|created)",
         rf"(?:omit(?:ting|ted)|skip(?:ping|ped)) (?:the )?{closure}",
-        rf"{enum} (?:is |was )?(?:retained|preserved) without (?:the )?{closure}",
         rf"{enum} (?:is|was) not closed",
     )
+    retained_without_closure = rf"{enum} (?:is |was )?(?:retained|preserved) without (?:the )?{closure}"
     malformed = (
         rf"{container} (?:must be|should be|is required to be|is expected to be) {collection}",
         rf"{container} (?:is|was|are|were) (?:malformed|invalid|non[- ]?array|not {collection})",
@@ -4367,8 +4419,8 @@ def _enumeration_list_diagnostic(event):
     # These are independently meaningful, compatible supplementary claims;
     # they cannot by themselves establish the condition. In particular the
     # optional owned-Property clarification must not be required for credit.
-    supplementary = (
-        r"(?:enumeration[- ]owned |owned )?properties (?:are|were) not (?:reinterpreted|interpreted|treated|used) as (?:enumeration )?values",
+    supplementary = r"(?:enumeration[- ]owned |owned )?properties (?:are|were) not (?:reinterpreted|interpreted|treated|used) as (?:enumeration )?values"
+    retention = (
         rf"{enum}(?: and (?:independently applicable |independent |other )?mappings)? (?:are |is |were |was )?(?:retained|preserved)",
         rf"(?:retain(?:ed|ing)|preserv(?:ed|ing)) {enum}(?: and (?:independently applicable |independent |other )?mappings)?",
         r"(?:independently applicable |independent )?mappings (?:are|were) (?:retained|preserved)",
@@ -4379,14 +4431,13 @@ def _enumeration_list_diagnostic(event):
                          r"affected (?:output|information) (?:is |was )?omitted")
     # Split complete assertions, not lexical occurrences of 'and' inside the
     # retained-class/mappings claim. A contrast marker does not erase its claim.
-    clauses = re.split(
-        r"[.!?;]+|:\s+|\s+[—–]\s+|\s+because\s+|,\s*(?=(?:and|so|thus|therefore|however|but|consequently|closure|enumeration closure|its closure)\b)"
-        r"|\s+and\s+(?=(?:so |thus |therefore )?(?:the |its |no |enumeration |closure |owl:oneof))",
-        wording,
-    )
+    divider = (r"[.!?;]+|:\s+|\s+[—–]\s+|\s+because\s+|,\s*(?=(?:and|so|thus|therefore|however|but|consequently|closure|enumeration closure|its closure)\b)"
+               r"|\s+and\s+(?=(?:so |thus |therefore )?(?:the |its |no |enumeration |closure |owl:oneof))")
+    clauses = [(clause, False) for clause in re.split(divider, message)] + [(clause, True) for clause in re.split(divider, effect)]
     facts = set()
     aborted = continued = False
-    for clause in clauses:
+    effect_facts = set()
+    for clause, in_effect in clauses:
         clause = re.sub(r"^(?:(?:and|so|thus|therefore|however|but|consequently|because|as a result)\b[ ,]*)+", "", clause.strip())
         if not clause:
             continue
@@ -4394,20 +4445,30 @@ def _enumeration_list_diagnostic(event):
             facts.add("no_values_available")
         elif any(re.fullmatch(pattern, clause) for pattern in no_closure):
             facts.add("closure_omitted")
+        elif re.fullmatch(retained_without_closure, clause):
+            facts.add("closure_omitted")
+            continued = True
+            if in_effect:
+                effect_facts.add("conversion_continued")
         elif any(re.fullmatch(pattern, clause) for pattern in malformed):
             facts.add("malformed_enumeration_values")
-        elif re.fullmatch(r"(?:(?:conversion|transformation) (?:is |was )?)?aborted|no ontology (?:is|was) delivered", clause):
+        elif re.fullmatch(r"(?:(?:the )?(?:conversion|transformation) (?:is |was )?)?aborted|no ontology (?:is|was) (?:delivered|returned|produced)", clause):
             aborted = True
-        elif re.fullmatch(r"(?:conversion|transformation|processing) (?:continues|continued|completed)(?: with (?:successfully |independently )?transformable information)?", clause):
+            if in_effect:
+                effect_facts.add("conversion_aborted")
+        elif (re.fullmatch(r"(?:the )?(?:conversion|transformation|processing) (?:continues|continued|completes|completed)(?: with (?:errors|(?:successfully |independently )?transformable information))?", clause)
+              or any(re.fullmatch(pattern, clause) for pattern in retention)):
             continued = True
-        elif not (any(re.fullmatch(pattern, clause) for pattern in supplementary)
+            if in_effect:
+                effect_facts.add("conversion_continued")
+        elif not (re.fullmatch(supplementary, clause)
                   or (event.severity == "ERROR" and any(re.fullmatch(pattern, clause) for pattern in malformed_details))):
             return None, set()
     if event.severity == "WARNING" and not aborted and facts == {"no_values_available", "closure_omitted"}:
-        return "enumeration_values_unavailable", facts
+        return "enumeration_values_unavailable", facts | effect_facts | {"enumeration_subject:" + identifier}
     if (event.severity == "ERROR" and not (aborted and continued)
-            and "malformed_enumeration_values" in facts and "no_values_available" not in facts):
-        return "malformed_enumeration_values", facts
+            and "malformed_enumeration_values" in facts and "no_values_available" not in facts and effect_facts):
+        return "malformed_enumeration_values", facts | effect_facts | {"enumeration_subject:" + identifier}
     return None, set()
 
 
@@ -4436,8 +4497,6 @@ def _observed_diagnostics(events, *, retain_unclassified=False):
         enum_kind, enum_facts = _enumeration_list_diagnostic(event)
         if enum_kind is not None:
             facts.update(enum_facts)
-            if "aborted" in event.effect.casefold():
-                facts.add("conversion_aborted")
             observed.append(_diagnostic_observation(event, enum_kind, facts))
             continue
         kind = _DIAGNOSTIC_KINDS.get(event.code)

@@ -738,7 +738,7 @@ def test_unavailable_enum_values_warn_without_reinterpreting_owned_properties(ru
     assert (BASE.pStatus, RDFS.range, BASE.eStatus) in result.ontology
     notices = [d for d in result.diagnostics if d.kind == "enumeration_values_unavailable"]
     assert notices and all(d.severity == "WARNING" for d in notices)
-    assert any({"no_values_available", "closure_omitted"} <= d.facts
+    assert any({"no_values_available", "closure_omitted", "enumeration_subject:eStatus"} <= d.facts
                and any(s.path == "$.model.contents[0]" and s.identifier == "eStatus"
                        and s.element_type == "Class" for s in d.raw.sources) for d in notices)
     assert not any(d.severity == "ERROR" for d in result.diagnostics)
@@ -755,9 +755,11 @@ def test_malformed_enumeration_collection_obeys_error_policy(run, source_json, t
     result = run(path=write_input(tmp_path, document), iri_strategy="id", input_policy=input_policy)
     notices = [d for d in result.diagnostics if d.kind == "malformed_enumeration_values"]
     assert notices and all(d.severity == "ERROR" for d in notices)
-    assert any("malformed_enumeration_values" in d.facts
-               and any(s.path == "$.model.contents[0]" and s.identifier == "eStatus"
-                       and s.element_type == "Class" for s in d.raw.sources) for d in notices)
+    attributed = [d for d in notices if "enumeration_subject:eStatus" in d.facts
+                  and any(s.path == "$.model.contents[0]" and s.identifier == "eStatus"
+                          and s.element_type == "Class" for s in d.raw.sources)]
+    expected_effect = "conversion_continued" if input_policy == "best-effort" else "conversion_aborted"
+    assert attributed and all({"malformed_enumeration_values", expected_effect} <= d.facts for d in attributed)
     if input_policy != "best-effort":
         assert result.outcome == "aborted" and result.ontology is None
     else:

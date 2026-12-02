@@ -3815,7 +3815,7 @@ def test_noncore_stereotype_and_enumeration_diagnostic_readers_accept_alternativ
 
 @pytest.mark.parametrize("condition", ["unavailable", "malformed"])
 def test_enumeration_value_list_diagnostic_reader_requires_complete_affirmative_meaning(condition):
-    """Rules: DK-CLS-10, DK-CLS-11, DK-DIAG-04, DK-DIAG-05, DK-DIAG-13. T3 F1/F2; harness only."""
+    """Rules: DK-CLS-10, DK-CLS-11, DK-DIAG-04, DK-DIAG-05, DK-DIAG-13. T3 F1/F2/F3; harness only."""
     from ontouml_directkg import Diagnostic, SourceLocation
 
     location = SourceLocation("$.model.contents[0]", "eStatus", "Class")
@@ -3867,6 +3867,8 @@ def test_enumeration_value_list_diagnostic_reader_requires_complete_affirmative_
             ("Invalid literals collection for the enumeration — expected a list of Literals.", "Conversion aborted."),
             ("Enumeration value list must be an array.", "Aborted."),
             ("The enumeration value list is malformed.", "Affected output omitted; conversion continued."),
+            ("Enumeration `literals` is not an array.", "The conversion was aborted; no ontology was returned."),
+            ("The enumeration value list is malformed.", "Conversion completed with errors."),
         )
         message, effect = accepted[0]
         rejected = (
@@ -3882,17 +3884,19 @@ def test_enumeration_value_list_diagnostic_reader_requires_complete_affirmative_
             (message, "Conversion aborted; processing continued."),
         )
 
-    def observe(level, identifier, msg, eff):
+    required.add("enumeration_subject:eStatus")
+
+    def observe(level, identifier, msg, eff, locations=(location,)):
         # The producer's dataclass rejects an empty code at construction;
         # probe that malformed reader input independently of production.
-        native = (Diagnostic(level, identifier, msg, eff, (location,)) if identifier else
+        native = (Diagnostic(level, identifier, msg, eff, locations) if identifier else
                   SimpleNamespace(severity=level, code=identifier, message=msg, effect=eff,
-                                  sources=(location,), generated_iri=None))
+                                  sources=locations, generated_iri=None))
         observed, = _observed_diagnostics((native,), retain_unclassified=True)
         assert observed.raw is native
         assert observed.severity == level and observed.code == identifier
-        assert observed.identified_sources == ("eStatus",)
-        assert tuple(observed.raw.sources) == (location,)
+        assert observed.identified_sources == tuple(s.identifier for s in locations)
+        assert tuple(observed.raw.sources) == locations
         return observed
 
     def credited(observed):
@@ -3913,6 +3917,57 @@ def test_enumeration_value_list_diagnostic_reader_requires_complete_affirmative_
         assert not credited(observe(severity, identifier, message, effect)), identifier
     assert not credited(observe("INFO", code, message, effect))
     assert not credited(observe("ERROR" if severity == "WARNING" else "WARNING", code, message, effect))
+
+    # Exact explicit identities are checked before case/quote normalization.
+    # Both clauses must refer to the same attributed enumeration. A second
+    # locator does not authorize combining assertions about distinct Classes.
+    if condition == "unavailable":
+        named = lambda token: (f"Enumeration {token} has no available values.",
+                               f"Enumeration {token} is retained without closure.")
+    else:
+        named = lambda token: (f"Enumeration {token} has a malformed value list.",
+                               f"Enumeration {token} is retained without closure.")
+    other_location = SourceLocation("$.model.contents[2]", "eOther", "Class")
+    for token in ("'eStatus'", '"eStatus"', "`eStatus`", "eStatus"):
+        msg, eff = named(token)
+        assert credited(observe(severity, "ALTERNATIVE_ENUM_LIST_NOTICE", msg, eff))
+    for token in ("'eOther'", '"eOther"', "`eOther`", "eOther", "'ESTATUS'"):
+        wrong_msg, wrong_eff = named(token)
+        correct_msg, correct_eff = named("'eStatus'")
+        assert not credited(observe(severity, code, wrong_msg, wrong_eff))
+        assert not credited(observe(severity, code, correct_msg, wrong_eff))
+        assert not credited(observe(severity, code, wrong_msg, correct_eff))
+    other_msg, other_eff = named("'eOther'")
+    correct_msg, correct_eff = named("'eStatus'")
+    both = (location, other_location)
+    assert not credited(observe(severity, code, correct_msg, other_eff, both))
+    assert not credited(observe(severity, code, message, effect, both))
+    assert not credited(observe(severity, code, other_msg, other_eff, both))
+    assert credited(observe(severity, code, correct_msg, correct_eff, both))
+    opaque = "Enum.'x'\nCase"
+    opaque_source = SourceLocation("$.model.contents[0]", opaque, "Class")
+    msg, eff = named(repr(opaque))
+    observed = observe(severity, code, msg, eff, (opaque_source,))
+    assert observed.kind == kind and "enumeration_subject:" + opaque in observed.facts
+    assert not credited(observe(severity, code, msg, eff))
+
+    if condition == "malformed":
+        # Derive the policy consequence solely from the effect, not the code,
+        # malformed condition, or result/outcome. Neither effect can stand in
+        # for its opposite; a bare omission claim is insufficient to say which
+        # transformation outcome was reported.
+        for eff, expected, opposite in (
+            ("Conversion aborted; no ontology is delivered.", "conversion_aborted", "conversion_continued"),
+            ("Processing continues.", "conversion_continued", "conversion_aborted"),
+            ("Conversion completed with errors.", "conversion_continued", "conversion_aborted"),
+            ("Malformed value list omitted; enumeration class retained without closure.",
+             "conversion_continued", "conversion_aborted"),
+        ):
+            observed = observe(severity, "ALT_ENUM_CONDITION", message, eff)
+            assert credited(observed) and expected in observed.facts and opposite not in observed.facts
+        assert not credited(observe(severity, code, message, "Malformed value list omitted."))
+        assert not credited(observe(severity, code, message + " Conversion aborted.", "Processing continues."))
+        assert not credited(observe(severity, code, message + " Processing continues.", "Conversion aborted."))
 
 
 @pytest.mark.parametrize("input_policy", POLICIES)

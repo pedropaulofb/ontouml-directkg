@@ -15522,3 +15522,28 @@ Additional temporary actual-conversion sensitivity probes used `T3_PROBE_MODE=<m
 | `alternate_wording`: alternative codes and equivalent unavailable / closure or non-array wording, retaining appropriate effect | Not run | 15 passed |
 
 The negative probes fail explicitly at the diagnostic interpretation boundary rather than crediting contradictory evidence. The two positive probes exercise real graphs, severity, policy outcomes and unchanged attribution in all 15 existing assertions. No full-suite or native Windows/macOS execution of this correction was performed. W2 remains separate. Pending independent Test Reviewer review of the corrected submission.
+
+### T3 remaining F1 and F3 correction after independent Test Reviewer NOT OK
+
+Reviewed and publication-base revision `463210896286cd93a04e4c7d144e4382639dd028`; F2 independently resolved, original contradictory-warning controls verified, remaining F1 and new F3 require correction. Original owner authorization and the same DK-CLS-10/11, DK-DIAG-04/05/13 specification basis apply. Both governing specification blobs, production and fixtures are unchanged.
+
+- **F1 (remaining):** Read actual recovery claims in the effect field as `conversion_aborted` or `conversion_continued` (including affirmative retention of the enumeration/mappings). Check contradictions across message and effect. A malformed-list diagnostic must report a determinate effect; the existing six `test_malformed_enumeration_collection_obeys_error_policy` cases require every attributed notice to report the policy-appropriate effect (abort for strict/tolerant, continuation for best-effort) independently of the already asserted actual outcome and RDF. The condition alone, opposite effect, or omission without recovery evidence earns no credit.
+- **F3:** Preserve explicit enumeration identifiers before generic normalization; compare the exact decoded ID (including case, punctuation and escapes) with actual structured Class locators. Claims about different explicit subjects are not combined, and an unnamed subject requires an unambiguous Class attribution. The `enumeration_subject:<ID>` fact identifies whose condition was observed; both existing T3 test families require `enumeration_subject:eStatus` in addition to the original exact source path/type/identifier, severity, policy and graph assertions. A correct locator for one Class cannot confer credit for a claim about a different Class, even with multiple locators.
+- **F2 (preserved):** No provisional diagnostic code is required. Equivalent affirmative wording remains recognized, without reassigning stabilized core code meanings. The raw diagnostic, severity, code, location(s) and multiplicity remain intact.
+
+The two existing harness nodes `tests/transformation/test_input_diagnostics.py::test_enumeration_value_list_diagnostic_reader_requires_complete_affirmative_meaning[unavailable]` and `[malformed]` (no stored fixture; DK-CLS-10/11 and DK-DIAG-04/05/13) now also check exact quoted, backtick and bare named subjects, case-sensitive mismatches, opaque escaped IDs, incorrect or mixed clause subjects, ambiguous multiple Class locators, correct explicit attribution among multiple locators, and effect-specific facts including reversed, contradictory and insufficient recovery claims. Both original behavioral node families retain all 15 IDs and their `classes/enumerations/input.json` fixture pairing; no new nodes or fixtures.
+
+**Validation:** Linux x86-64, Python 3.12.16 with the pinned test dependencies. Original T3 command above: 15 passed. Original neighboring/fixture selection with the same two extended harness nodes: 366 passed. Full collection all 10,249 IDs identical to base. Syntax, dependency and whitespace checks passed.
+
+Reused the temporary actual-conversion probe command recorded above, changing only `DiagnosticCollector.add` arguments in memory. All 15 behavioral nodes selected for each probe:
+
+| Mutation | Reviewed baseline | Corrected candidate |
+| --- | --- | --- |
+| `reverse_effect`: malformed strict/tolerant effect becomes `Processing continues.`; best-effort effect becomes `Conversion aborted; no ontology is delivered.` | 15 passed (6 false passes) | 6 failed at policy-effect assertion, 9 unaffected passed |
+| `wrong_subject`: warning message/effect name `Enumeration 'eOther'` as lacking values/retained without closure; malformed message names `Enumeration 'eOther'` as having a malformed value list; structured `eStatus` locator unchanged | 15 passed (15 false passes) | 15 rejected at interpretation boundary |
+| `correct_subject`: same alternate wording naming exact `eStatus` | Not run | 15 passed |
+| `contradict_message` / `contradict_effect` (previous warning probes) | Independently verified previously | 9 rejected, 6 unaffected passed each |
+| `contradict_malformed` (previous malformed-error probe) | Not run | 6 rejected, 9 unaffected passed |
+| `alternate_codes` / `alternate_wording` (previous F2 probes) | Independently verified previously | 15 passed each |
+
+No production, specification, fixture, workflow or unrelated test edits. Full-suite and native Windows/macOS execution of the correction were not performed. W2 remains separate; pending independent Test Reviewer re-review.
