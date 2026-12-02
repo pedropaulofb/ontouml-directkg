@@ -18,6 +18,7 @@ W3ID provides HTTP redirects, not the hosted documents or ontology content. Regi
 | Project entry point | `https://w3id.org/directkg/` |
 | Documentation website | `https://w3id.org/directkg/docs` |
 | Git repository | `https://w3id.org/directkg/git` |
+| Project issue tracker | `https://w3id.org/directkg/issues` |
 | PyPI distribution page (when available) | `https://w3id.org/directkg/pypi` |
 | Latest GitHub release (when available) | `https://w3id.org/directkg/releases/latest` |
 | Current DKGM ontology identity | `https://w3id.org/directkg/vocab/dkgm` |
@@ -28,7 +29,7 @@ These are **project and vocabulary PIDs**. They are different from the ontology 
 
 ## Registered identifiers
 
-The [upstream W3ID configuration at the migration commit](https://github.com/perma-id/w3id.org/blob/51c4025f381ede8f543bc27bf9ff8b2f1feb6612/ids/directkg/.htaccess) has **14 redirect-rule families**. The tables document configured mappings; they are not evidence of live HTTP responses or of the existence of every target.
+The inventory contains **15 redirect-rule families**, comprising the 14 from the [upstream W3ID configuration at the migration commit](https://github.com/perma-id/w3id.org/blob/51c4025f381ede8f543bc27bf9ff8b2f1feb6612/ids/directkg/.htaccess) and the additional issue-tracker rule contributed in [W3ID pull request #7370](https://github.com/perma-id/w3id.org/pull/7370). The tables document configured mappings; they are not evidence of live HTTP responses or of the existence of every target.
 
 PID paths in these tables are relative to `https://w3id.org/directkg`. Destination abbreviations expand to:
 
@@ -44,6 +45,7 @@ PID paths in these tables are relative to `https://w3id.org/directkg`. Destinati
 | `/` | Project homepage | `SITE/` | 302 | Same destination as `/docs` |
 | `/docs` | Documentation website | `SITE/` | 302 | Documentation entry point |
 | `/git` | Source repository | `REPO` | 302 | Project source |
+| `/issues` | Project issue tracker | `REPO/issues` | 302 | GitHub issue tracker |
 | `/pypi` | Python distribution page | `https://pypi.org/project/ontouml-directkg/` | 302 | Package availability not guaranteed |
 | `/releases/latest` | Latest GitHub release | `REPO/releases/latest` | 302 | Requires a published release |
 | `/releases/vX.Y.Z` | Specific GitHub release | `REPO/releases/tag/vX.Y.Z` | 302 | Matching tag may not exist |

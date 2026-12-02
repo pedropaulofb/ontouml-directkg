@@ -42,7 +42,7 @@ dependencies = ["rdflib==7.6.0", "PyYAML==6.0.3"]
 Homepage = "https://w3id.org/directkg/"
 Documentation = "https://w3id.org/directkg/docs"
 Repository = "https://w3id.org/directkg/git"
-Issues = "https://github.com/pedropaulofb/ontouml-directkg/issues"
+Issues = "https://w3id.org/directkg/issues"
 "DKGM Vocabulary" = "https://w3id.org/directkg/vocab/dkgm/docs"
 
 [project.scripts]
