@@ -93,6 +93,8 @@ A requested diagnostics-file delivery failure (I/O error, export-time/late alias
 
 ### Replacement-aware CLI aliasing
 
+The C13 requirements below govern aliases between output destinations. They do not establish protection for the supplied source JSON or `metadata.yaml`: callers remain responsible for choosing diagnostics and other output destinations that cannot damage either input, also when diagnostics are requested after abortion. See [Preserve your input files](output.md#preserve-your-input-files).
+
 DK-DIAG-04 (C13, Alternative B) distinguishes a protected destination entry from the filesystem object it identifies. The main ontology destination is protected in all provenance modes; the sidecar destination is additionally protected only when `--provenance sidecar` is active. An inactive sidecar-shaped path is not itself protected, but must still be assessed for aliasing with the main ontology destination.
 
 | Stage and condition | Specified treatment |
@@ -566,7 +568,7 @@ Contradictory nonnegative numeric bounds are transformable under every policy; d
 
 ---
 
-Governing rules: DK-DIAG-01–19; §§3.2–3.4; §15; DK-ATT-01; DK-CLS-01, 05–08, 11; DK-DAT-02–04; DK-GEN-03–06, 08–10, 12, including I1's recovery within list-valued metadata; DK-REL-01–07, 09–18, 20; DK-PROP-03–06; DK-LBL-01–02; DK-INV-01–02, 05–08, 10, 12; DK-INS-01–02; DK-HO-03–04; DK-IRI-03–05, 07, 10; baseline consolidated: **2026-11-29**; repository commit: `84db8aee43748d28b014fc70e628a963ad2febe1`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/84db8aee43748d28b014fc70e628a963ad2febe1/documentation/specification/transformation-specification.md).
+Governing rules: DK-DIAG-01–19; §§3.2–3.4; §15; DK-ATT-01; DK-CLS-01, 05–08, 11; DK-DAT-02–04; DK-GEN-03–06, 08–10, 12, including I1's recovery within list-valued metadata; DK-REL-01–07, 09–18, 20; DK-PROP-03–06; DK-LBL-01–02; DK-INV-01–02, 05–08, 10, 12; DK-INS-01–02; DK-HO-03–04; DK-IRI-03–05, 07, 10; baseline consolidated: **2026-12-02**; repository commit: `80d792ee8e1022087f6b1943e9bc372dd327ff6b`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/80d792ee8e1022087f6b1943e9bc372dd327ff6b/documentation/specification/transformation-specification.md).
 
 Accepted update: **RD-04 Decision 2 — Runtime, configuration, and artifact-delivery failure contract (Q1-A, Q1 Adjustment residual exit code `7`, Q2-A, Q3-A, Q4-A)** (project-owner formalization included in the cited consolidation).
 

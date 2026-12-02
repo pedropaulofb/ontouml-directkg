@@ -25,6 +25,8 @@ This is the canonical catalog of **specified controls and defaults**. The [inspe
 
 See [Identifiers and naming](identifiers.md) and [Labels, comments, and language](text.md) for the available identity/text explanations. See [Inverse properties](../mapping/inverses.md) for eligibility and construction, and [Derivations and material chains](../mapping/derivations-and-chains.md) for chain eligibility, ambiguity, and constraint treatment. [Metadata and provenance](../guides/metadata-and-provenance.md) describes its accepted whitelist and failure boundaries; [Diagnostics and recovery](diagnostics.md) explains policies, outcomes, and diagnostic conditions.
 
+When choosing `--output`, an active `--provenance sidecar` mode, and `--diagnostics-file` (or applicable Python operations), callers must ensure all destinations, including the derived sidecar path, preserve supplied inputs. See [Preserve your input files](output.md#preserve-your-input-files) for the data-loss warning and first-release responsibility boundary.
+
 ## Interface parity
 
 Every established ontology-transformation control must be available through both CLI and Python, with equivalent selectable behaviors, identical defaults, and the same transformation effects. Equivalent effective configurations invoke the same accepted transformation rules. This does not promise identical execution provenance across separate runs.
@@ -77,7 +79,7 @@ No independent ontology-IRI, format-selection, prefix-selection, sorting/canonic
 
 ---
 
-Governing rules: §3.2; §15; DK-GEN-04, 09–10; DK-IRI-01–02, 09–10; DK-LBL-01–02; DK-INV-01–02, 04–05, 10; DK-REL-01, 07, 10, 19; DK-ATT-04; DK-DIAG-04–07, 19; baseline consolidated: **2026-11-29**; repository commit: `84db8aee43748d28b014fc70e628a963ad2febe1`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/84db8aee43748d28b014fc70e628a963ad2febe1/documentation/specification/transformation-specification.md).
+Governing rules: §3.2; §15; DK-GEN-04, 09–10; DK-IRI-01–02, 09–10; DK-LBL-01–02; DK-INV-01–02, 04–05, 10; DK-REL-01, 07, 10, 19; DK-ATT-04; DK-DIAG-04–07, 19; baseline consolidated: **2026-12-02**; repository commit: `80d792ee8e1022087f6b1943e9bc372dd327ff6b`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/80d792ee8e1022087f6b1943e9bc372dd327ff6b/documentation/specification/transformation-specification.md).
 
 Accepted update: **RD-04 Decision 2 — Runtime, configuration, and artifact-delivery failure contract (Q1-A, Q1 Adjustment residual exit code `7`, Q2-A, Q3-A, Q4-A)** (project-owner formalization included in the cited consolidation).
 
