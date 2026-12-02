@@ -5435,6 +5435,9 @@ class _DirectKGInvocation(_UnboundInvocation):
             transformation_fault=transformation_fault, provenance_fault=provenance_fault,
             cli_faults=new_cli_faults)
         started = trace["conversion_started"]
+        provenance_mode = trace.get("provenance_mode")
+        # An inactive sidecar-shaped path may hold diagnostics JSON or another file.
+        active_sidecar_path = sidecar_path if provenance_mode == "sidecar" else None
         has_runtime_fault = any(f.kind == "runtime" for f in new_cli_faults)
         has_console_fault = any(f.kind in {"stdout", "stderr"} for f in new_cli_faults)
         has_diag_fault = any(f.kind == "diagnostics" for f in new_cli_faults)
@@ -5493,9 +5496,9 @@ class _DirectKGInvocation(_UnboundInvocation):
                     else None
                 )
                 sidecar_graph = (
-                    Graph().parse(sidecar_path, format="turtle")
-                    if sidecar_path is not None and sidecar_path.is_file()
-                    and not Path(sidecar_path).is_symlink()
+                    Graph().parse(active_sidecar_path, format="turtle")
+                    if active_sidecar_path is not None and active_sidecar_path.is_file()
+                    and not active_sidecar_path.is_symlink()
                     and native["outcome"] != "aborted"
                     and not has_delivery_fault
                     else None
@@ -5508,7 +5511,7 @@ class _DirectKGInvocation(_UnboundInvocation):
                         raise ImplementationUnavailable("Incomplete native CLI metadata-emission evidence")
                     from rdflib.util import from_n3
                     triples = tuple(tuple(from_n3(term) for term in triple) for triple in evidence["triples"])
-                    prov_fields = read_rdf_provenance(graph, sidecar_graph, trace.get("provenance_mode"))
+                    prov_fields = read_rdf_provenance(graph, sidecar_graph, provenance_mode)
                     observed = _ProvenanceNoReportCLIObservation(
                         graph, native["outcome"], observed_diagnostics,
                         native=native, diagnostics_exports=exports,
@@ -5530,7 +5533,11 @@ class _DirectKGInvocation(_UnboundInvocation):
                          f"stderr={completed.stderr.decode('utf-8', errors='replace')}")
             raise
         graph = Graph().parse(output_path, format="turtle") if output_path is not None and Path(output_path).is_file() else None
-        sidecar_graph = Graph().parse(sidecar_path, format="turtle") if sidecar_path is not None and sidecar_path.is_file() else None
+        sidecar_graph = (
+            Graph().parse(active_sidecar_path, format="turtle")
+            if active_sidecar_path is not None and active_sidecar_path.is_file()
+            else None
+        )
         evidence = trace.get("metadata")
         if (not isinstance(evidence, dict) or type(evidence.get("entries")) is not int
                 or evidence.get("entries") != evidence.get("returns") or evidence.get("active_frames") != 0
@@ -5539,7 +5546,7 @@ class _DirectKGInvocation(_UnboundInvocation):
         from rdflib.util import from_n3
         triples = tuple(tuple(from_n3(term) for term in triple) for triple in evidence["triples"])
         if graph is not None or sidecar_graph is not None:
-            prov_fields = read_rdf_provenance(graph, sidecar_graph, trace.get("provenance_mode"))
+            prov_fields = read_rdf_provenance(graph, sidecar_graph, provenance_mode)
             observed = _ProvenanceMetadataCLIObservation(
                 graph, report.outcomes[0], report.diagnostics, native=report.raw,
                 external_metadata_output=triples if graph is not None else (), **prov_fields)
