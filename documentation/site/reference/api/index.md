@@ -16,6 +16,8 @@ Start with the [Python guide](../../guides/python.md) for verified usage and fai
 
 Obtain the result from `convert`. Ontology serialization, file delivery and diagnostics export are explicit operations. Inspect the transformation outcome separately from delivery success; see [Exceptions](#exceptions) and the [Python guide](../../guides/python.md#diagnostics-and-aborts) for the implemented failure boundaries.
 
+The caller must choose safe file-delivery and diagnostics-export destinations, including any automatically derived active sidecar, even for later operations or diagnostics export after abortion. Unsafe destinations risk irreversible damage to supplied inputs. See [Preserve your input files](../output.md#preserve-your-input-files).
+
 ::: ontouml_directkg.ConversionResult
     options:
       heading_level: 3
@@ -113,4 +115,4 @@ The accepted specification (`§15`, `DK-DIAG-04–05`, `DK-GEN-10`) requires pro
 
 ---
 
-Governing rules: DOC-FRAMEWORK, §§2.3, 3.2–3.3, and 15; DK-GEN-09–10; DK-DIAG-04–05; approved documentation structure P22 and §9.2; baseline consolidated: **2026-11-29**; repository commit: `84db8aee43748d28b014fc70e628a963ad2febe1`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/84db8aee43748d28b014fc70e628a963ad2febe1/documentation/specification/transformation-specification.md). Except for the C13 input-validation observation identified above, concrete API names and representations above come from inspected source revision `8dcd8741b5bc9ec142a66b5803a4a9dd7eee8504`, not additional normative requirements.
+Governing rules: DOC-FRAMEWORK, §§2.3, 3.2–3.3, and 15; DK-GEN-09–10; DK-DIAG-04–05; approved documentation structure P22 and §9.2; baseline consolidated: **2026-12-02**; repository commit: `80d792ee8e1022087f6b1943e9bc372dd327ff6b`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/80d792ee8e1022087f6b1943e9bc372dd327ff6b/documentation/specification/transformation-specification.md). Except for the C13 input-validation observation identified above, concrete API names and representations above come from inspected source revision `8dcd8741b5bc9ec142a66b5803a4a9dd7eee8504`, not additional normative requirements.

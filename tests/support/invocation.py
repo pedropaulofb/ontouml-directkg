@@ -8,9 +8,10 @@ Never populate observations from expected fixtures or implement mappings here.
 """
 
 from ast import literal_eval
+from calendar import monthrange
 from dataclasses import dataclass, field, replace
 from collections import Counter
-from contextlib import contextmanager, nullcontext
+from contextlib import ExitStack, contextmanager, nullcontext
 import errno
 import json
 import inspect
@@ -228,7 +229,7 @@ class Fault:
     stdout, stderr, runtime, network.
     operation: read, construct, output_construct, serialize, encode, create, write, flush,
     write_unexpected, flush_unexpected, unexpected, pre_conversion, parser_setup, post_delivery,
-    enrich, emit_relations, result_construction, allocate_resources, allocate_inverses,
+    enrich, emit_relations, emit_metadata, result_construction, allocate_resources, allocate_inverses,
     allocate_name_fallbacks, unavailable. Bind to an observed implementation operation or standard I/O,
     including child-process I/O for CLI cases. Do not implement a replacement transformation,
     pre-return expected outcomes, or add production fault hooks to satisfy this protocol.
@@ -430,6 +431,12 @@ class Invocation(Protocol):
         """Read native conversion-return and post-delivery snapshots, independent of JSON."""
         ...
 
+    def cli_console_records(
+        self, process: CLIObservation, visible_events: tuple[tuple[Any, ...], ...]
+    ) -> tuple[Counter[bytes], Counter[bytes]]:
+        """Compare captured records with the CLI rendering of selected diagnostic fields."""
+        ...
+
     def diagnostic_mirror_records(
         self, process: CLIObservation, report: ReportObservation
     ) -> tuple[Counter[bytes], Counter[bytes]]:
@@ -554,6 +561,9 @@ class _UnboundInvocation:
     def cli_report_content(self, process):
         self._unavailable()
 
+    def cli_console_records(self, process, visible_events):
+        self._unavailable()
+
     def diagnostic_mirror_records(self, process, report):
         self._unavailable()
 
@@ -613,12 +623,25 @@ class _InputObservedPython(_PythonObservation):
         "conversion_started", "execution_trace", "diagnostics_exports"}
 
 
+_PROVENANCE_FIELDS = frozenset({
+    "provenance_roles", "configuration_controls", "configuration_format",
+    "configuration_literal", "software_version",
+    "transformation_provenance_output", "directkg_metadata_predicates",
+    "output_artifact_output", "output_artifact_evidence",
+    "output_filename", "output_format", "embedded_output_configuration",
+})
+
+
 class _MetadataPythonObservation(_PythonObservation):
     _available_fields = _PythonObservation._available_fields | {"external_metadata_output"}
 
 
 class _InputObservedMetadataPython(_InputObservedPython):
     _available_fields = _InputObservedPython._available_fields | {"external_metadata_output"}
+
+
+class _ProvenanceResultObservation(_InputObservedMetadataPython):
+    _available_fields = _InputObservedMetadataPython._available_fields | _PROVENANCE_FIELDS | {"sidecar_writes"}
 
 
 class _NativeInputObservedMetadataPython(_InputObservedMetadataPython):
@@ -628,11 +651,19 @@ class _NativeInputObservedMetadataPython(_InputObservedMetadataPython):
 
 
 class _ProvenanceObservedPython(_InputObservedMetadataPython):
-    _available_fields = _InputObservedMetadataPython._available_fields | {"operations"}
+    _available_fields = _InputObservedMetadataPython._available_fields | {"operations", "sidecar_writes"}
+
+
+class _ProvenanceResultObservedPython(_ProvenanceObservedPython):
+    _available_fields = _ProvenanceObservedPython._available_fields | _PROVENANCE_FIELDS
 
 
 class _MetadataCLIObservation(_BasicObservation):
     _available_fields = _BasicObservation._available_fields | {"external_metadata_output"}
+
+
+class _ProvenanceMetadataCLIObservation(_MetadataCLIObservation):
+    _available_fields = _MetadataCLIObservation._available_fields | _PROVENANCE_FIELDS
 
 
 class _InspectedControlSurface(_BoundFieldsOnly, ControlSurface):
@@ -641,6 +672,10 @@ class _InspectedControlSurface(_BoundFieldsOnly, ControlSurface):
 
 class _NoReportCLIObservation(_BasicObservation):
     _available_fields = _BasicObservation._available_fields | {"diagnostics_exports"}
+
+
+class _ProvenanceNoReportCLIObservation(_NoReportCLIObservation):
+    _available_fields = _NoReportCLIObservation._available_fields | {"external_metadata_output"} | _PROVENANCE_FIELDS
 
 
 class _LateProvenanceFaultCLIObservation(_BoundFieldsOnly, Observation):
@@ -863,6 +898,29 @@ def _fail_relation_emission(trace):
     return patch.object(conversion, "emit_relations", fail)
 
 
+def _fail_emit_metadata_value_error(trace):
+    """Raise ValueError at emit_metadata to verify ValueError isolation outside YAML loading."""
+    import inspect
+    from unittest.mock import patch
+    from ontouml_directkg import conversion
+
+    emit = conversion.emit_metadata
+    signature = inspect.signature(emit)
+
+    def fail(*args, **kwargs):
+        arguments = signature.bind(*args, **kwargs).arguments
+        error = ValueError("RD04-EMIT-METADATA-VALUE-418")
+        trace["transformation_failure"] = {
+            "stage": "emit_metadata",
+            "graph_size": len(arguments["graph"]),
+            "earlier_events": (),
+            "cause": str(error),
+        }
+        raise error
+
+    return patch.object(conversion, "emit_metadata", fail)
+
+
 def _fail_result_construction(trace):
     """Raise once when constructing a non-aborted result, allowing aborted-result construction."""
     import inspect
@@ -897,7 +955,7 @@ def _fail_result_construction(trace):
 
 
 def _transformation_fault(faults):
-    for operation in ("emit_relations", "result_construction",
+    for operation in ("emit_relations", "emit_metadata", "result_construction",
                       "allocate_resources", "allocate_inverses", "allocate_name_fallbacks"):
         if faults == (Fault("transformation", operation),):
             return operation
@@ -983,6 +1041,92 @@ def _fail_required_provenance(trace):
     return patch.object(provenance, "construct_provenance", fail)
 
 
+def _fail_optional_enrichment(trace):
+    """Inject a failure at the real optional provenance-location enrichment boundary."""
+    import inspect
+    from unittest.mock import patch
+    from ontouml_directkg import provenance
+
+    locate = provenance._artifact_location
+    signature = inspect.signature(locate)
+    trace["optional_enrichment_probe"] = {
+        "module": locate.__module__,
+        "name": locate.__qualname__,
+        "calls": [],
+    }
+
+    def fail(*args, **kwargs):
+        bound = signature.bind(*args, **kwargs)
+        path = bound.arguments.get("path")
+        error = OSError("DKGEN11-OPTIONAL-LOCATION")
+        trace["optional_enrichment_probe"]["calls"].append(
+            {"path": path, "cause": str(error), "operation": "enrich"}
+        )
+        raise error
+
+    return patch.object(provenance, "_artifact_location", fail)
+
+
+def _metadata_read_fault(faults):
+    if len(faults) == 1 and faults[0].kind == "metadata" and faults[0].operation == "read":
+        return faults[0]
+    return None
+
+
+def _fail_metadata_read(target_path, trace):
+    """Inject PermissionError at the real metadata-read boundary for the target path."""
+    import errno
+    import os
+    import sys
+    from pathlib import Path
+    from unittest.mock import patch
+    from ontouml_directkg import metadata as metadata_mod
+
+    read_fn = metadata_mod.read_metadata
+    read_code = read_fn.__code__
+    original_read_bytes = Path.read_bytes
+    target = Path(target_path) if target_path is not None else None
+    try:
+        resolved_target = target.resolve() if target is not None else None
+    except OSError:
+        resolved_target = None
+
+    trace["metadata_read_probe"] = {
+        "module": read_fn.__module__,
+        "name": read_fn.__qualname__,
+        "target": str(target) if target is not None else None,
+        "calls": [],
+    }
+
+    def _matches(path_obj):
+        if target is None:
+            return True
+        if path_obj == target:
+            return True
+        if resolved_target is not None:
+            try:
+                return path_obj.resolve() == resolved_target
+            except OSError:
+                return False
+        return False
+
+    def failing_read_bytes(self):
+        caller = sys._getframe(1)
+        if caller.f_code is read_code and _matches(Path(self)):
+            error = PermissionError(errno.EACCES, os.strerror(errno.EACCES), str(self))
+            trace["metadata_read_probe"]["calls"].append({
+                "path": str(self),
+                "operation": "read",
+                "error_type": type(error).__name__,
+                "errno": error.errno,
+                "cause": str(error),
+            })
+            raise error
+        return original_read_bytes(self)
+
+    return patch.object(Path, "read_bytes", failing_read_bytes)
+
+
 _CLI_OBSERVER = '''\
 import argparse
 import atexit
@@ -1031,6 +1175,8 @@ transformation_fault = os.environ.get("DIRECTKG_TEST_TRANSFORMATION_FAULT")
 provenance_fault = os.environ.get("DIRECTKG_TEST_PROVENANCE_FAULT") == "construct"
 if transformation_fault == "emit_relations":
     _fail_relation_emission(trace).start()
+elif transformation_fault == "emit_metadata":
+    _fail_emit_metadata_value_error(trace).start()
 elif transformation_fault == "result_construction":
     _fail_result_construction(trace).start()
 elif transformation_fault:
@@ -1168,7 +1314,11 @@ for _fault in cli_faults:
             return _FailingFailuresDeliveryResult(real_delivered)
         _delivery_mod.deliver = _post_delivery_runtime_fail
 
-_diag_write_fault = any(f["kind"] == "diagnostics" and f["operation"] in {"create", "write"} for f in cli_faults)
+_metadata_read_faults = [f for f in cli_faults if f["kind"] == "metadata" and f["operation"] == "read"]
+if len(_metadata_read_faults) == 1:
+    _fail_metadata_read(_metadata_read_faults[0].get("path"), trace).start()
+
+_diag_write_fault = any(f["kind"] == "diagnostics" and f["operation"] == "write" for f in cli_faults)
 write_bytes = Path.write_bytes
 
 def observed_write_bytes(path, data):
@@ -1233,6 +1383,7 @@ def finish():
         # Copy the actual public result after CLI delivery has finished. Do not
         # call export_report/asdict or read its report to obtain these records.
         trace["native_report"] = report_snapshot(native_result)
+        trace["provenance_mode"] = getattr(native_result, "provenance_mode", None)
         if probe is not None:
             trace["ontology_serialization"] = probe.snapshot(native_result)
     with open(os.environ["DIRECTKG_TEST_CLI_TRACE"], "w", encoding="utf-8") as output:
@@ -1251,12 +1402,17 @@ def _observe_python_input():
     profiling. No function is replaced and no rejection is inferred from input
     options. Preserve any existing profile hook and refuse incomplete evidence.
     """
+    from ontouml_directkg import delivery
     from ontouml_directkg.conversion import read_project
     from ontouml_directkg.diagnostics import export_report
 
     reader_code, writer_code = read_project.__code__, export_report.__code__
+    deliver_code = delivery.deliver.__code__
+    write_artifact_code = delivery._write_artifact.__code__
+    write_bytes_code = Path.write_bytes.__code__
+    write_text_code = Path.write_text.__code__
     trace = {"input_reader": read_project, "report_writer": export_report,
-             "conversion_started": False, "diagnostics_exports": []}
+             "conversion_started": False, "diagnostics_exports": [], "sidecar_writes": []}
     previous = sys.getprofile()
 
     def observe(frame, event, argument):
@@ -1265,6 +1421,14 @@ def _observe_python_input():
                 trace["conversion_started"] = True
             elif frame.f_code is writer_code:
                 trace["diagnostics_exports"].append(Path(frame.f_locals["destination"]))
+            elif frame.f_code is deliver_code:
+                trace["sidecar_writes"].append(Path(frame.f_locals["destination"]))
+            elif frame.f_code is write_artifact_code:
+                trace["sidecar_writes"].append(Path(frame.f_locals["destination"]))
+            elif frame.f_code in {write_bytes_code, write_text_code}:
+                path = Path(frame.f_locals["self"])
+                if path.name.endswith(".provenance.ttl"):
+                    trace["sidecar_writes"].append(path)
         if previous is not None:
             previous(frame, event, argument)
 
@@ -1292,8 +1456,9 @@ def _run_observed_cli(command, workdir, *, ontology_fault=None, transformation_f
         directory = Path(directory)
         observers = tuple(map(inspect.getsource, (_MetadataCapture, _OntologySerializationProbe,
                                                    _native_diagnostic_fields, _fail_relation_emission,
+                                                   _fail_emit_metadata_value_error,
                                                    _fail_result_construction, _force_escaped_id_collision,
-                                                   _fail_required_provenance)))
+                                                   _fail_required_provenance, _fail_metadata_read)))
         (directory / "sitecustomize.py").write_text("\n".join((*observers, _CLI_OBSERVER)), encoding="utf-8")
         trace_path = directory / "execution.json"
         environment = dict(os.environ)
@@ -1331,6 +1496,11 @@ def _run_observed_cli(command, workdir, *, ontology_fault=None, transformation_f
             if (not isinstance(network, dict) or network.get("active") is not True
                     or not isinstance(network.get("attempts"), list)):
                 raise ImplementationUnavailable("Incomplete CLI network-attempt evidence")
+        if any((f.kind, f.operation) == ("metadata", "read") for f in cli_faults):
+            metadata_probe = trace.get("metadata_read_probe")
+            if (not isinstance(metadata_probe, dict)
+                    or not isinstance(metadata_probe.get("calls"), list)):
+                raise ImplementationUnavailable("Incomplete CLI metadata-read fault evidence")
         return completed, trace
 
 
@@ -1340,6 +1510,8 @@ _DIAGNOSTIC_KINDS = {
     "ONTOLOGY_DELIVERY": "ontology_delivery", "SIDECAR_DELIVERY": "sidecar_delivery",
     "MISSING_SOURCE_ID": "missing_id", "INVALID_SOURCE_ID": "invalid_id",
     "FAILED_RELATION": "failed_relation", "DUPLICATE_SOURCE_ID": "duplicate_id",
+    "ENUMERATION_VALUES_UNAVAILABLE": "enumeration_values_unavailable",
+    "MALFORMED_ENUMERATION_VALUES": "malformed_enumeration_values",
     "UNTRANSFORMABLE_ENUMERATION_VALUE": "invalid_enumeration_value",
     "ABSTRACTNESS_ANNOTATION": "abstractness", "MISSING_CLASS_NAME": "missing_name",
     "MISSING_NAME": "missing_name", "GENERIC_ID_FALLBACK": "generic_id_fallback",
@@ -1368,6 +1540,8 @@ _DIAGNOSTIC_KINDS = {
     "INVALID_PROPERTY_REFERENCES": "invalid_property_references",
     "AMBIGUOUS_PROJECT_LANGUAGE": "ambiguous_language",
     "UNSUPPORTED_RELATION_CONNECTOR": "unsupported_connector",
+    "COMPARATIVE_NAMING": "comparative_naming",
+    "UNSUPPORTED_COMPARATIVE_DERIVATION": "comparative_derivation_semantics",
 }
 
 
@@ -1408,6 +1582,114 @@ def relation_end_comment_meanings(graph, subject):
                 yield CommentMeaning(subject, literal, "isReadOnly", True, context=context)
             else:
                 yield CommentMeaning(subject, literal, "aggregationKind", aggregation.upper(), context=context)
+
+
+def generated_comment_meanings(graph, subject=None, *, ignore_literals=()):
+    """Read actual generated-comment meanings from an RDF graph.
+
+    Reuses ``relation_end_comment_meanings`` for association-end read-only and
+    aggregation comments, and reads class/attribute/relation/end flag,
+    abstract-stereotype, boundary-stereotype and classifier-order comments from
+    actual ``rdfs:comment`` literals without inspecting source JSON or fixtures.
+    Any unrecognized ``rdfs:comment`` outside ``ignore_literals`` raises
+    ``ImplementationUnavailable`` so unfamiliar wording cannot pass silently.
+    """
+    from rdflib.namespace import RDFS
+
+    ignored = set(ignore_literals)
+    order_re = re.compile(r"OntoUML classifier order: (.*)\.", re.DOTALL)
+    boundary_re = re.compile(
+        r"Declared OntoUML property stereotype(?: on the (source|target) association end)?: (begin|end)\."
+    )
+    abstract_stereo_re = re.compile(r"(?:ontouml\s+)?(?:class\s+)?stereotype\s*[:=]\s*abstract\.?")
+    bool_flag_re = re.compile(
+        r"(?:ontouml\s+)?(class|attribute|relation|source(?:\s+association)?\s+end|target(?:\s+association)?\s+end)\s+"
+        r"(isabstract|isderived|isextensional|isreadonly|isordered)\s*[:=]\s*(true|false)\.?"
+    )
+    attr_meta_re = re.compile(
+        r"(?:ontouml source metadata:\s*)?(?:this\s+)?attribute\s+is\s+(not\s+)?(?:(read[- ]only)|(ordered))\.?"
+    )
+    end_order_re = re.compile(
+        r"(?:ontouml source metadata:\s*)?(?:the\s+)?(source|target)\s+(?:association\s+)?end\s+is\s+(not\s+)?ordered\.?"
+    )
+    end_meta_re = re.compile(
+        r"(?:ontouml source metadata:\s*)?(?:the )?(source|target) (?:association )?end\b"
+        r"\s*:?\s*(?:(?:is )?(read[- ]only)|(?:has |uses |is marked with )?(shared|composite) aggregation)"
+    )
+
+    def _ctx(raw: str) -> str:
+        if raw.startswith("source"):
+            return "source_end"
+        if raw.startswith("target"):
+            return "target_end"
+        return raw
+
+    subjects = (subject,) if subject is not None else tuple(dict.fromkeys(graph.subjects(RDFS.comment, None)))
+    meanings = []
+    for subj in subjects:
+        end_by_literal = {}
+        for item in relation_end_comment_meanings(graph, subj):
+            end_by_literal.setdefault(item.literal, []).append(item)
+        for literal in graph.objects(subj, RDFS.comment):
+            if literal in ignored:
+                continue
+            if not isinstance(literal, Literal):
+                raise ImplementationUnavailable(
+                    f"Generated comment meaning is not bound for non-literal RDF statement: {(subj, RDFS.comment, literal)!r}"
+                )
+            text = str(literal)
+            english = literal.language == "en"
+            order_match = order_re.fullmatch(text)
+            if order_match is not None:
+                val = "*" if order_match[1] == "orderless (*)" else order_match[1]
+                meanings.append(CommentMeaning(subj, literal, "order", val, context="class", english=english))
+                continue
+            boundary_match = boundary_re.fullmatch(text)
+            if boundary_match is not None:
+                end, stereo = boundary_match.groups()
+                ctx = f"{end}_end" if end else "attribute"
+                meanings.append(CommentMeaning(subj, literal, "stereotype", stereo, context=ctx, english=english))
+                continue
+            clauses = [c.strip() for c in re.split(r"[.;!\n]|\s+and\s+(?=(?:the )?(?:source|target)\b)", text.casefold()) if c.strip()]
+            if not clauses:
+                raise ImplementationUnavailable(
+                    f"Generated comment meaning is not bound for empty RDF comment: {(subj, RDFS.comment, literal)!r}"
+                )
+            parsed = []
+            unrecognized = False
+            used_end_reader = False
+            for clause in clauses:
+                if abstract_stereo_re.fullmatch(clause):
+                    parsed.append(CommentMeaning(subj, literal, "stereotype", "abstract", context="class", english=english))
+                elif (m := bool_flag_re.fullmatch(clause)) is not None:
+                    field_name = {
+                        "isabstract": "isAbstract",
+                        "isderived": "isDerived",
+                        "isextensional": "isExtensional",
+                        "isreadonly": "isReadOnly",
+                        "isordered": "isOrdered",
+                    }[m[2]]
+                    parsed.append(CommentMeaning(subj, literal, field_name, m[3] == "true", context=_ctx(m[1]), english=english))
+                elif (m := attr_meta_re.fullmatch(clause)) is not None:
+                    negated, ro, ordered = m.groups()
+                    field_name = "isReadOnly" if ro is not None else "isOrdered"
+                    parsed.append(CommentMeaning(subj, literal, field_name, negated is None, context="attribute", english=english))
+                elif (m := end_order_re.fullmatch(clause)) is not None:
+                    parsed.append(CommentMeaning(subj, literal, "isOrdered", m[2] is None, context=f"{m[1]}_end", english=english))
+                elif end_meta_re.fullmatch(clause) is not None and literal in end_by_literal:
+                    if not used_end_reader:
+                        parsed.extend(end_by_literal[literal])
+                        used_end_reader = True
+                else:
+                    unrecognized = True
+                    break
+            if unrecognized or not parsed:
+                raise ImplementationUnavailable(
+                    "Generated comment meaning is not bound for this observed RDF statement; "
+                    f"inspect and adapt its actual wording: {(subj, RDFS.comment, literal)!r}"
+                )
+            meanings.extend(parsed)
+    return tuple(meanings)
 
 
 def dkgm_chain_facts(message, effect):
@@ -1628,6 +1910,26 @@ def _diagnostic_destination_pattern(destination):
     return re.compile(rf"(?<![\w./\\]){path}" + end)
 
 
+def _detailed_yaml_date_constructor_failure(detail):
+    """Recognize detailed calendar-range errors emitted by Python 3.14.
+
+    Check the stated numbers for consistency, rather than accepting arbitrary
+    ValueError wording or freezing the specific invalid date in a fixture.
+    """
+    day_error = re.fullmatch(
+        r"day ([0-9]{1,2}) must be in range 1\.\.(28|29|30|31) for month "
+        r"([1-9]|1[0-2]) in year ([1-9][0-9]{0,3})", detail)
+    if day_error:
+        day, last, month, year = map(int, day_error.groups())
+        return last == monthrange(year, month)[1] and not 1 <= day <= last
+    component_error = re.fullmatch(r"(month|year) must be in 1\.\.(12|9999), not ([0-9]{1,5})", detail)
+    if component_error:
+        component, last, value = component_error.groups()
+        limit = 12 if component == "month" else 9999
+        return int(last) == limit and not 1 <= int(value) <= limit
+    return False
+
+
 def metadata_file_failure_diagnostic(record, path, failure, *, aborted):
     """C13: bind a whole-file metadata failure and its policy effect to native prose.
 
@@ -1683,13 +1985,18 @@ def metadata_file_failure_diagnostic(record, path, failure, *, aborted):
             expected_reason = {
                 "missing": r"(?:\[errno 2\] )?(?:no such file or directory|file not found|file does not exist)",
                 "unreadable": r"(?:\[errno (?:21|13)\] )?(?:is a directory|permission denied|not a regular file)",
-                "malformed": (r"(?:invalid yaml|malformed yaml|yaml (?:syntax|parse|parsing) error"
+                "malformed": (r"(?:invalid yaml|malformed yaml|yaml (?:syntax|parse|parsing|constructor|construction|value) error"
+                              r"|invalid (?:yaml )?(?:date|timestamp|value)"
+                              r"|day is out of range for month|month must be in 1\.\.12|year (?:-?\d+ )?is out of range"
+                              r"|hour must be in 0\.\.23|minute must be in 0\.\.59|second must be in 0\.\.59"
+                              r"|could not determine a constructor for the tag [^\n]+"
                               r"|while (?:parsing|scanning) [a-z][a-z -]* expected [a-z][a-z -]*, but found "
                               r"(?:'[^']+'|\"[^\"]+\")(?: in \"<byte string>\", line \d+, column \d+: [^;]+ \^)?)"),
             }[failure]
             # The actual YAML parser may append a source excerpt and location;
             # do not freeze that excerpt or demand a particular parser token.
-            if not re.fullmatch(rf"(?:{expected_reason})(?:: ['\"]?{marker}['\"]?)?", detail):
+            if not (re.fullmatch(rf"(?:{expected_reason})(?:: ['\"]?{marker}['\"]?)?", detail)
+                    or (failure == "malformed" and _detailed_yaml_date_constructor_failure(detail))):
                 return False
         # DK-GEN-09 requires a whole-file read/parse failure to be reported,
         # not an errno, parser token, or more specific explanation. If a cause
@@ -1870,6 +2177,48 @@ def reports_older_ontology_retained(record, destination):
     return bool(claims) and all(not _excluded_diagnostic_claim(clause, match) for clause, match in claims)
 
 
+def reports_older_sidecar_retained(record, destination):
+    """Read retention of the pre-existing provenance sidecar at the requested path."""
+    severity, code, message, effect, sources, _ = record
+    if severity != "ERROR" or code in {
+        "PLACEHOLDER_BASE", "UNPROCESSABLE_DOCUMENT", "DUPLICATE_SOURCE_ID", "UNKNOWN_INFORMATION",
+        "REQUIRED_PROVENANCE", "INTERNAL_TRANSFORMATION_FAILURE", "ONTOLOGY_DELIVERY",
+    }:
+        return False
+    if sources and not any(source[0] == str(destination) for source in sources):
+        return False
+    identifies_destination = any(source[0] == str(destination) for source in sources)
+    if not identifies_destination:
+        msg_body, _, context = message.partition(" Sources: ")
+        identifies_destination = bool(
+            _diagnostic_destination_pattern(destination).search(msg_body)
+            or repr(str(destination)) in msg_body
+            or _diagnostic_destination_pattern(destination).search(context.split(" Generated IRI: ", 1)[0])
+        )
+    if not identifies_destination:
+        return False
+    older = r"\b(?:older|old|existing|previous|prior|pre-existing) (?:(?:provenance )?sidecar(?: file)?|file|artifact|destination)\b"
+    sidecar_ref = r"\b(?:the |its )?(?:provenance )?sidecar(?: file)?\b"
+    target = rf"(?:{older}|{sidecar_ref}|<destination>|\b(?:the|requested) (?:sidecar )?destination(?: file)?\b)"
+    state = (r"\b(?:not (?:updated|changed|modified|overwritten|replaced)"
+             r"|unchanged|untouched|intact|preserved|retained|exactly as it was)\b")
+    change = r"\b(?:updated|changed|modified|overwritten|replaced|deleted|truncated)\b"
+    active_change = rf"\b(?:overwrote|overwrite|replaced|updated|modified|deleted|truncated) (?:the )?{target}"
+    other_location = r"\b(?:backup|elsewhere|another (?:path|file|location))\b|\b(?:at|in|under|as|to) ['\"]?(?:/|[a-z]:[\\/])"
+    claims = []
+    for clause in _delivery_clauses(message, effect, destination):
+        if any(not _excluded_diagnostic_claim(clause, match) for match in re.finditer(active_change, clause)):
+            return False
+        for reference in re.finditer(target, clause):
+            following = re.split(r"\b(?:(?:main |delivered |generated |in-memory )?(?:ontology|graph))\b",
+                                 clause[reference.end():], maxsplit=1)[0]
+            if any(not _excluded_diagnostic_claim(following, match) for match in re.finditer(change, following)):
+                return False
+            if not re.search(other_location, following):
+                claims.extend((following, match) for match in re.finditer(state, following))
+    return bool(claims) and all(not _excluded_diagnostic_claim(clause, match) for clause, match in claims)
+
+
 def transformation_failure_diagnostic(severity, message, effect, cause, *, stage="emit_relations"):
     """Read an affirmative failure at the observed stage and its observed cause."""
     if severity != "ERROR":
@@ -1899,6 +2248,18 @@ def transformation_failure_diagnostic(severity, message, effect, cause, *, stage
             rf"(?:class(?:es)?|relations?|relationships?|metadata|provenance) (?:{operation}|reading)|"
             rf"(?:{operation}|reading) of (?:the )?{other}|"
             rf"(?:{action}|reading) (?:the )?{other})\b"
+        )
+    elif stage == "emit_metadata":
+        metadata_noun = r"(?:external )?metadata(?: (?:emission|output|annotations?))?"
+        stage_pattern = re.compile(
+            rf"\b(?:emit_metadata|{metadata_noun} {operation}|{operation} of (?:the )?{metadata_noun}"
+            rf"|{action} (?:the )?{metadata_noun})\b"
+        )
+        other = r"(?:classes|relations?|relationships?|provenance|result(?: construction)?)"
+        different_stage = re.compile(
+            rf"\b(?:emit_classes|emit_relations|read_metadata|construct_provenance|result_construction|"
+            rf"(?:class(?:es)?|relations?|relationships?|provenance) {operation}|"
+            rf"(?:{operation} of|{action}) (?:the )?{other})\b"
         )
     else:
         raise ValueError(f"Unsupported transformation failure stage: {stage!r}")
@@ -3966,6 +4327,16 @@ def _observed_diagnostics(events, *, retain_unclassified=False):
         wording = (event.message + " " + event.effect).casefold()
         facts = dkgm_chain_facts(event.message, event.effect)
         kind = _DIAGNOSTIC_KINDS.get(event.code)
+        # T3: the codes identify the inspected renderer, not normative codes.
+        # Credit the actual reported condition/omission, not the code alone.
+        if kind == "enumeration_values_unavailable" and re.match(
+                r"^No enumeration values were available; enumeration closure is omitted\.",
+                event.message, re.I):
+            facts.update({"no_values_available", "closure_omitted"})
+        if kind == "malformed_enumeration_values" and re.fullmatch(
+                r"Enumeration literals must be a collection of source Literal elements\.",
+                event.message, re.I):
+            facts.add("malformed_enumeration_values")
         if event.severity == "ERROR":
             hierarchy_conditions = {condition for condition, _ in _hierarchy_condition_claims(event.message)}
             if hierarchy_conditions & {"mixed_set", "mixed_edge"}:
@@ -4184,8 +4555,15 @@ def _observed_diagnostics(events, *, retain_unclassified=False):
                 facts.add("distinct_identifiers")
         if event.code == "RELATION_SET_COMPLETENESS" and "coverage is not represented" in wording:
             facts.add("coverage_not_represented")
-        if event.code == "ORDERING_ANNOTATION" and "value order is not represented" in wording:
-            facts.add("ordering_not_represented")
+        if event.code == "ORDERING_ANNOTATION":
+            if "ordering is documented" in wording:
+                facts.add("preserved_as_annotation")
+            if "value order is not represented" in wording:
+                facts.add("ordering_not_represented")
+        if event.code == "DERIVED_STATUS_ANNOTATION" and "supplies no derivation rule" in wording:
+            facts.add("no_derivation_rule_supplied")
+        if event.code == "EXTENSIONALITY_ANNOTATION" and "essential-parthood semantics are not enforced" in wording:
+            facts.add("essential_parthood_not_enforced")
         if event.code == "VOID_DATATYPE":
             if "void" in wording: facts.add("void")
             if "without a range" in wording: facts.add("range_omitted")
@@ -4242,42 +4620,201 @@ def _observed_diagnostics(events, *, retain_unclassified=False):
     return tuple(observed)
 
 
-def _delivery_provenance(result):
-    """Read deliverable metadata from the native ontology or separate graph."""
+_STANDARD_METADATA_PREFIXES = (
+    "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "http://www.w3.org/2000/01/rdf-schema#",
+    "http://www.w3.org/2002/07/owl#",
+    "http://www.w3.org/2001/XMLSchema#",
+    "http://purl.org/dc/terms/",
+    "http://purl.org/dc/elements/1.1/",
+    "http://www.w3.org/ns/dcat#",
+    "https://w3id.org/mod#",
+    "http://www.w3.org/ns/prov#",
+    "http://spdx.org/rdf/terms#",
+    "http://schema.org/",
+    "https://schema.org/",
+    "http://purl.org/vocab/vann/",
+    "http://www.w3.org/2004/02/skos/core#",
+    "http://xmlns.com/foaf/0.1/",
+)
+
+
+def read_rdf_provenance(ontology_graph, provenance_graph=None, provenance_mode=None):
+    """Read provenance roles, configuration, software version and artifact evidence from actual RDF."""
     import yaml
+    from rdflib import Namespace
     from rdflib.namespace import DCTERMS, OWL, PROV, RDF
 
-    graph = result.provenance if result.provenance is not None else result.ontology
-    if graph is None:
+    if ontology_graph is None and provenance_graph is None:
         return {}
-    roots = set(result.ontology.subjects(RDF.type, OWL.Ontology))
-    activities = {activity for root in roots for activity in graph.objects(root, PROV.wasGeneratedBy)}
-    configurations = {entity for activity in activities for entity in graph.objects(activity, PROV.used)
-                      if list(graph.objects(entity, PROV.value))}
-    outputs = {entity for root in roots for entity in graph.subjects(DCTERMS.isFormatOf, root)}
+    spdx = Namespace("http://spdx.org/rdf/terms#")
+    schema_prefixes = ("http://schema.org/", "https://schema.org/")
+    prov_ns = str(PROV)
+    spdx_ns = str(spdx)
+    provenance_types = {
+        PROV.Activity, PROV.Entity, PROV.SoftwareAgent, spdx.Checksum,
+        URIRef("http://schema.org/SoftwareApplication"),
+        URIRef("https://schema.org/SoftwareApplication"),
+    }
+    provenance_links = {PROV.wasGeneratedBy, PROV.used, PROV.wasAssociatedWith, spdx.checksum}
+
+    def ontology_provenance_triples(graph):
+        if graph is None:
+            return ()
+        subjects = set()
+        for rdf_type in provenance_types:
+            subjects.update(graph.subjects(RDF.type, rdf_type))
+        for link in provenance_links:
+            subjects.update(graph.objects(None, link))
+        subjects.update(graph.subjects(DCTERMS.isFormatOf, None))
+        found = []
+        for s, p, o in graph:
+            if (s in subjects or p in {DCTERMS.isFormatOf, DCTERMS.format}
+                    or any(isinstance(term, URIRef) and (
+                        str(term).startswith(prov_ns) or str(term).startswith(spdx_ns)
+                        or str(term).startswith(schema_prefixes)
+                    ) for term in (s, p, o))):
+                found.append((s, p, o))
+        return tuple(found), subjects
+
+    ont_prov_triples, ont_prov_subjects = (
+        ontology_provenance_triples(ontology_graph) if ontology_graph is not None else ((), set())
+    )
+    transformation_provenance_output = (
+        tuple(provenance_graph) + ont_prov_triples
+        if provenance_graph is not None
+        else ont_prov_triples
+    )
+
+    roots = set(ontology_graph.subjects(RDF.type, OWL.Ontology)) if ontology_graph is not None else set()
+    directkg_predicates = set()
+    if provenance_graph is not None:
+        for _, predicate, _ in provenance_graph:
+            text = str(predicate)
+            lowered = text.casefold()
+            if ("directkg" in lowered or "dkgm" in lowered or "ontouml" in lowered
+                    or not text.startswith(_STANDARD_METADATA_PREFIXES)):
+                directkg_predicates.add(predicate)
+    if ontology_graph is not None:
+        checked_subjects = roots | ont_prov_subjects
+        for subject, predicate, _ in ontology_graph:
+            text = str(predicate)
+            lowered = text.casefold()
+            if "directkg" in lowered or "dkgm" in lowered or "ontouml" in lowered:
+                directkg_predicates.add(predicate)
+            elif subject in checked_subjects and not text.startswith(_STANDARD_METADATA_PREFIXES):
+                directkg_predicates.add(predicate)
+
+    graph = provenance_graph if provenance_graph is not None else ontology_graph
+    activities = tuple(sorted({
+        activity
+        for root in roots
+        for activity in graph.objects(root, PROV.wasGeneratedBy)
+        if (activity, RDF.type, PROV.Activity) in graph
+    }, key=str))
+    software = tuple(sorted({
+        agent
+        for activity in activities
+        for agent in graph.objects(activity, PROV.wasAssociatedWith)
+        if (agent, RDF.type, PROV.SoftwareAgent) in graph
+        and any((agent, RDF.type, URIRef(ns + "SoftwareApplication")) in graph for ns in schema_prefixes)
+        and any("directkg" in str(term).lower()
+                for _, _, obj in graph.triples((agent, None, None))
+                for term in (agent, obj))
+    }, key=str))
+    versions = {
+        str(val)
+        for agent in software
+        for ns in schema_prefixes
+        for val in graph.objects(agent, URIRef(ns + "softwareVersion"))
+        if isinstance(val, Literal) and str(val)
+    }
+    if len(versions) > 1:
+        raise ImplementationUnavailable("Conflicting native softwareVersion literals in provenance")
+    software_version = next(iter(versions), None)
+
+    used = {
+        entity
+        for activity in activities
+        for entity in graph.objects(activity, PROV.used)
+        if (entity, RDF.type, PROV.Entity) in graph
+    }
+    configurations = tuple(sorted({
+        entity for entity in used if list(graph.objects(entity, PROV.value))
+    }, key=str))
     values = {literal for entity in configurations for literal in graph.objects(entity, PROV.value)}
     if len(values) > 1:
         raise ImplementationUnavailable("Interpret multiple native output configuration literals")
     literal = next(iter(values), None)
-    settings = {} if literal is None else yaml.safe_load(str(literal))
-    if not isinstance(settings, dict):
-        raise ImplementationUnavailable("Read the actual native configuration YAML mapping")
+    settings = None
+    if literal is not None:
+        settings = yaml.safe_load(str(literal))
+        if not isinstance(settings, dict):
+            raise ImplementationUnavailable("Read the actual native configuration YAML mapping")
+    config_formats = {
+        str(fmt) for entity in configurations for fmt in graph.objects(entity, DCTERMS.format)
+    }
+    if len(config_formats) > 1:
+        raise ImplementationUnavailable("Interpret multiple native configuration format literals")
+    raw_cfg_fmt = next(iter(config_formats), None)
+    configuration_format = (
+        "yaml" if raw_cfg_fmt is not None and "yaml" in raw_cfg_fmt.casefold() else raw_cfg_fmt
+    )
+
+    sources = tuple(sorted({
+        entity for entity in used
+        if entity not in configurations
+        and any("json" in str(fmt).casefold() for fmt in graph.objects(entity, DCTERMS.format))
+    }, key=str))
+    metadata_entities = tuple(sorted({
+        entity for entity in used
+        if entity not in configurations and entity not in sources
+        and any("yaml" in str(fmt).casefold() for fmt in graph.objects(entity, DCTERMS.format))
+    }, key=str))
+    outputs = tuple(sorted({
+        entity for root in roots for entity in graph.subjects(DCTERMS.isFormatOf, root)
+    }, key=str))
     triples = tuple(triple for entity in outputs for triple in graph.triples((entity, None, None)))
-    schema_name = URIRef("https://schema.org/name")
-    filenames = {str(value) for _, predicate, value in triples if predicate == schema_name}
+    schema_names = {URIRef("https://schema.org/name"), URIRef("http://schema.org/name")}
+    filenames = {str(value) for _, predicate, value in triples if predicate in schema_names}
     formats = {str(value) for _, predicate, value in triples if predicate == DCTERMS.format}
     if len(filenames) > 1 or len(formats) > 1:
         raise ImplementationUnavailable("Interpret multiple native output artifact names or formats")
     media_type = next(iter(formats), None)
-    return dict(provenance_roles={"configuration": tuple(configurations), "output": tuple(outputs)},
-                configuration_controls=settings, configuration_literal=literal,
-                output_artifact_output=triples, output_artifact_evidence=triples,
-                output_filename=next(iter(filenames), None),
-                output_format="turtle" if media_type == "text/turtle" else media_type,
-                embedded_output_configuration=tuple(
-                    (key, value) for key, value in settings.items()
-                    if key == "output" or key.startswith(("output_", "destination", "ontology_file"))
-                ) if result.provenance_mode == "embedded" else ())
+    embedded_output_configuration = (
+        tuple(
+            (key, value) for key, value in settings.items()
+            if key == "output" or key.startswith(("output_", "destination", "ontology_file"))
+        )
+        if provenance_mode == "embedded" and isinstance(settings, dict)
+        else (None if provenance_mode == "embedded" else ())
+    )
+    return dict(
+        provenance_roles={
+            "activity": activities,
+            "software": software,
+            "source": sources,
+            "metadata": metadata_entities,
+            "configuration": configurations,
+            "output": outputs,
+        },
+        configuration_controls=settings,
+        configuration_format=configuration_format,
+        configuration_literal=literal,
+        software_version=software_version,
+        transformation_provenance_output=transformation_provenance_output,
+        directkg_metadata_predicates=tuple(sorted(directkg_predicates, key=str)),
+        output_artifact_output=triples,
+        output_artifact_evidence=triples,
+        output_filename=next(iter(filenames), None),
+        output_format="turtle" if media_type == "text/turtle" else media_type,
+        embedded_output_configuration=embedded_output_configuration,
+    )
+
+
+def _delivery_provenance(result):
+    """Read deliverable metadata from the native ontology or separate graph."""
+    return read_rdf_provenance(result.ontology, result.provenance, result.provenance_mode)
 
 
 class _DirectKGInvocation(_UnboundInvocation):
@@ -4288,7 +4825,9 @@ class _DirectKGInvocation(_UnboundInvocation):
             raise ImplementationUnavailable("Native-only Python observation is bound for unfaulted calls")
         transformation_fault = _transformation_fault(faults)
         provenance_fault = faults == (Fault("provenance", "construct"),)
-        if faults and not (transformation_fault or provenance_fault):
+        optional_enrichment_fault = faults == (Fault("optional_enrichment", "enrich"),)
+        metadata_fault = _metadata_read_fault(faults)
+        if faults and not (transformation_fault or provenance_fault or optional_enrichment_fault or metadata_fault):
             self._unavailable()
         try:
             from ontouml_directkg import ConfigurationError, convert
@@ -4307,9 +4846,12 @@ class _DirectKGInvocation(_UnboundInvocation):
         # no input option is used to infer that a report was or was not written.
         with _observe_metadata_output() as metadata, _observe_python_input() as trace:
             injection = (_fail_relation_emission(trace) if transformation_fault == "emit_relations" else
+                         _fail_emit_metadata_value_error(trace) if transformation_fault == "emit_metadata" else
                          _fail_result_construction(trace) if transformation_fault == "result_construction" else
                          _force_escaped_id_collision(transformation_fault, trace) if transformation_fault else
-                         _fail_required_provenance(trace) if provenance_fault else nullcontext())
+                         _fail_required_provenance(trace) if provenance_fault else
+                         _fail_optional_enrichment(trace) if optional_enrichment_fault else
+                         _fail_metadata_read(metadata_fault.path, trace) if metadata_fault else nullcontext())
             try:
                 with injection:
                     result = convert(source, **request)
@@ -4333,11 +4875,33 @@ class _DirectKGInvocation(_UnboundInvocation):
         if trace is not None:
             extra = ({"external_metadata_output": observed.external_metadata_output}
                      if observed.native is not None else {})
-            cls = _InputObservedMetadataPython if extra else _InputObservedPython
-            if provenance_fault and observed.native is not None:
-                cls = _ProvenanceObservedPython
-                extra["operations"] = tuple(Operation("provenance", "construct", None, True, call)
-                                            for call in trace["provenance_probe"]["calls"])
+            has_graphs = observed.native is not None and (
+                observed.ontology is not None or observed.provenance is not None
+            )
+            if has_graphs:
+                extra.update(read_rdf_provenance(
+                    observed.ontology, observed.provenance, observed.native.provenance_mode
+                ))
+                extra["sidecar_writes"] = tuple(trace["sidecar_writes"])
+            cls = _ProvenanceResultObservation if has_graphs else _InputObservedMetadataPython if extra else _InputObservedPython
+            if (provenance_fault or optional_enrichment_fault or metadata_fault) and observed.native is not None:
+                cls = _ProvenanceResultObservedPython if has_graphs else _ProvenanceObservedPython
+                if provenance_fault:
+                    extra["operations"] = tuple(
+                        Operation("provenance", "construct", None, True, call)
+                        for call in trace["provenance_probe"]["calls"]
+                    )
+                elif optional_enrichment_fault:
+                    extra["operations"] = tuple(
+                        Operation("optional_enrichment", "enrich", call["path"], True, call)
+                        for call in trace["optional_enrichment_probe"]["calls"]
+                    )
+                else:
+                    extra["operations"] = tuple(
+                        Operation("metadata", "read", Path(call["path"]), True, call)
+                        for call in trace["metadata_read_probe"]["calls"]
+                    )
+                extra.setdefault("sidecar_writes", tuple(trace["sidecar_writes"]))
             return cls(observed.ontology, observed.outcome, observed.diagnostics,
                 configuration_error=observed.configuration_error, native=observed.native,
                 provenance=None if observed.native is None else observed.provenance,
@@ -4797,57 +5361,123 @@ class _DirectKGInvocation(_UnboundInvocation):
         return tuple(comments)
 
     def export_diagnostics(self, observation, path, *, faults=()):
+        """Execute native diagnostics export and independently observe failures.
+
+        Production export_report() serializes via json.dumps and delegates file
+        creation/writing to a single Path.write_bytes() call, so ("diagnostics",
+        "create") has no separate Python export boundary and remains unbound.
+        Recorded Operation entries observe which actual production operation
+        executed or failed without copying fault.operation.
+        """
         applicable = {
-            ("diagnostics", "create"), ("diagnostics", "write"),
-            ("diagnostics", "serialize"), ("diagnostics", "unexpected"),
+            ("diagnostics", "write"),
+            ("diagnostics", "serialize"),
+            ("diagnostics", "unexpected"),
         }
         target = Path(path)
-        if any((fault.kind, fault.operation) not in applicable or
-               (fault.path is not None and fault.path != target) for fault in faults):
+        if len(faults) > 1 or any(
+            (fault.kind, fault.operation) not in applicable
+            or (fault.path is not None and fault.path != target)
+            for fault in faults
+        ):
             self._unavailable()
         from ontouml_directkg import DiagnosticsExportError
+        from ontouml_directkg import conversion as conv_mod
         from ontouml_directkg import diagnostics as diag_mod
         operations = []
-        patch_ctx = nullcontext()
-        if faults:
-            fault = faults[0]
-            if fault.operation in {"create", "write"}:
-                real_write_bytes = Path.write_bytes
-                def failing_write_bytes(self_path, data):
-                    if self_path == target:
-                        err = OSError(errno.EACCES, "Injected diagnostics write failure", str(target))
-                        operations.append(Operation("diagnostics", fault.operation, target, True, err))
-                        raise err
-                    return real_write_bytes(self_path, data)
-                patch_ctx = patch.object(Path, "write_bytes", failing_write_bytes)
-            else:
-                def failing_json_dumps(*args, **kwargs):
-                    err = (TypeError("Injected diagnostics JSON serialization failure")
-                           if fault.operation == "serialize" else RuntimeError("Unexpected diagnostics export error"))
-                    operations.append(Operation("diagnostics", fault.operation, target, True, err))
-                    raise err
-                patch_ctx = patch.object(diag_mod.json, "dumps", failing_json_dumps)
-        try:
-            with patch_ctx:
+        active_export_depth = 0
+
+        with ExitStack() as stack:
+            if faults:
+                fault = faults[0]
+                if fault.operation == "write":
+                    real_write_bytes = Path.write_bytes
+
+                    def injected_write_bytes(self_path, data):
+                        if active_export_depth > 0 and self_path == target:
+                            raise OSError(errno.EACCES, "Injected diagnostics write failure", str(target))
+                        return real_write_bytes(self_path, data)
+
+                    stack.enter_context(patch.object(Path, "write_bytes", injected_write_bytes))
+                elif fault.operation == "serialize":
+                    def injected_serialize_failure(*args, **kwargs):
+                        raise TypeError("Injected diagnostics JSON serialization failure")
+
+                    stack.enter_context(patch.object(diag_mod.json, "dumps", injected_serialize_failure))
+                else:
+                    def injected_unexpected_failure(*args, **kwargs):
+                        raise RuntimeError("Unexpected diagnostics export error")
+
+                    stack.enter_context(patch.object(diag_mod.json, "dumps", injected_unexpected_failure))
+
+            under_write_bytes = Path.write_bytes
+            under_json_dumps = diag_mod.json.dumps
+            real_export_report = conv_mod.export_report
+
+            def observed_write_bytes(self_path, data):
+                if active_export_depth <= 0 or self_path != target:
+                    return under_write_bytes(self_path, data)
+                try:
+                    written = under_write_bytes(self_path, data)
+                except OSError as err:
+                    operations.append(Operation("diagnostics", "write", target, True, err))
+                    raise
+                except Exception as err:
+                    operations.append(Operation("diagnostics", "unexpected", target, True, err))
+                    raise
+                operations.append(Operation("diagnostics", "write", target, False, written))
+                return written
+
+            def observed_json_dumps(*args, **kwargs):
+                if active_export_depth <= 0:
+                    return under_json_dumps(*args, **kwargs)
+                try:
+                    serialized = under_json_dumps(*args, **kwargs)
+                except (TypeError, ValueError) as err:
+                    operations.append(Operation("diagnostics", "serialize", target, True, err))
+                    raise
+                except Exception as err:
+                    operations.append(Operation("diagnostics", "unexpected", target, True, err))
+                    raise
+                operations.append(Operation("diagnostics", "serialize", target, False, len(serialized)))
+                return serialized
+
+            def observed_export_report(*args, **kwargs):
+                nonlocal active_export_depth
+                active_export_depth += 1
+                before_failed = sum(1 for op in operations if op.failed)
+                try:
+                    return real_export_report(*args, **kwargs)
+                except Exception as err:
+                    if sum(1 for op in operations if op.failed) == before_failed:
+                        operations.append(Operation("diagnostics", "unexpected", target, True, err))
+                    raise
+                finally:
+                    active_export_depth -= 1
+
+            stack.enter_context(patch.object(Path, "write_bytes", observed_write_bytes))
+            stack.enter_context(patch.object(diag_mod.json, "dumps", observed_json_dumps))
+            stack.enter_context(patch.object(conv_mod, "export_report", observed_export_report))
+            try:
                 observation.native.export_diagnostics(path)
-        except (DiagnosticsExportError, OSError, TypeError, ValueError, RuntimeError) as exc:
-            fields = dict(vars(observation))
-            fields["operations"] = tuple(operations)
-            fields.setdefault("external_metadata_output", None)
-            fields.setdefault("delivery_failures", ())
-            fields.setdefault("valid_artifacts", ())
-            fields.setdefault("pre_delivery_ontology", None)
-            fields.setdefault("provenance_roles", None)
-            fields.setdefault("configuration_controls", None)
-            fields.setdefault("configuration_literal", None)
-            fields.setdefault("output_artifact_output", None)
-            fields.setdefault("output_artifact_evidence", None)
-            fields.setdefault("output_filename", None)
-            fields.setdefault("output_format", None)
-            fields.setdefault("embedded_output_configuration", None)
-            fields.setdefault("provenance_mode", None)
-            return DeliveryObservation(_PythonDeliveryObservation(**fields),
-                                       DeliveryFailure("diagnostics", target, str(exc), exc))
+            except (DiagnosticsExportError, OSError, TypeError, ValueError, RuntimeError) as exc:
+                fields = dict(vars(observation))
+                fields["operations"] = tuple(operations)
+                fields.setdefault("external_metadata_output", None)
+                fields.setdefault("delivery_failures", ())
+                fields.setdefault("valid_artifacts", ())
+                fields.setdefault("pre_delivery_ontology", None)
+                fields.setdefault("provenance_roles", None)
+                fields.setdefault("configuration_controls", None)
+                fields.setdefault("configuration_literal", None)
+                fields.setdefault("output_artifact_output", None)
+                fields.setdefault("output_artifact_evidence", None)
+                fields.setdefault("output_filename", None)
+                fields.setdefault("output_format", None)
+                fields.setdefault("embedded_output_configuration", None)
+                fields.setdefault("provenance_mode", None)
+                return DeliveryObservation(_PythonDeliveryObservation(**fields),
+                                           DeliveryFailure("diagnostics", target, str(exc), exc))
         return DeliveryObservation(observation)
 
     def report_content(self, observation):
@@ -4890,6 +5520,8 @@ class _DirectKGInvocation(_UnboundInvocation):
         Its current renderer prints the native code/message/effect, source
         locators and generated IRI. Reconstruct that presentation only for the
         reported events; the produced side reads captured bytes exclusively.
+        Apply the child text stream's platform newline translation to the
+        reconstructed presentation, not to the captured or structured data.
         A renderer change needs a binding update, not a new expected message.
         Filtered console output cannot establish complete production evidence.
         """
@@ -4901,26 +5533,35 @@ class _DirectKGInvocation(_UnboundInvocation):
         threshold = build_parser().parse_args(process.command[3:]).console_level
         if threshold != "info":
             raise ImplementationUnavailable("Complete diagnostic mirroring requires unfiltered console evidence")
-        produced = Counter(event.raw["data"] for event in process.console)
-        reported = Counter()
+        events = []
         for event in report.diagnostics:
-            native = event.raw
-            if not isinstance(native, NativeDiagnostic):
+            if not isinstance(event.raw, NativeDiagnostic):
                 raise ImplementationUnavailable("Interpret this report event before diagnostic mirroring")
+            events.append(event.raw)
+        return self.cli_console_records(process, tuple(_native_diagnostic_fields(events)))
+
+    def cli_console_records(self, process, visible_events):
+        captured = Counter(event.raw["data"] for event in process.console)
+        rendered = Counter()
+        for severity, code, message, effect, sources, generated_iri in visible_events:
             context = "; ".join(
-                f"{source.element_type or 'source'} {source.identifier or ''} at {source.path}"
-                for source in native.sources
+                f"{element_type or 'source'} {identifier or ''} at {path}"
+                for path, identifier, element_type in sources
             )
             record = (
-                f"[{native.severity}] {native.code}: {native.message} {native.effect}"
+                f"[{severity}] {code}: {message} {effect}"
                 + (" Sources: " + context if context else "")
-                + (" Generated IRI: " + native.generated_iri if native.generated_iri else "")
+                + (" Generated IRI: " + generated_iri if generated_iri else "")
                 + "\n"
             )
             # The inspected Python CLI's stderr escapes unencodable source
             # identifiers; retain that observed presentation for invalid IDs.
-            reported[record.encode("utf-8", errors="backslashreplace")] += 1
-        return produced, reported
+            # Default text streams translate each LF to the platform line
+            # separator on writing, including LFs inside source identifiers.
+            # Translate the reconstructed rendering in that direction only:
+            # normalizing CRLF on both sides would conflate distinct identifiers.
+            rendered[record.replace("\n", os.linesep).encode("utf-8", errors="backslashreplace")] += 1
+        return captured, rendered
 
     def cli(self, source, *, options, workdir, output_path=None, diagnostics_path=None, extra_args=(), faults=()):
         serialization_fault = (faults[0] if len(faults) == 1 and faults[0].kind == "ontology"
@@ -4929,10 +5570,11 @@ class _DirectKGInvocation(_UnboundInvocation):
         transformation_fault = _transformation_fault(faults)
         provenance_fault = faults == (Fault("provenance", "construct"),)
         supported_cli_faults = {
+            ("metadata", "read"),
             ("provenance", "output_construct"),
             ("ontology", "unexpected"),
             ("sidecar", "encode"), ("sidecar", "unexpected"),
-            ("diagnostics", "create"), ("diagnostics", "write"),
+            ("diagnostics", "write"),
             ("diagnostics", "serialize"), ("diagnostics", "unexpected"),
             ("stdout", "write"), ("stdout", "encode"), ("stdout", "flush"),
             ("stdout", "write_unexpected"), ("stdout", "flush_unexpected"),
@@ -4946,6 +5588,8 @@ class _DirectKGInvocation(_UnboundInvocation):
             if (f.kind, f.operation) in supported_cli_faults
         )
         all_new_handled = bool(faults) and len(new_cli_faults) == len(faults)
+        if sum(1 for f in new_cli_faults if f.kind == "metadata" and f.operation == "read") > 1:
+            self._unavailable()
         # Also allow combined ontology/sidecar/diagnostics/console faults where ontology serialize/encode is combined
         if not all_new_handled and faults and not (serialization_fault or transformation_fault or provenance_fault):
             # Check if faults are a mix of ontology serialize/encode and supported_cli_faults
@@ -4978,7 +5622,7 @@ class _DirectKGInvocation(_UnboundInvocation):
             )
         ) or shared_output or shared_sidecar
         if ((faults and not (serialization_fault or transformation_fault or provenance_fault or all_new_handled))
-                or extra_args
+                or any(not isinstance(arg, str) for arg in extra_args)
                 or (output_path is not None and not allow_existing_output and Path(output_path).exists())
                 or (diagnostics_path is not None and not allow_existing_diag and Path(diagnostics_path).exists())):
             self._unavailable()
@@ -4998,11 +5642,16 @@ class _DirectKGInvocation(_UnboundInvocation):
                     command.append("--" + name.replace("_", "-"))
             else:
                 command.extend(("--" + name.replace("_", "-"), str(value)))
+        if extra_args:
+            command.extend(extra_args)
         completed, trace = _run_observed_cli(
             command, workdir, ontology_fault=serialization_fault.operation if serialization_fault else None,
             transformation_fault=transformation_fault, provenance_fault=provenance_fault,
             cli_faults=new_cli_faults)
         started = trace["conversion_started"]
+        provenance_mode = trace.get("provenance_mode")
+        # An inactive sidecar-shaped path may hold diagnostics JSON or another file.
+        active_sidecar_path = sidecar_path if provenance_mode == "sidecar" else None
         has_runtime_fault = any(f.kind == "runtime" for f in new_cli_faults)
         has_console_fault = any(f.kind in {"stdout", "stderr"} for f in new_cli_faults)
         has_diag_fault = any(f.kind == "diagnostics" for f in new_cli_faults)
@@ -5060,9 +5709,32 @@ class _DirectKGInvocation(_UnboundInvocation):
                     and not has_delivery_fault
                     else None
                 )
-                observed = _NoReportCLIObservation(
-                    graph, native["outcome"], observed_diagnostics,
-                    native=native, diagnostics_exports=exports)
+                sidecar_graph = (
+                    Graph().parse(active_sidecar_path, format="turtle")
+                    if active_sidecar_path is not None and active_sidecar_path.is_file()
+                    and not active_sidecar_path.is_symlink()
+                    and native["outcome"] != "aborted"
+                    and not has_delivery_fault
+                    else None
+                )
+                if not has_delivery_fault and not provenance_fault and (graph is not None or sidecar_graph is not None):
+                    evidence = trace.get("metadata")
+                    if (not isinstance(evidence, dict) or type(evidence.get("entries")) is not int
+                            or evidence.get("entries") != evidence.get("returns") or evidence.get("active_frames") != 0
+                            or not isinstance(evidence.get("triples"), list) or (graph is not None and not evidence["entries"])):
+                        raise ImplementationUnavailable("Incomplete native CLI metadata-emission evidence")
+                    from rdflib.util import from_n3
+                    triples = tuple(tuple(from_n3(term) for term in triple) for triple in evidence["triples"])
+                    prov_fields = read_rdf_provenance(graph, sidecar_graph, provenance_mode)
+                    observed = _ProvenanceNoReportCLIObservation(
+                        graph, native["outcome"], observed_diagnostics,
+                        native=native, diagnostics_exports=exports,
+                        external_metadata_output=triples if graph is not None else (),
+                        **prov_fields)
+                else:
+                    observed = _NoReportCLIObservation(
+                        graph, native["outcome"], observed_diagnostics,
+                        native=native, diagnostics_exports=exports)
             return _ReportProcess(tuple(command), completed.returncode, completed.stdout, completed.stderr,
                                   observed, _observed_console(completed.stdout, completed.stderr),
                                   conversion_started=started, execution_trace=trace)
@@ -5075,6 +5747,11 @@ class _DirectKGInvocation(_UnboundInvocation):
                          f"stderr={completed.stderr.decode('utf-8', errors='replace')}")
             raise
         graph = Graph().parse(output_path, format="turtle") if output_path is not None and Path(output_path).is_file() else None
+        sidecar_graph = (
+            Graph().parse(active_sidecar_path, format="turtle")
+            if active_sidecar_path is not None and active_sidecar_path.is_file()
+            else None
+        )
         evidence = trace.get("metadata")
         if (not isinstance(evidence, dict) or type(evidence.get("entries")) is not int
                 or evidence.get("entries") != evidence.get("returns") or evidence.get("active_frames") != 0
@@ -5082,8 +5759,15 @@ class _DirectKGInvocation(_UnboundInvocation):
             raise ImplementationUnavailable("Incomplete native CLI metadata-emission evidence")
         from rdflib.util import from_n3
         triples = tuple(tuple(from_n3(term) for term in triple) for triple in evidence["triples"])
-        observed = _MetadataCLIObservation(graph, report.outcomes[0], report.diagnostics, native=report.raw,
-                                          external_metadata_output=triples if graph is not None else ())
+        if graph is not None or sidecar_graph is not None:
+            prov_fields = read_rdf_provenance(graph, sidecar_graph, provenance_mode)
+            observed = _ProvenanceMetadataCLIObservation(
+                graph, report.outcomes[0], report.diagnostics, native=report.raw,
+                external_metadata_output=triples if graph is not None else (), **prov_fields)
+        else:
+            observed = _MetadataCLIObservation(
+                graph, report.outcomes[0], report.diagnostics, native=report.raw,
+                external_metadata_output=())
         return _ReportProcess(tuple(command), completed.returncode, completed.stdout, completed.stderr,
                               observed, _observed_console(completed.stdout, completed.stderr),
                               conversion_started=started, execution_trace=trace)

@@ -11,7 +11,8 @@ from rdflib.namespace import DCTERMS, OWL, RDF, RDFS
 
 from tests.support.data import (FIXTURES, fixture_issues, fixture_path, load_json,
                                package_contents_document, source_element, source_elements, write_input)
-from tests.support.invocation import (_observed_diagnostics,
+from tests.support.invocation import (ImplementationUnavailable,
+                                      _observed_diagnostics,
                                       attribute_owner_without_local_class_diagnostic,
                                       class_properties_container_diagnostic,
                                       diagnostic_signatures,
@@ -1145,16 +1146,23 @@ def test_python_diagnostics_export_is_explicit_complete_and_noninterfering_even_
 
 
 @pytest.mark.parametrize('scenario',['info','partial','duplicate_abort'])
-@pytest.mark.parametrize('operation',['create','write','serialize','unexpected'])
+@pytest.mark.parametrize('operation',['write','serialize','unexpected'])
 def test_python_report_delivery_failure_is_explicit_and_preserves_diagnostics_and_output_eligibility(invoke,source_json,tmp_path,scenario,operation):
-    """Rules: DK-DIAG-04, DK-DIAG-05. Also §15 Python export. RD-04 Decision 2 (Q1-A)."""
+    """Rules: DK-DIAG-04, DK-DIAG-05. Also §15 Python export. RD-04 Decision 2 (Q1-A); C4.
+
+    Exercise the three distinct Python export_report() failure boundaries
+    (Path.write_bytes OSError covering file creation/writing, json.dumps
+    TypeError for serialization, and unexpected RuntimeError) across completed,
+    completed-with-errors, and duplicate-ID aborted conversions.
+    """
     source,options,faults=_report_source(source_json,tmp_path,scenario)
     result=invoke.convert(source,options=options,workdir=tmp_path,faults=faults)
     before=diagnostic_signatures(result.diagnostics);outcome=result.outcome
     graph=Graph();graph+=result.ontology if result.ontology is not None else Graph()
     path=tmp_path/'unwritable-report.json'
     exported=invoke.export_diagnostics(result,path,faults=(Fault('diagnostics',operation,path),))
-    assert exported.failure is not None
+    assert exported.failure is not None and exported.failure.raw is not None
+    assert exported.failure.destination==path and exported.failure.reason
     assert not path.exists()
     assert diagnostic_signatures(invoke.read_diagnostics(result))==before
     assert invoke.read_outcome(result)==outcome
@@ -1164,8 +1172,42 @@ def test_python_report_delivery_failure_is_explicit_and_preserves_diagnostics_an
         serialized=invoke.serialize(result,target='ontology')
         assert serialized.failure is None and serialized.data is not None
         assert_graph_equal(Graph().parse(data=serialized.data,format='turtle'),graph)
-    assert any(op.kind=='diagnostics' and op.operation==operation and op.failed and op.raw is not None
-               for op in exported.observation.operations or ())
+    ops=exported.observation.operations or ()
+    failed_ops=[op for op in ops if op.kind=='diagnostics' and op.failed and op.raw is not None]
+    assert len(failed_ops)==1
+    failed_op=failed_ops[0]
+    assert failed_op.path==path and failed_op.operation==operation
+    if operation=='write':
+        assert any(op.kind=='diagnostics' and op.operation=='serialize' and not op.failed for op in ops)
+        assert isinstance(failed_op.raw,OSError)
+    elif operation=='serialize':
+        assert not any(op.kind=='diagnostics' and op.operation=='write' for op in ops)
+        assert isinstance(failed_op.raw,TypeError)
+    else:
+        assert not any(op.kind=='diagnostics' and op.operation=='write' for op in ops)
+        assert isinstance(failed_op.raw,RuntimeError)
+
+
+def test_python_export_diagnostics_rejects_separate_create_fault_and_observes_real_io(invoke,source_json,tmp_path):
+    """Harness only: export_diagnostics rejects unseparated create faults and observes real Path.write_bytes failure."""
+    source,options,faults=_report_source(source_json,tmp_path,'info')
+    result=invoke.convert(source,options=options,workdir=tmp_path,faults=faults)
+    report_path=tmp_path/'report.json'
+    with pytest.raises(ImplementationUnavailable):
+        invoke.export_diagnostics(result,report_path,faults=(Fault('diagnostics','create',report_path),))
+    assert not report_path.exists()
+
+    directory_target=tmp_path/'directory-not-a-report'
+    directory_target.mkdir()
+    exported=invoke.export_diagnostics(result,directory_target)
+    assert exported.failure is not None
+    ops=exported.observation.operations or ()
+    assert any(op.kind=='diagnostics' and op.operation=='serialize' and not op.failed for op in ops)
+    failed_ops=[op for op in ops if op.kind=='diagnostics' and op.failed]
+    assert len(failed_ops)==1
+    assert failed_ops[0].operation=='write'
+    assert failed_ops[0].path==directory_target
+    assert isinstance(failed_ops[0].raw,OSError)
 
 
 @pytest.mark.parametrize('variant',['metadata.yaml','metadata/ignored/metadata.yaml','metadata/nulls/metadata.yaml',
@@ -2531,6 +2573,292 @@ def test_malformed_stereotype_reader_requires_affirmative_conditions():
     )
     for message in rejected:
         assert not malformed_stereotype_diagnostic(message), message
+
+
+def _has_native_unrecognized_stereotype_event(report, *, severity, path, identifier):
+    return any(
+        sev == severity
+        and "unrecognized_stereotype" in unrecognized_stereotype_diagnostic(message)
+        and (path, identifier, "Property") in sources
+        for sev, _code, message, _effect, sources, _iri in report.events
+    )
+
+
+@pytest.mark.parametrize("stereotype_policy", ["require-known", "allow-missing", "allow-custom"])
+def test_omitted_malformed_stereotype_class_still_enforces_stereotype_policy_on_owned_attribute(
+        run, invoke, source_json, tmp_path, stereotype_policy):
+    """Rules: DK-DIAG-05, DK-DIAG-06, DK-ATT-01, DK-REL-01, DK-GEN-01, DK-DIAG-04; §§3.2, 3.4, 15. Audit remediation C3."""
+    document = source_json("shared/core_model")
+    person = source_element(document, "cPerson")
+    attribute = source_element(document, "aAge")
+    person["stereotype"] = True
+    attribute["stereotype"] = "customProperty"
+    assert not fixture_issues(document)
+
+    options = {"iri_strategy": "id", "input_policy": "best-effort", "stereotype_policy": stereotype_policy}
+    result = run(path=write_input(tmp_path, document), **options)
+    report = invoke.report_content(result)
+
+    assert all(d.code != "INTERNAL_TRANSFORMATION_FAILURE" for d in result.diagnostics), result.diagnostics
+    assert diagnostic_signatures(invoke.read_diagnostics(result)) == diagnostic_signatures(result.diagnostics)
+    assert any(
+        d.severity == "ERROR"
+        and "malformed_stereotype" in d.facts
+        and "cPerson" in d.identified_sources
+        and "aAge" not in d.identified_sources
+        and d.code not in _STABLE_DIAGNOSTIC_CODES | {"MISSING_STEREOTYPE", "UNRECOGNIZED_STEREOTYPE"}
+        for d in result.diagnostics
+    ), result.diagnostics
+
+    if stereotype_policy in {"require-known", "allow-missing"}:
+        assert result.outcome == "aborted"
+        assert invoke.read_outcome(result) == "aborted"
+        assert report.outcome == "aborted"
+        assert result.ontology is None and invoke.read_ontology(result) is None and result.provenance is None
+        assert any(
+            d.severity == "ERROR"
+            and d.kind == "unrecognized_stereotype"
+            and "unrecognized_stereotype" in d.facts
+            and "aAge" in d.identified_sources
+            and "cPerson" not in d.identified_sources
+            and d.code not in _STABLE_DIAGNOSTIC_CODES
+            for d in result.diagnostics
+        ), result.diagnostics
+        assert _has_native_unrecognized_stereotype_event(
+            report, severity="ERROR", path="$.model.contents[0].properties[0]", identifier="aAge",
+        ), report.events
+        return
+
+    assert result.outcome == "completed-with-errors"
+    assert invoke.read_outcome(result) == "completed-with-errors"
+    assert report.outcome == "completed-with-errors"
+    assert not any(
+        d.severity == "ERROR" and (d.kind == "unrecognized_stereotype" or "unrecognized_stereotype" in d.facts)
+        for d in result.diagnostics
+    ), result.diagnostics
+    assert any(
+        d.severity == "WARNING"
+        and d.kind == "unrecognized_stereotype"
+        and "unrecognized_stereotype" in d.facts
+        and "aAge" in d.identified_sources
+        and "cPerson" not in d.identified_sources
+        for d in result.diagnostics
+    ), result.diagnostics
+    assert _has_native_unrecognized_stereotype_event(
+        report, severity="WARNING", path="$.model.contents[0].properties[0]", identifier="aAge",
+    ), report.events
+    assert any(
+        d.severity == "ERROR" and d.kind == "failed_relation" and "rWorks" in d.identified_sources
+        for d in result.diagnostics
+    ), result.diagnostics
+
+    graph = result.ontology
+    assert graph is not None and invoke.read_ontology(result) is graph
+    for omitted in ("cPerson", "aAge", "aNote", "aAddress", "rWorks", "eSource", "eTarget"):
+        assert not any(BASE[omitted] in triple for triple in graph)
+        assert not list(graph.subjects(DCTERMS.identifier, Literal(omitted)))
+    assert (BASE.cOrg, RDF.type, OWL.Class) in graph
+    assert (BASE.cAddress, RDF.type, OWL.Class) in graph
+
+    control_doc = source_json("shared/core_model")
+    control_doc["model"]["contents"] = [
+        item for item in control_doc["model"]["contents"] if item["id"] not in {"cPerson", "rWorks"}
+    ]
+    control = run(path=write_input(tmp_path, control_doc, "control.json"), **options)
+    assert control.outcome == "completed"
+    assert_graph_equal(graph, control.ontology)
+
+
+@pytest.mark.parametrize("end_id,end_index", [("eSource", 0), ("eTarget", 1)])
+@pytest.mark.parametrize("stereotype_policy", ["require-known", "allow-missing", "allow-custom"])
+def test_omitted_malformed_stereotype_relation_still_enforces_stereotype_policy_on_owned_end(
+        run, invoke, source_json, tmp_path, end_id, end_index, stereotype_policy):
+    """Rules: DK-DIAG-05, DK-DIAG-06, DK-REL-01, DK-GEN-01, DK-DIAG-04; §§3.2, 3.4, 15. Audit remediation C3."""
+    document = source_json("shared/core_model")
+    source_element(document, "rWorks")["stereotype"] = True
+    source_element(document, end_id)["stereotype"] = "customEnd"
+    assert not fixture_issues(document)
+
+    options = {"iri_strategy": "id", "input_policy": "best-effort", "stereotype_policy": stereotype_policy}
+    result = run(path=write_input(tmp_path, document), **options)
+    report = invoke.report_content(result)
+
+    assert all(d.code != "INTERNAL_TRANSFORMATION_FAILURE" for d in result.diagnostics), result.diagnostics
+    assert diagnostic_signatures(invoke.read_diagnostics(result)) == diagnostic_signatures(result.diagnostics)
+    assert any(
+        d.severity == "ERROR"
+        and "malformed_stereotype" in d.facts
+        and "rWorks" in d.identified_sources
+        and end_id not in d.identified_sources
+        and d.code not in _STABLE_DIAGNOSTIC_CODES | {"MISSING_STEREOTYPE", "UNRECOGNIZED_STEREOTYPE"}
+        for d in result.diagnostics
+    ), result.diagnostics
+
+    end_path = f"$.model.contents[4].properties[{end_index}]"
+    if stereotype_policy in {"require-known", "allow-missing"}:
+        assert result.outcome == "aborted"
+        assert invoke.read_outcome(result) == "aborted"
+        assert report.outcome == "aborted"
+        assert result.ontology is None and invoke.read_ontology(result) is None and result.provenance is None
+        assert any(
+            d.severity == "ERROR"
+            and d.kind == "unrecognized_stereotype"
+            and "unrecognized_stereotype" in d.facts
+            and end_id in d.identified_sources
+            and "rWorks" not in d.identified_sources
+            and d.code not in _STABLE_DIAGNOSTIC_CODES
+            for d in result.diagnostics
+        ), result.diagnostics
+        assert _has_native_unrecognized_stereotype_event(
+            report, severity="ERROR", path=end_path, identifier=end_id,
+        ), report.events
+        return
+
+    assert result.outcome == "completed-with-errors"
+    assert invoke.read_outcome(result) == "completed-with-errors"
+    assert report.outcome == "completed-with-errors"
+    assert not any(
+        d.severity == "ERROR" and (d.kind == "unrecognized_stereotype" or "unrecognized_stereotype" in d.facts)
+        for d in result.diagnostics
+    ), result.diagnostics
+    assert any(
+        d.severity == "WARNING"
+        and d.kind == "unrecognized_stereotype"
+        and "unrecognized_stereotype" in d.facts
+        and end_id in d.identified_sources
+        and "rWorks" not in d.identified_sources
+        for d in result.diagnostics
+    ), result.diagnostics
+    assert _has_native_unrecognized_stereotype_event(
+        report, severity="WARNING", path=end_path, identifier=end_id,
+    ), report.events
+
+    graph = result.ontology
+    assert graph is not None and invoke.read_ontology(result) is graph
+    for omitted in ("rWorks", "eSource", "eTarget"):
+        assert not any(BASE[omitted] in triple for triple in graph)
+        assert not list(graph.subjects(DCTERMS.identifier, Literal(omitted)))
+    for preserved_cls in ("cPerson", "cOrg", "cAddress"):
+        assert (BASE[preserved_cls], RDF.type, OWL.Class) in graph
+    assert (BASE.aAge, RDF.type, OWL.DatatypeProperty) in graph
+    assert (BASE.aNote, RDF.type, OWL.DatatypeProperty) in graph
+    assert (BASE.aAddress, RDF.type, OWL.ObjectProperty) in graph
+
+    control_doc = source_json("shared/core_model")
+    control_doc["model"]["contents"] = [
+        item for item in control_doc["model"]["contents"] if item["id"] != "rWorks"
+    ]
+    control = run(path=write_input(tmp_path, control_doc, "control.json"), **options)
+    assert control.outcome == "completed"
+    assert_graph_equal(graph, control.ontology)
+
+
+@pytest.mark.parametrize("parent_kind", ["class", "relation"])
+@pytest.mark.parametrize("scenario,input_policy,stereotype_policy", [
+    pytest.param("duplicate_descendant_id", "strict", "require-known", id="duplicate_descendant_id-strict"),
+    pytest.param("duplicate_descendant_id", "tolerant", "require-known", id="duplicate_descendant_id-tolerant"),
+    pytest.param("duplicate_descendant_id", "best-effort", "require-known", id="duplicate_descendant_id-best-effort"),
+    pytest.param("structural_parent_abort", "strict", "require-known", id="strict-require-known"),
+    pytest.param("structural_parent_abort", "strict", "allow-custom", id="strict-allow-custom"),
+    pytest.param("structural_parent_abort", "tolerant", "require-known", id="tolerant-require-known"),
+    pytest.param("structural_parent_abort", "tolerant", "allow-custom", id="tolerant-allow-custom"),
+    pytest.param("suppressed_downstream_errors", "best-effort", "require-known", id="best-effort-require-known"),
+    pytest.param("suppressed_downstream_errors", "best-effort", "allow-custom", id="best-effort-allow-custom"),
+])
+def test_omitted_malformed_stereotype_descendant_precedence_and_recovery_controls(
+        run, invoke, source_json, tmp_path, parent_kind, scenario, input_policy, stereotype_policy):
+    """Rules: DK-DIAG-05, DK-DIAG-06, DK-ATT-01, DK-REL-01, DK-LBL-02, DK-DIAG-04; §§3.2, 3.4, 15. Audit remediation C3."""
+    document = source_json("shared/core_model")
+    if parent_kind == "class":
+        parent = source_element(document, "cPerson")
+        descendant = source_element(document, "aAge")
+        parent_id, desc_id, custom_value = "cPerson", "aAge", "customProperty"
+        desc_path = "$.model.contents[0].properties[0]"
+        omitted_ids = {"cPerson", "rWorks"}
+    else:
+        parent = source_element(document, "rWorks")
+        descendant = source_element(document, "eSource")
+        parent_id, desc_id, custom_value = "rWorks", "eSource", "customEnd"
+        desc_path = "$.model.contents[4].properties[0]"
+        omitted_ids = {"rWorks"}
+
+    parent["stereotype"] = True
+    descendant["stereotype"] = custom_value
+
+    if scenario == "duplicate_descendant_id":
+        dup = copy.deepcopy(source_element(document, "cOrg"))
+        dup["id"] = desc_id
+        document["model"]["contents"].append(dup)
+    elif scenario == "suppressed_downstream_errors":
+        descendant.update(id="", name=123, isDerived="bad")
+        if parent_kind == "class":
+            del descendant["propertyType"]
+        else:
+            descendant.update(isOrdered="bad", cardinality="bad")
+
+    options = {"iri_strategy": "id", "input_policy": input_policy, "stereotype_policy": stereotype_policy}
+    result = run(path=write_input(tmp_path, document), **options)
+    report = invoke.report_content(result)
+    assert all(d.code != "INTERNAL_TRANSFORMATION_FAILURE" for d in result.diagnostics), result.diagnostics
+
+    if scenario == "duplicate_descendant_id":
+        assert result.outcome == "aborted" and result.ontology is None
+        assert any(
+            d.code == "DUPLICATE_SOURCE_ID" and d.severity == "ERROR" and desc_id in d.identified_sources
+            for d in result.diagnostics
+        ), result.diagnostics
+        assert not any(
+            "malformed_stereotype" in d.facts or d.kind == "unrecognized_stereotype"
+            for d in result.diagnostics
+        ), result.diagnostics
+        return
+
+    assert any(
+        d.severity == "ERROR" and "malformed_stereotype" in d.facts and parent_id in d.identified_sources
+        for d in result.diagnostics
+    ), result.diagnostics
+
+    if scenario == "structural_parent_abort":
+        assert result.outcome == "aborted" and result.ontology is None
+        return
+
+    assert not any(
+        d.kind in {"invalid_id", "missing_id", "malformed_textual_carrier", "malformed_boolean_flag",
+                   "absent_attribute_property_type", "invalid_cardinality", "derived_status", "ordering"}
+        or "malformed_textual_carrier" in d.facts
+        or "malformed_boolean_flag" in d.facts
+        or "absent_attribute_property_type" in d.facts
+        for d in result.diagnostics
+    ), result.diagnostics
+
+    if stereotype_policy == "require-known":
+        assert result.outcome == "aborted" and result.ontology is None
+        assert any(
+            d.severity == "ERROR" and d.kind == "unrecognized_stereotype" and "unrecognized_stereotype" in d.facts
+            for d in result.diagnostics
+        ), result.diagnostics
+        assert _has_native_unrecognized_stereotype_event(
+            report, severity="ERROR", path=desc_path, identifier="",
+        ), report.events
+        return
+
+    assert result.outcome == "completed-with-errors" and result.ontology is not None
+    assert any(
+        d.severity == "WARNING" and d.kind == "unrecognized_stereotype" and "unrecognized_stereotype" in d.facts
+        for d in result.diagnostics
+    ), result.diagnostics
+    assert _has_native_unrecognized_stereotype_event(
+        report, severity="WARNING", path=desc_path, identifier="",
+    ), report.events
+
+    control_doc = source_json("shared/core_model")
+    control_doc["model"]["contents"] = [
+        item for item in control_doc["model"]["contents"] if item["id"] not in omitted_ids
+    ]
+    control = run(path=write_input(tmp_path, control_doc, "control.json"), **options)
+    assert control.outcome == "completed"
+    assert_graph_equal(result.ontology, control.ontology)
+
 
 
 _MALFORMED_BOOLEAN_VALUES = [

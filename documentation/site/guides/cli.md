@@ -6,6 +6,10 @@ This guide explains the **specified command-line contract**. [Getting started](.
 
 Every CLI transformation requires a concrete [OntoUML JSON input file](../reference/input.md#source-file-input) identified by a file path, including when provenance is `none`, and a concrete ontology output file path (`-o`/`--output`). CLI `stdout` ontology streaming remains outside the first-release scope (`§15`, `DK-GEN-10`).
 
+!!! warning "Protect the supplied input files"
+
+    You are responsible for choosing an ontology output path, its automatically derived active sidecar path (`<output-stem>.provenance.ttl`), and any `--diagnostics-file` path that cannot damage the source JSON or explicitly supplied `metadata.yaml`. This applies even when an input is missing or unreadable or conversion aborts, since requested diagnostics export may still be attempted. Unsafe destinations risk irreversible data loss; successful conversion or delivery does not guarantee input preservation. See [Preserve your input files](../reference/output.md#preserve-your-input-files) for the first-release boundary and its distinction from C13 output-to-output protection.
+
 The [control catalog](../reference/controls.md#established-controls) lists established option spellings, values, and defaults. Follow [First conversion](../getting-started.md#first-conversion) for verified working usage from the repository root.
 
 The accepted `--ontology-version-iri IRI` option supplies an [optional ontology-header version identifier](../reference/output.md#optional-ontology-version-iri), while retaining the base-derived ontology IRI. The [inspected CLI parser](../reference/controls.md#interface-parity) declares this option.
@@ -110,7 +114,7 @@ The [Python guide](python.md) explains equivalent transformation capabilities an
 
 ---
 
-Governing rules: §15; DK-DIAG-01, 04–05; DK-GEN-09–10; DK-IRI-01; DK-LBL-02; baseline consolidated: **2026-11-29**; repository commit: `f656d4ea89cc621a439849d2d4b7fcee726df589`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/f656d4ea89cc621a439849d2d4b7fcee726df589/documentation/specification/transformation-specification.md).
+Governing rules: §15; DK-DIAG-01, 04–05; DK-GEN-09–10; DK-IRI-01; DK-LBL-02; baseline consolidated: **2026-12-02**; repository commit: `80d792ee8e1022087f6b1943e9bc372dd327ff6b`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/80d792ee8e1022087f6b1943e9bc372dd327ff6b/documentation/specification/transformation-specification.md).
 
 Accepted update: **RD-04 Decision 2 — Runtime, configuration, and artifact-delivery failure contract (Q1-A, Q1 Adjustment residual exit code `7`, Q2-A, Q3-A, Q4-A)** (project-owner formalization included in the cited consolidation).
 

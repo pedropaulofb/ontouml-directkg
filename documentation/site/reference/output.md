@@ -109,6 +109,22 @@ These issues can affect OWL 2 DL conformance even with material chains disabled.
 
 ## Delivery boundaries
 
+### Preserve your input files
+
+!!! warning "Caller responsibility — risk of irreversible input-file damage"
+
+    For the first release (§15, issue #28), CLI and Python callers must select safe destinations for every file-writing operation. None may overwrite, replace, or otherwise damage the supplied OntoUML JSON or any explicitly supplied `metadata.yaml`:
+
+    - Ontology delivery to the selected output path.
+    - Automatically derived provenance-sidecar delivery, when active (`<output-stem>.provenance.ttl` beside the ontology output).
+    - Explicitly requested diagnostics export, including export after an aborted conversion.
+
+    Check that all of these destinations are independent of both input files before running the CLI or invoking explicit Python delivery or export, including operations performed later. This responsibility applies even if an input is unreadable or missing, or conversion aborts. Unsafe destinations can cause irreversible input-file damage; successful conversion or delivery is not proof that the inputs were preserved.
+
+    The first release adds no input-to-output alias validation, additional filesystem protection, or new diagnostics, rejection conditions or failure classifications for this purpose. The existing [C13 output-to-output aliasing contract](diagnostics.md#replacement-aware-cli-aliasing), delivery requirements and diagnostic and exit-code rules remain unchanged. Source-file protection may be reconsidered in a future release, but no implementation commitment is established.
+
+### Transformation outcome and delivery
+
 Transformation outcome and artifact delivery are separate. `completed` and `completed-with-errors` are eligible for ontology delivery, including permitted partial output; `aborted` prohibits delivery of the accumulated ontology. A [reportable unexpected internal failure during transformation](diagnostics.md#unexpected-internal-failures-during-transformation) (once conversion starts through result construction) aborts (`INTERNAL_TRANSFORMATION_FAILURE`) and yields neither an ontology file nor a provenance sidecar. Produced diagnostics remain accessible after accepted aborts, and requested CLI diagnostics export is still attempted. Uniform pre-conversion configuration and invocation rejection—covering all invalid transformation controls, unsupported Python `source` representations (outside `str | os.PathLike[str]`) and metadata-file input representations (outside `str | os.PathLike[str] | None`), and a `--diagnostics-file` alias with a protected destination subject to the invocation-time rejection rule—happens before conversion and creates no ontology, sidecar, diagnostics file, transformation outcome, or conversion-diagnostics report. Raw `bytes` and bytes-valued path-like objects are unsupported for both transformation inputs and are never automatically decoded. `None` denotes absence only for optional metadata; a supplied metadata path must identify `metadata.yaml`. File-processing failures on accepted paths instead follow the [input-handling policies](diagnostics.md#policies-and-precedence).
 
 Conversion and direct programmatic serialization operations (such as `convert()`, `to_turtle()`, and `to_provenance_turtle()`) write no files; direct programmatic serialization errors signal failure programmatically without mutating `diagnostics`, `outcome`, or `ontology`. Explicit delivery (such as `deliver()`) writes complete ontology and sidecar bytes safely without leaving partial artifacts at the destination, and writes no files and adds no diagnostics on an already-aborted result (`outcome == "aborted"`).
@@ -121,7 +137,7 @@ See [CLI exit codes and delivery failures](../guides/cli.md#exit-codes-and-deliv
 
 ---
 
-Governing rules: §3.2–3.3; DK-GEN-03–04, 08–11; DK-IRI-01, 09; DK-LBL-02; DK-PROP-03; DK-DIAG-04–05, 07; DK-REL-01, 07, 14–15, 20; §15; DK-CONF-01–03; baseline consolidated: **2026-11-29**; repository commit: `84db8aee43748d28b014fc70e628a963ad2febe1`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/84db8aee43748d28b014fc70e628a963ad2febe1/documentation/specification/transformation-specification.md).
+Governing rules: §3.2–3.3; DK-GEN-03–04, 08–11; DK-IRI-01, 09; DK-LBL-02; DK-PROP-03; DK-DIAG-04–05, 07; DK-REL-01, 07, 14–15, 20; §15; DK-CONF-01–03; baseline consolidated: **2026-12-02**; repository commit: `80d792ee8e1022087f6b1943e9bc372dd327ff6b`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/80d792ee8e1022087f6b1943e9bc372dd327ff6b/documentation/specification/transformation-specification.md).
 
 Accepted update: **RD-04 Decision 2 — Runtime, configuration, and artifact-delivery failure contract (Q1-A, Q1 Adjustment residual exit code `7`, Q2-A, Q3-A, Q4-A)** (project-owner formalization included in the cited consolidation).
 

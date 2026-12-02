@@ -1,6 +1,7 @@
 """Attributes, bounded primitive recognition, structured values and multiplicity."""
 
 import copy
+import sys
 import pytest
 from rdflib import BNode, Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, OWL, RDF, RDFS, XSD
@@ -14,6 +15,7 @@ from tests.support.invocation import (_observed_diagnostics,
                                       class_properties_container_diagnostic,
                                       diagnostic_record_counts,
                                       diagnostic_signatures,
+                                      generated_comment_meanings,
                                       unresolved_attribute_type_diagnostic)
 from tests.support.rdf import (assert_contains, assert_graph_equal, cardinality_facts, load_graph,
                                necessary_restrictions, one_object, one_subject, rooted_graph)
@@ -82,7 +84,8 @@ def test_all_nine_registered_primitives_have_their_exact_ranges(run, source_json
     assert not any(BASE.dValue in triple for triple in result.ontology)
     assert not list(result.ontology.subjects(DCTERMS.identifier, Literal('dValue')))
     # GEN-05 omits source derived-status comments, not independent metadata.
-    assert not any(c.subject == target and c.field == "isDerived" for c in result.comments)
+    assert not list(result.ontology.objects(target, RDFS.comment))
+    assert not any(c.subject == target and c.field == "isDerived" for c in generated_comment_meanings(result.ontology))
     if name == 'char':
         assert not list(result.ontology.triples((None, OWL.withRestrictions, None)))
     assert not any(d.severity in {'WARNING', 'ERROR'} for d in result.diagnostics)
@@ -543,6 +546,75 @@ def test_invalid_attribute_counts_retain_errors_and_only_valid_numeric_bounds(ru
         _focus(result.ontology, OWL.DatatypeProperty, XSD.int)
         _counts(result.ontology, BASE.cOwner, BASE.pFocus, expected, XSD.int)
         assert (BASE.cOther, RDF.type, OWL.Class) in result.ontology
+
+
+# C7 (28 Nov 2026 audit): 5000 redundant zeros exceed CPython's default
+# integer-string conversion limit (4300 digits); numeric values stay small.
+EXCESSIVE_ZEROS = '0' * 5000
+EXCESSIVE_ZERO_COUNTS = [
+    pytest.param(EXCESSIVE_ZEROS + '1', '1', {('exact', 1)}, False, id='padded_single_one'),
+    pytest.param(EXCESSIVE_ZEROS, '0', {('exact', 0)}, False, id='padded_single_zero'),
+    pytest.param(f'{EXCESSIVE_ZEROS}2..{EXCESSIVE_ZEROS}2', '2..2', {('exact', 2)}, False, id='padded_equal_two'),
+    pytest.param(f' {EXCESSIVE_ZEROS}2 .. {EXCESSIVE_ZEROS}5 ', '2..5', {('min', 2), ('max', 5)}, False, id='padded_bounded'),
+    pytest.param(f'{EXCESSIVE_ZEROS}..{EXCESSIVE_ZEROS}1', '0..1', {('max', 1)}, False, id='padded_zero_lower_optional'),
+    pytest.param(f'{EXCESSIVE_ZEROS}5..{EXCESSIVE_ZEROS}2', '5..2', {('min', 5), ('max', 2)}, False, id='padded_contradictory'),
+    pytest.param(f'{EXCESSIVE_ZEROS}1..*', '1..*', {('min', 1)}, False, id='padded_positive_unbounded'),
+    pytest.param(f'{EXCESSIVE_ZEROS}..*', '0..*', set(), False, id='padded_zero_unbounded'),
+    pytest.param(f'{EXCESSIVE_ZEROS}2..n', '2..n', {('min', 2)}, True, id='padded_lower_symbolic_upper'),
+    pytest.param(f'n..{EXCESSIVE_ZEROS}3', 'n..3', {('max', 3)}, True, id='symbolic_lower_padded_upper'),
+    pytest.param(f'-{EXCESSIVE_ZEROS}1..{EXCESSIVE_ZEROS}3', '-1..3', {('max', 3)}, True, id='padded_signed_lower'),
+    pytest.param(f'{EXCESSIVE_ZEROS}2...*', '2...*', set(), True, id='padded_extra_dot'),
+]
+
+
+@pytest.mark.parametrize('input_policy', POLICIES)
+@pytest.mark.parametrize('cardinality,reference,expected,invalid', EXCESSIVE_ZERO_COUNTS)
+def test_attribute_counts_with_excessive_redundant_leading_zeros_match_ordinary_counts(
+        run, source_json, tmp_path, input_policy, cardinality, reference, expected, invalid):
+    """Rules: DK-ATT-02, DK-ATT-03, DK-ATT-04, DK-DIAG-05, DK-DIAG-10, DK-DIAG-11, DK-GEN-03; §3.4 contradictory numeric bounds.
+
+    Audit remediation C7 (28 Nov 2026; Implementation Auditor I2): permanent
+    regression for production correction e047e95c29e658eb97e4eb9740777d893dd7b580.
+    Canonical attributes_datatypes/value_types runtime variants. The padded and
+    ordinary reference cardinalities are both converted by the actual
+    converter; the padded run must equal the reference run and the expected
+    fixed counts. Invalid rows keep DK-DIAG-10 recovery boundaries.
+    """
+    active_limit = sys.get_int_max_str_digits()
+    assert 0 < active_limit < len(EXCESSIVE_ZEROS) + 1
+    with pytest.raises(ValueError):
+        int(EXCESSIVE_ZEROS + '1')  # Unnormalized conversion fails under this limit.
+    template = source_json('attributes_datatypes/value_types')
+    peer = copy.deepcopy(source_element(template, 'pFocus'))
+    peer.update(id='pPeer', name='independent', cardinality='2..5')
+    source_element(template, 'cOwner')['properties'].append(peer)
+    results = {}
+    for label, value in (('padded', cardinality), ('reference', reference)):
+        document = copy.deepcopy(template)
+        source_element(document, 'pFocus')['cardinality'] = value
+        assert not fixture_issues(document)
+        results[label] = run(path=write_input(tmp_path, document, f'{label}.json'),
+                             iri_strategy='id', input_policy=input_policy)
+    padded, ordinary = results['padded'], results['reference']
+    assert not any(d.code == 'INTERNAL_TRANSFORMATION_FAILURE' for d in padded.diagnostics)
+    assert padded.outcome == ordinary.outcome
+    assert diagnostic_signatures(padded.diagnostics) == diagnostic_signatures(ordinary.diagnostics)
+    if not invalid:
+        assert padded.outcome == 'completed'
+        assert not any(d.severity in {'WARNING', 'ERROR'} for d in padded.diagnostics)
+    else:
+        assert any(d.kind == 'invalid_cardinality' and d.severity == 'ERROR' for d in padded.diagnostics)
+        if input_policy != 'best-effort':
+            assert padded.outcome == 'aborted' and padded.ontology is None
+            return
+        assert padded.outcome == 'completed-with-errors'
+    graph = padded.ontology
+    _focus(graph, OWL.DatatypeProperty, XSD.int)
+    _focus(graph, OWL.DatatypeProperty, XSD.int, prop=BASE.pPeer)
+    _counts(graph, BASE.cOwner, BASE.pFocus, expected, XSD.int)
+    _counts(graph, BASE.cOwner, BASE.pPeer, {('min', 2), ('max', 5)}, XSD.int)
+    assert (BASE.cOwner, RDF.type, OWL.Class) in graph and (BASE.cOther, RDF.type, OWL.Class) in graph
+    assert_graph_equal(graph, ordinary.ontology)
 
 
 def test_removed_optional_local_value_restriction_control_is_not_exposed(invoke):

@@ -4,7 +4,7 @@ Install the development package and convert the small [classes-and-attributes ex
 
 ## Installation status
 
-The repository declares Python **3.12 or later** and development version **`0.0.0.dev1`**. Use a virtual environment, then run:
+The package declares Python **3.12** as the installation minimum and **`0.0.0.dev1`** as the development version. See the [compatibility test instructions](https://github.com/pedropaulofb/ontouml-directkg/blob/main/tests/README.md#compatibility-testing-in-github-actions) for the assessment targets and current evidence. Use a virtual environment, then run:
 
 ```bash
 git clone https://github.com/pedropaulofb/ontouml-directkg.git
@@ -18,6 +18,10 @@ For the inspected revision, the version command prints `0.0.0.dev1`. The reposit
 The development implementation has unresolved branches and partial test bindings. A successful example does not establish complete conformance. See [Contributing](development/contributing.md#verified-development-checks) for the test boundary and [Semantics and limitations](concepts/semantics.md) for the accepted semantic boundaries.
 
 ## First conversion
+
+!!! warning "Keep source and output destinations separate"
+
+    Before running a conversion, ensure that the ontology, any automatically derived active provenance sidecar, and any diagnostics export cannot damage your source JSON or supplied metadata file. Choosing safe destinations is your responsibility in the CLI and Python API; unsafe destinations can cause irreversible data loss, including during diagnostics export after abortion. See [Preserve your input files](reference/output.md#preserve-your-input-files).
 
 Run this command from the repository root. It uses the complete downloadable JSON input and the illustration's documented configuration:
 
@@ -41,4 +45,4 @@ Use the [CLI guide](guides/cli.md#exit-codes-and-delivery-failures) to interpret
 
 ---
 
-Governing rules: §§2.2–2.3, 3.2–3.3, 15; DK-GEN-10; DK-DIAG-04–05; baseline consolidated: **2026-10-29**; repository commit: `25bf7b2259331d0c439fe0f79f826bae0218b8f7`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/25bf7b2259331d0c439fe0f79f826bae0218b8f7/documentation/specification/transformation-specification.md). Runtime evidence above concerns the same commit and the stated example only.
+Governing rules: §§2.2–2.3, 3.2–3.3, 15; DK-GEN-10; DK-DIAG-04–05; baseline consolidated: **2026-12-02**; repository commit: `80d792ee8e1022087f6b1943e9bc372dd327ff6b`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/80d792ee8e1022087f6b1943e9bc372dd327ff6b/documentation/specification/transformation-specification.md). Runtime evidence above concerns revision `25bf7b2259331d0c439fe0f79f826bae0218b8f7` and the stated example only.

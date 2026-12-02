@@ -14,6 +14,10 @@ An equivalent optional Python control must accept a caller-supplied [ontology ve
 
 An integrator prepares a [supported JSON file](../reference/input.md), supplies its path, chooses effective settings, inspects the outcome and diagnostics, and consumes only eligible ontology output. The specification leaves most API names and representations open; the generated reference describes the implementation's actual choices.
 
+!!! warning "Protect input files during explicit delivery and export"
+
+    Before each `deliver()` or `export_diagnostics()` call, choose destinations that cannot overwrite, replace or damage the supplied source JSON or explicitly supplied `metadata.yaml`. This includes the automatically derived active sidecar path (`<output-stem>.provenance.ttl`). The caller remains responsible even when performing these operations later, when the inputs are missing or unreadable, or when exporting diagnostics after conversion aborts. Unsafe destinations can cause irreversible data loss; neither a successful conversion nor delivery guarantees input preservation. See [Preserve your input files](../reference/output.md#preserve-your-input-files).
+
 After the [source installation](../getting-started.md#installation-status), run this example from the repository root:
 
 ```python
@@ -94,7 +98,7 @@ See the [metadata/provenance failure reference](metadata-and-provenance.md#failu
 
 ---
 
-Governing rules: §3.2; §15; DK-DIAG-04–05; DK-GEN-09–10; DK-IRI-01; DK-LBL-02; baseline consolidated: **2026-11-29**; repository commit: `84db8aee43748d28b014fc70e628a963ad2febe1`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/84db8aee43748d28b014fc70e628a963ad2febe1/documentation/specification/transformation-specification.md).
+Governing rules: §3.2; §15; DK-DIAG-04–05; DK-GEN-09–10; DK-IRI-01; DK-LBL-02; baseline consolidated: **2026-12-02**; repository commit: `80d792ee8e1022087f6b1943e9bc372dd327ff6b`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/80d792ee8e1022087f6b1943e9bc372dd327ff6b/documentation/specification/transformation-specification.md).
 
 Accepted update: **RD-04 Decision 2 — Runtime, configuration, and artifact-delivery failure contract (Q1-A, Q1 Adjustment residual exit code `7`, Q2-A, Q3-A, Q4-A)** (project-owner formalization included in the cited consolidation).
 

@@ -78,14 +78,20 @@ class ConversionResult:
         return export_report(self.outcome, self.diagnostics, destination)
 
 
-def convert(source: str | os.PathLike, *, base_iri: str | None = None, iri_strategy: str = "name",
+def convert(source: str | os.PathLike[str], *, base_iri: str | None = None, iri_strategy: str = "name",
             input_policy: str = "tolerant", stereotype_policy: str = "allow-custom",
             language: str | None = None, omit_identifiers: bool = False,
             inverse_properties: str = "all", no_stereotype_relation_naming: bool = False,
             relation_labels: str = "source-only", material_property_chains: str = "none",
-            provenance: str = "embedded", metadata_file: str | os.PathLike | None = None,
+            provenance: str = "embedded", metadata_file: str | os.PathLike[str] | None = None,
             ontology_version_iri: str | None = None, dkgm_vocabulary: str = "import") -> ConversionResult:
     """Convert supported classifier/attribute/binary-relation VP-plugin 0.5.3 JSON.
+
+    ``source`` requires a text-valued file path (``str | os.PathLike[str]``).
+    Optional ``metadata_file`` accepts ``str | os.PathLike[str] | None`` and
+    must identify a file named ``metadata.yaml`` when supplied. Raw ``bytes``,
+    bytes-valued ``os.PathLike`` objects, and other unsupported representations
+    are rejected with ``ConfigurationError`` before conversion starts.
 
     Embedded provenance is the default. Sidecar mode exposes a separate graph;
     only explicit ``result.deliver(path)`` writes ontology/provenance files.

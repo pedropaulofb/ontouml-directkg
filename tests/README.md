@@ -13,10 +13,12 @@ Use the current authoritative specification and applicable accepted decisions fo
 
 ## Run from the repository root
 
-Use Python 3.12 or later, as declared in [pyproject.toml](../pyproject.toml), preferably in an isolated environment. Install the actual package and the pinned test dependencies:
+Create and activate a virtual environment with the Python version you want to test. [pyproject.toml](../pyproject.toml) declares Python 3.12 as the installation minimum. Install the package and pinned test dependencies as CI does. Use `-e .` in place of `.` for an editable development installation.
 
 ```bash
-python -m pip install -e . -r tests/requirements.txt
+python -m pip install . -r tests/requirements.txt
+python -m pip check
+ontouml-directkg --version
 ```
 
 Collect the suite, run the independent fixture/helper and vocabulary-resource checks, or run the full suite:
@@ -30,6 +32,18 @@ python -m pytest --rootdir=. -q tests --tb=short
 For a focused run, replace `tests` with a repository-relative module path or pytest node ID listed in [coverage.md](coverage.md), retaining `--rootdir=.`. Invocation from inside a test subdirectory is not supported. No standalone pytest configuration is currently tracked; dependencies are declared in [requirements.txt](requirements.txt) and the project configuration.
 
 Collection and independent fixture/helper checks do not certify production transformation behavior. The full suite includes test-first expectations and partial integration bindings; do not assume a passing full suite from historical results or successful focused runs.
+
+## Compatibility testing in GitHub Actions
+
+The [Python compatibility workflow](../.github/workflows/test-compatibility.yml) runs the full suite on every pull request targeting `main` and on pushes to `main` that affect package inputs, tests, vocabulary resources or the workflow itself. Each runner uses a clean environment and logs the interpreter version, platform and resolved dependencies. The pinned direct dependencies are shared with local execution. Runner images, Python patch versions and transitive dependencies can change between runs.
+
+| GitHub-hosted runner | Architecture | Python versions assessed |
+| --- | --- | --- |
+| Ubuntu 24.04 | x64 | 3.12, 3.13, 3.14 |
+| Windows Server 2025 | x64 | 3.12, 3.13, 3.14 |
+| macOS 15 | ARM64 | 3.12, 3.13, 3.14 |
+
+Review the individual job outcomes in [GitHub Actions](https://github.com/pedropaulofb/ontouml-directkg/actions/workflows/test-compatibility.yml). A green job provides evidence for its runner, interpreter, dependencies and commit. Each job reports its own outcome even if another combination fails. Python 3.15 is evaluated outside this matrix and remains experimental for DirectKG. Other runner images and architectures are unverified by this workflow.
 
 ## Test organization
 
@@ -52,12 +66,12 @@ Vocabulary-resource checks read existing [vocabulary artifacts](../vocabulary/) 
 
 [tests/support/invocation.py](support/invocation.py) is the implementation-dependent test-side boundary. Its protocol, observation classes and normalized diagnostic facts are not production API requirements.
 
-- **Python:** the adapter calls the actual public `ontouml_directkg.convert(source, **options)` with a source file, retains the native result and reads its ontology, outcome, diagnostics and available provenance. Omitted controls remain omitted; the semantic `stereotype_relation_naming` option maps to the native negative control. For C13 metadata-file failure tests, the test-side native-only observation bypasses semantic diagnostic classification and reads all actual records through `report_content`; the normalized diagnostic snapshot is explicitly unavailable. Default bindings are unchanged.
-- **CLI:** the adapter runs the real `sys.executable -m ontouml_directkg` subprocess, retaining actual command, exit status, stdout/stderr and the available output/report evidence. CLI observations must not be manufactured by a second Python conversion.
+- **Python:** the adapter calls the actual public `ontouml_directkg.convert(source, **options)` with a source file, retains the native result and reads its ontology, outcome, diagnostics, `sidecar_writes` profiling, and available RDF provenance/configuration/comment observations (`read_rdf_provenance`, `relation_end_comment_meanings`, and `generated_comment_meanings`). Omitted controls remain omitted; the semantic `stereotype_relation_naming` option maps to the native negative control. For C13 metadata-file failure tests, the test-side native-only observation bypasses semantic diagnostic classification and reads all actual records through `report_content`; the normalized diagnostic snapshot is explicitly unavailable.
+- **CLI:** the adapter runs the real `sys.executable -m ontouml_directkg` subprocess (with mapped options and literal `extra_args`), retaining actual command, exit status, stdout/stderr, delivered ontology/sidecar RDF provenance/configuration observations (`read_rdf_provenance`), and the available output/report evidence (including `external_metadata_output` on non-delivery-faulted no-report runs when an output graph is delivered). CLI observations must not be manufactured by a second Python conversion.
 - **Serialization and delivery:** the adapter calls the actual public result serializers, file-delivery and diagnostic-export operations for supported targets; it reads actual JSON reports and RDF artifacts.
-- **Controls and faults:** public control inspection uses the actual Python signature, CLI parser and native validation. Fault directives are test-side only and are bound to selected real implementation or I/O operations.
+- **Controls and faults:** public control inspection uses the actual Python signature, CLI parser and native validation. Fault directives are test-side only and are bound to selected real implementation or I/O operations (including `Fault("optional_enrichment", "enrich")` on `provenance._artifact_location`, `Fault("metadata", "read", path)` raising path-scoped `PermissionError(errno.EACCES, ...)` at `metadata.read_metadata`'s `Path.read_bytes` call for Python conversion and CLI subprocesses independently or combined with CLI `Fault("diagnostics", "write", ...)`, and `Fault("transformation", "emit_metadata")` raising `ValueError` at `conversion.emit_metadata` to isolate non-parser `ValueError` internal-failure boundaries).
 
-Bindings are partial. The legacy adapter methods `has_relation_cardinality_control` and `has_local_value_restriction_control` remain unbound; other limitations include arbitrary CLI extra arguments, unsupported fault combinations, selected existing-destination scenarios and observation fields or semantic readers without sufficient actual evidence. Consult the current adapter and relevant inventory entries for the exact supported scope. Unbound operations and unread observation fields raise `ImplementationUnavailable`; never treat missing evidence as an empty or false observation.
+Bindings are partial. The legacy adapter methods `has_relation_cardinality_control` and `has_local_value_restriction_control` remain unbound; other limitations include unsupported fault combinations, `Fault("diagnostics", "create", ...)` (consolidated into `"write"` under C4/C8), non-conversion CLI invocations that neither start conversion nor trigger native parser rejection, selected existing-destination scenarios and observation fields or semantic readers without sufficient actual evidence (including unbound legacy CLI `process.console` `.kind`, CLI `Observation.operations`, CLI `Observation.delivery_failures`, and legacy `Observation` fields retained under `_BoundFieldsOnly` such as `comments`, `flag_semantic_output`, `mereology_import`, `restricted_to_output`, `relation_label_origin_output`, `relation_completeness_output`, `inverse_omission_reports`, `unrepresented_connector_output`, `comparative_semantic_output`, and `discarded_instantiation_output`; C9-B remediated tests read actual RDF graphs, `generated_comment_meanings`, `read_rdf_provenance`, `report_content`, `cli_report_content`, and `diagnostic_mirror_records`, with `COMPARATIVE_NAMING` and `UNSUPPORTED_COMPARATIVE_DERIVATION` bound in `_DIAGNOSTIC_KINDS`). Consult the current adapter and relevant inventory entries for the exact supported scope. Unbound operations and unread observation fields raise `ImplementationUnavailable`; never treat missing evidence as an empty or false observation.
 
 Preserve raw diagnostic events, locators, multiplicity and actual observed facts. Do not fabricate observations, implement transformation mappings in the adapter, suppress failures with new skips/xfails, or derive outcomes from expectations. Most graph-focused tests use the shared `run` fixture, which supplies a base IRI and `provenance=none` unless overridden; other controls remain absent unless explicitly selected.
 
