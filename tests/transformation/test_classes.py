@@ -1934,7 +1934,7 @@ _MALFORMED_ORDER_VALUES = [
 @pytest.mark.parametrize("bad_value", _MALFORMED_ORDER_VALUES)
 def test_class_malformed_order_omits_only_order_and_preserves_class_and_siblings(
         run, source_json, tmp_path, input_policy, bad_value):
-    """Rules: DK-CLS-01, DK-CLS-03, DK-CLS-04, DK-CLS-05, DK-GEN-05, DK-LBL-02, DK-ATT-01, DK-REL-01, DK-DIAG-01, DK-DIAG-05, DK-DIAG-15, DK-DIAG-16, DK-DIAG-17; §3.2. RD-02 V4 + R1."""
+    """Rules: DK-CLS-01, DK-CLS-03, DK-CLS-04, DK-CLS-05, DK-GEN-05, DK-LBL-02, DK-ATT-01, DK-REL-01, DK-DIAG-01, DK-DIAG-05, DK-DIAG-15, DK-DIAG-16, DK-DIAG-17; §3.2. RD-02 V4 + R1. Audit remediation T6."""
     document = source_json("shared/core_model")
     org = source_element(document, "cOrg")
     org.update(description="Org desc", isAbstract=True, isDerived=True, isExtensional=True)
@@ -1965,7 +1965,12 @@ def test_class_malformed_order_omits_only_order_and_preserves_class_and_siblings
     assert (BASE.cPerson, RDF.type, OWL.Class) in result.ontology
     assert (BASE.aAge, RDF.type, OWL.DatatypeProperty) in result.ontology
     assert (BASE.eTarget, RDF.type, OWL.ObjectProperty) in result.ontology
-    assert _pairs(result.ontology) == {frozenset((BASE.cPerson, BASE.cOrg))}
+    # DK-CLS-03/04: kind and category are in the same group, and only
+    # cPerson is an ultimate sortal; the custom datatype is cross-group.
+    assert _pairs(result.ontology) == {
+        frozenset((BASE.cPerson, BASE.cAddress)),
+        frozenset((BASE.cOrg, BASE.cAddress)),
+    }
     comments = set(result.ontology.objects(BASE.cOrg, RDFS.comment))
     assert Literal("Org desc") in comments
     assert not any(str(comment).startswith("OntoUML classifier order:") for comment in comments)

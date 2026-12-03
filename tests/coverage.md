@@ -15640,3 +15640,28 @@ Temporary actual-conversion sensitivity probes used `T4_PROBE_MODE=<mode> PYTHON
 | `wrong_end_context` — replace source-end `begin` wording with target-end `begin` | 16 correctly rejected by exact occurrence comparison, 32 unaffected passed |
 
 No production, governing specification, fixture or workflow changes. Full-suite and native Windows/macOS candidate execution not performed locally. Pending independent Test Reviewer review.
+
+## Compatibility audit T6 — Malformed Class.order recovery disjointness expectation
+
+Owner-authorized test-only remediation against `bbfdaed0b79ff93a993513009821c4b850b16194` (T4 independently reviewed OK). [Run #18 job evidence](https://github.com/pedropaulofb/ontouml-directkg/actions/runs/47090724916/job/144198629380) and local baseline reproduce six best-effort failures at the exact disjoint-pair comparison, after the omitted-order baseline graph comparison succeeds. The governing transformation specification (blob `fc7e97f778bddec2460de8d8d47a7215a6e60da3`) and test-suite structure (blob `ae7a5f3b392a90db8baacf938460314c87de9698`) are unchanged. This corrects an expectation under existing DK-CLS-03/04, not a normative decision; no new architectural registration or approval applies.
+
+| Actual pytest family under `tests/transformation/test_classes.py::` | Cases and evidence |
+| --- | --- |
+| `test_class_malformed_order_omits_only_order_and_preserves_class_and_siblings[{int,float,bool_true,bool_false,list,dict}-{strict,tolerant,best-effort}]` | All 18 existing nodes (six corrected best-effort; 12 strict/tolerant controls). `shared/core_model` / `tests/fixtures/shared/core_model/input.json`; actual source mutation and omitted-order baseline. DK-CLS-03/04: expect exactly the unordered pairs `{cPerson,cAddress}` and `{cOrg,cAddress}` (`kind` and `category` in group 4, custom datatype in group 1; only `cPerson` is an ultimate sortal). No `cPerson`–`cOrg` pair. All original rule mappings, graph equality, malformed-order diagnostic/outcome, absence of the order comment, retained class/description/attribute/relation and sibling INFO assertions remain unchanged under DK-CLS-05 and DK-DIAG-05 et al. |
+
+**Validation:** Linux x86-64, Python 3.12.16; pinned pytest 9.1.1, RDFLib 7.6.0 and PyYAML 6.0.3. Commands ran from the repository root with its absolute `src` on `PYTHONPATH` using the isolated virtual environment.
+
+- Base and candidate: `python -m pytest --rootdir=. -p no:cacheprovider -q tests/transformation/test_classes.py -k test_class_malformed_order_omits_only_order_and_preserves_class_and_siblings --tb=short`: base 6 failed / 12 passed; candidate 18 passed. No production deviation exposed.
+- Base and candidate: `python -m pytest --rootdir=. -p no:cacheprovider -q tests/transformation/test_classes.py tests/transformation/test_higher_order.py tests/transformation/test_input_diagnostics.py -k '(order or disjoint) and not test_class_malformed_order_omits_only_order_and_preserves_class_and_siblings' --tb=short`: 733 passed on each revision.
+- Candidate: `python -m pytest --rootdir=. -p no:cacheprovider -q tests/transformation/test_input_diagnostics.py -k fixture_contract --tb=short`: 68 passed; shared input JSON parsing and modified Python syntax checks passed.
+- Transformation/CLI suite collection (`python -m pytest --rootdir=. -p no:cacheprovider --collect-only -q tests`): 10,251 identical node IDs. The initial unscoped collection also found unrelated `vocabulary/scripts/tests` dependency errors (10 collection errors on both revisions); that separate suite is outside T6. Dependency and whitespace checks passed.
+
+Temporary sensitivity probes wrapped the actual public conversion and mutated both returned graphs (malformed-order and omitted-order baseline) in memory, leaving aborts unchanged. This preserves graph equality and exercises the independent exact-pair assertion. Command: `T6_PROBE_MODE=<mode> PYTHONPATH="$PWD/src:$PWD/.." python -m pytest -p t6_mutation_probe --rootdir=. -p no:cacheprovider -q tests/transformation/test_classes.py -k test_class_malformed_order_omits_only_order_and_preserves_class_and_siblings --tb=short` (temporary validation-only plugin, not committed).
+
+| Mode | Actual result |
+| --- | --- |
+| `missing_person_address` / `missing_org_address` — remove the specified unordered pair in both directions | Each: 6 correctly rejected at exact pair equality, 12 unaffected passed |
+| `unexpected_person_org` — add the unsupported same-group pair | 6 correctly rejected at exact pair equality, 12 unaffected passed |
+| `reverse_pairs` — reverse all `owl:disjointWith` triple directions | 18 passed |
+
+No production, governing specification, fixture, adapter or workflow changes; no new nodes. W2 remains separate. Full-suite execution and native Windows/macOS validation not performed locally. Pending independent Test Reviewer review.
