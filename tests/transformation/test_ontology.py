@@ -8,6 +8,7 @@ import json
 import copy
 import errno
 import os
+import re
 from collections import Counter
 
 import pytest
@@ -323,20 +324,34 @@ def test_project_name_changes_only_ontology_label(run, source_json, tmp_path, ir
     assert diagnostic_signatures(first.diagnostics) == diagnostic_signatures(second.diagnostics)
 
 
-@pytest.mark.parametrize('resource',['vocabulary/latest/dkgm-vocabulary.ttl','vocabulary/versioned/dkgm-vocabulary-v0.1.0.ttl',
-                                     'vocabulary/versioned/dkgm-vocabulary-v0.1.1.ttl'],
+@pytest.mark.parametrize('resource,archived_version', [('vocabulary/latest/dkgm-vocabulary.ttl', None),
+                                     ('vocabulary/versioned/dkgm-vocabulary-v0.1.0.ttl', '0.1.0'),
+                                     ('vocabulary/versioned/dkgm-vocabulary-v0.1.1.ttl', '0.1.1')],
                          ids=['latest_vocabulary','versioned_vocabulary','versioned_0_1_1_vocabulary'])
-def test_existing_mereology_vocabulary_has_relative_identity_complete_generic_axioms_and_no_gufo_alignment(resource):
+def test_existing_mereology_vocabulary_has_relative_identity_complete_generic_axioms_and_no_gufo_alignment(resource, archived_version):
     """Rules: DK-GEN-04.
 
     Read-only conformance of the actual resource to the accepted concrete URI,
-    namespace and retained release versions. No network resolution claim.
+    namespace and retained release versions, with latest selected by the
+    vocabulary publication contract. No network resolution claim.
     """
-    graph=load_graph(Path(__file__).resolve().parents[2]/resource)
+    root = Path(__file__).resolve().parents[2]
+    graph=load_graph(root/resource)
     ontologies=set(graph.subjects(RDF.type,OWL.Ontology));assert len(ontologies)==1
     ontology=next(iter(ontologies));assert isinstance(ontology,URIRef) and not urlsplit(str(ontology)).fragment
     assert ontology == DKGM_ONTOLOGY
-    version = '0.1.0' if 'v0.1.0' in resource else '0.1.1'
+    version = archived_version
+    if version is None:
+        # The publication validator selects the highest numeric X.Y.Z from
+        # versioned Turtle filenames. Never derive the expected version from
+        # the latest graph's own metadata (or from the fixed embedded core).
+        releases = []
+        for path in (root / 'vocabulary/versioned').glob('*.ttl'):
+            match = re.fullmatch(r'dkgm-vocabulary-v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)\.ttl', path.name)
+            assert match is not None and path.is_file() and not path.is_symlink(), path
+            releases.append(tuple(map(int, match.groups())))
+        assert releases, 'No versioned DKGM Turtle releases found'
+        version = '.'.join(map(str, max(releases)))
     assert set(graph.objects(ontology,OWL.versionIRI)) == {URIRef(str(DKGM_ONTOLOGY)+'/'+version)}
     vann=Namespace('http://purl.org/vocab/vann/')
     assert set(graph.objects(ontology,vann.preferredNamespacePrefix)) == {Literal('dkgm')}
