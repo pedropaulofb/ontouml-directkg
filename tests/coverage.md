@@ -15586,3 +15586,25 @@ Temporary actual-conversion sensitivity probes used `T5_PROBE_MODE=<mode> PYTHON
 | `warning_as_info` — change unavailable-grounding warning severity to INFO | 9 correctly failed, 36 unaffected passed |
 
 No production, governing specification, fixture or workflow changes. Full-suite and native Windows/macOS candidate execution not performed locally. Pending independent Test Reviewer review.
+
+### T5 F1/F2 correction after independent Test Reviewer NOT OK
+
+Reviewed and publication-base revision `dab769f0874b46091308166645f93bb274521830`; the original owner authorization under DK-REL-05/06 and DK-DIAG-04 remains applicable. Both governing specifications, production, fixtures and the accepted diagnostic reader are unchanged.
+
+- **F1:** `_has_material_grounding_warning` requires the existing unavailable-grounding and source-target fallback meanings on one WARNING event, and the same raw locator must match the expected declaration path, exact identifier and element type. Both canonical fixture documents place `rFocus` at `$.model.contents[2]`. The five unavailable-grounding and four datatype endpoint-fallback nodes require that exact locator. The existing omit-identifiers repeat conversion in the datatype family checks it as well; identifier omission does not change diagnostic attribution.
+- **F2:** Both ordinary and datatype-valued successful name-strategy grounding now use the same `_has_naming_warning` predicate, recognizing the existing `NAMING_KINDS` set and observed source-target fallback meaning. Generic fallback and target-role warnings contradict successful grounding even when they use a different observed diagnostic category. Successful provenance INFO remains optional; unrelated non-naming warnings remain permitted. The existing omit-identifiers repeat checks the same successful-grounding warning prohibition.
+- Extended the existing `tests/transformation/test_relations.py::test_material_naming_diagnostic_reader_requires_affirmative_attributed_meaning` harness (no stored fixture; DK-REL-05/06 and DK-DIAG-04) with wrong-path and split-locator negatives, correct-path positives, generic fallback and target-role warning positives, absent/present optional INFO and unrelated-warning negatives. No new behavioral matrix, fixture or node ID. All original RDF, outcome, IRI, property-kind, direction, labels, and identifier-omission assertions remain.
+
+**Validation:** Linux x86-64, Python 3.12.16 and the same pinned dependencies. Re-ran the original T5 principal selection above: 45 passed. Original additional naming/harness controls: 168 passed. T3 preservation: 17 passed. Fixture-contract checks: 68 passed. Full collection: all 10,250 node IDs identical to the reviewed baseline. Dependency, syntax and whitespace checks passed.
+
+Reused the actual-conversion sensitivity command recorded above, mutating only native diagnostic arguments in memory for all 45 original behavioral nodes:
+
+| Probe | Reviewed baseline | Corrected candidate |
+| --- | --- | --- |
+| `invalid_source_path` — replace warning relation path with `$.model.contents[999]`, preserve ID, type and meaning | 45 passed (9 false passes) | 9 correctly rejected, 36 unaffected passed |
+| `generic_warning` — replace successful INFO with generic `RELATION_NAMING` WARNING claiming source-target naming | 8 rejected, 37 passed (4 false passes) | 12 correctly rejected, 33 unaffected passed |
+| `alternate_codes`, `alternate_wording`, `omit_info` | Previously verified | 45 passed each |
+| `info_as_warning` | Previously verified | 12 correctly rejected, 33 unaffected passed |
+| `missing_fallback`, `contradictory_fallback`, `wrong_locator`, `wrong_explicit_subject`, `split_fallback`, `warning_as_info` | Previously verified | 9 correctly rejected, 36 unaffected passed each |
+
+The changes are limited to `tests/transformation/test_relations.py` and this inventory. No production deviation exposed; no production, adapter, specification, fixture or workflow edits. Full-suite and native Windows/macOS execution of this correction not performed locally. W2 remains separate. Pending independent Test Reviewer re-review.
