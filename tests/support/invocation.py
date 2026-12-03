@@ -2472,24 +2472,37 @@ def diagnostics_report_write_error(event, destination, observed_error):
             or (native["filename"] is not None and native["filename"].strip("'\"") != "<destination>")):
         return False
 
-    clauses = _delivery_clauses(event.message, "", destination)
+    # Read the complete message, not an existential matching clause. The
+    # affirmative failure and explanation may be joined or consecutive, but
+    # no other claim can be ignored (e.g. a later success or different cause).
+    clauses = [clause.rstrip(" .;") for clause in _delivery_clauses(event.message, "", destination) if clause]
+    target = r"(?:<destination>|'<destination>'|\"<destination>\")"
     step = r"(?:diagnostics?(?:[- ](?:report|file))?|(?:json )?report)"
-    write_to_path = r"\b(?:cannot|could not|unable to|failed to) (?:write|create|save|deliver|export)(?: to)? <destination>"
-    failure = rf"(?:{_delivery_step_failure(step)}|{write_to_path})"
-    for statement, cause in _delivery_failure_claims(clauses, failure, reason):
-        # Do not accept an unrelated numeric error or a contradictory
-        # assertion appended to an otherwise recognizable cause.
-        codes = re.findall(r"\[(errno|winerror) (\d+)\]", cause.group())
-        if any(kind != "errno" or int(code) != number for kind, code in codes):
-            continue
-        if cause.string[cause.end():].strip(" .;!?"):
-            continue
-        filename = cause["filename"]
-        if filename is not None and filename.strip("'\"") != "<destination>":
-            continue
-        if _delivery_claim_targets_destination(statement, filename is not None):
-            return True
-    return False
+    write_to_path = rf"(?:cannot|could not|unable to|failed to) (?:write|create|save|deliver|export)(?: to)? {target}"
+    failure = rf"(?:{_delivery_step_failure(step)}(?: (?:to|at|for) {target})?|{write_to_path})"
+    error_type = "filenotfounderror" if number == errno.ENOENT else "notadirectoryerror"
+    cause = (rf"(?:(?:the )?(?:cause|reason)(?: is| was|:)?\s+)?"
+             rf"(?:(?:\[errno {number}\]|(?:oserror|{error_type}):)\s*)*"
+             rf"(?:(?:the|a|an|its) )?{reason}")
+    if len(clauses) == 1:
+        # A native exception's filename can identify the destination even
+        # when the failure statement itself does not name it.
+        match = re.fullmatch(rf"(?P<stage>(?:the )?{failure})(?::\s*|\s+(?:because(?: of)?|due to|caused by|owing to)\s+){cause}", clauses[0])
+        if match is None:
+            return False
+        statement, filename = match["stage"], match["filename"]
+    elif len(clauses) == 2:
+        if not re.fullmatch(rf"(?:the )?{failure}", clauses[0]):
+            return False
+        match = re.fullmatch(cause, clauses[1])
+        if match is None:
+            return False
+        statement, filename = clauses[0], match["filename"]
+    else:
+        return False
+    if filename is not None and filename.strip("'\"") != "<destination>":
+        return False
+    return _delivery_claim_targets_destination(statement, filename is not None)
 
 
 def _generalization_membership_facts(message):

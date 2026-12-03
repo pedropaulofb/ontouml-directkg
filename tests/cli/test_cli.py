@@ -2149,7 +2149,7 @@ def _assert_cli_ontology_serialization_failure(invoke, tmp_path, policy, scenari
 
 
 def test_diagnostics_report_write_error_reader_requires_stage_and_observed_reason(tmp_path):
-    """Harness only: the distinct report-write error is bound to observed filesystem evidence."""
+    """Rules: DK-DIAG-04; §15. Harness only: bind report-write error to observed filesystem evidence."""
     destination = tmp_path / 'report-blocker' / 'report.json'
     observed = {'destination': str(destination), 'errno': errno.ENOTDIR, 'reason': 'Not a directory'}
     other_path = destination.parent / 'other.json'
@@ -2197,7 +2197,7 @@ def test_diagnostics_report_write_error_reader_requires_stage_and_observed_reaso
     (errno.ENOENT, 'No such file or directory', FileNotFoundError),
 ], ids=['posix-writer', 'windows-writer'])
 def test_diagnostics_report_write_error_reader_matches_terminal_writer(tmp_path, number, detail, exception_type):
-    """W2 harness controls: use the observed writer error, not the handled path check."""
+    """Rules: DK-DIAG-04; §15. W2 harness controls for the complete writer diagnostic."""
     report = tmp_path / 'regular-file' / 'report.json'
     other = report.with_name('other.json')
     failure = str(exception_type(number, detail, str(report)))
@@ -2214,6 +2214,8 @@ def test_diagnostics_report_write_error_reader_matches_terminal_writer(tmp_path,
         (valid_message, True),
         (f'Error writing diagnostics: {failure}', True),
         (f'Cannot write diagnostics to {report}: {detail}', True),
+        (f'Error writing diagnostics. {failure}', True),
+        (f'Cannot write diagnostics to {report}. The reason was {detail}.', True),
         (f'Cannot write diagnostics to {other}: {failure}', False),
         (f'Cannot write diagnostics to {report}: {wrong_filename}', False),
         (f'Cannot write diagnostics to {report}: {wrong_cause}', False),
@@ -2221,9 +2223,30 @@ def test_diagnostics_report_write_error_reader_matches_terminal_writer(tmp_path,
         (f'Cannot write diagnostics to {report}: {handled}', False),
         (f'Cannot write diagnostics to {report}: {detail} but permission denied was the actual cause', False),
         (f'Cannot deliver ontology to {report}: {failure}', False),
+        (f'Perhaps cannot write diagnostics to {report}: {failure}', False),
+        (f'Cannot write diagnostics to {report}: possibly {detail}', False),
+        (f'Cannot write diagnostics to {report}: {detail}?', False),
     ):
         event = SimpleNamespace(severity='ERROR', code=None, message=message)
         assert diagnostics_report_write_error(event, report, observed) is expected, message
+
+    # A complete affirmative writer claim cannot earn credit when surrounded
+    # by additional contradictory, uncertain, or unrelated assertions.
+    for extra in (
+        'The actual cause was permission denied.',
+        'The actual failure was [WinError 3] The system cannot find the path specified.',
+        'The diagnostics report was written successfully.',
+        'The cause is uncertain.',
+        f'Writing diagnostics to {other} failed.',
+        'The ontology could not be delivered.',
+    ):
+        for separator in ('. ', '; ', '.\n'):
+            message = valid_message + separator + extra
+            event = SimpleNamespace(severity='ERROR', code=None, message=message)
+            assert not diagnostics_report_write_error(event, report, observed), message
+        message = f'{extra} {valid_message}'
+        event = SimpleNamespace(severity='ERROR', code=None, message=message)
+        assert not diagnostics_report_write_error(event, report, observed), message
 
     valid = SimpleNamespace(severity='ERROR', code=None, message=valid_message)
     assert not diagnostics_report_write_error(valid, report, {**observed, 'destination': str(other)})
