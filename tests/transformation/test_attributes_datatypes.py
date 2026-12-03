@@ -618,8 +618,8 @@ def test_attribute_counts_with_excessive_redundant_leading_zeros_match_ordinary_
 
 
 def test_removed_optional_local_value_restriction_control_is_not_exposed(invoke):
-    """Rules: DK-ATT-04; Python public-control surface (CLI counterpart is Wave 6)."""
-    assert invoke.has_local_value_restriction_control() is False
+    """Rules: DK-ATT-04; §15 Python public-control surface (CLI counterpart is Wave 6)."""
+    assert invoke.inspect_controls().prohibited_features['python:local_value_restrictions'] is False
 
 
 def test_id_primitive_partial_ground_graph_includes_ontology_and_labels(run, source_path):

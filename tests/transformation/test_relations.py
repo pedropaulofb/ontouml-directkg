@@ -1066,8 +1066,10 @@ def test_self_relation_cardinalities_keep_distinct_end_directions(run, source_js
 
 @pytest.mark.parametrize('feature',['omit_without_named_inverse','qualified'])
 def test_relation_cardinality_representation_is_not_an_optional_python_control(invoke, feature):
-    """Rules: DK-REL-09, DK-REL-10; Python surface, CLI counterpart Wave 6."""
-    assert invoke.has_relation_cardinality_control(feature) is False
+    """Rules: DK-REL-09, DK-REL-10; §15 Python surface, CLI counterpart Wave 6."""
+    key = {'omit_without_named_inverse': 'python:omit_reverse_cardinalities',
+           'qualified': 'python:qualified_relation_cardinalities'}[feature]
+    assert invoke.inspect_controls().prohibited_features[key] is False
 
 
 def _edges(graph):
