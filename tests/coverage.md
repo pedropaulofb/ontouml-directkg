@@ -1,6 +1,8 @@
 # Requirement-to-test inventory
 
-**Latest compatibility audit remediation:** T8 — DKGM latest-version assertion. Owner-authorized against `d661319f7a69d11c91ba10022b86630ae23ea01a` (T7 independently reviewed OK). Governing transformation specification `documentation/specification/transformation-specification.md` (blob `fc7e97f778bddec2460de8d8d47a7215a6e60da3`), structure blob `ae7a5f3b392a90db8baacf938460314c87de9698` and `vocabulary/README.md` publication contract. Existing DK-GEN-04; no new normative behavior. See T8 section below. Pending independent Test Reviewer review.
+**Latest compatibility audit remediation:** W4 — UTF-8 optional-metadata YAML fixture. Owner-authorized against `50ce179e87af7e1b1ab62c99632fd9ae61e704af` (T8 independently reviewed OK). Governing transformation specification `documentation/specification/transformation-specification.md` (blob `fc7e97f778bddec2460de8d8d47a7215a6e60da3`), structure blob `ae7a5f3b392a90db8baacf938460314c87de9698`. Existing DK-GEN-09 and DK-GEN-11; no new normative behavior. See W4 section below. Pending independent Test Reviewer review.
+
+**Previous compatibility audit remediation:** T8 — DKGM latest-version assertion. Owner-authorized against `d661319f7a69d11c91ba10022b86630ae23ea01a` (T7 independently reviewed OK), under DK-GEN-04 and `vocabulary/README.md` publication contract. Independent Test Reviewer OK at `50ce179e87af7e1b1ab62c99632fd9ae61e704af`. No new normative behavior. See T8 section below.
 
 **Previous compatibility audit remediation:** T7 — Removed Python controls. Owner-authorized against `6cbd2c1d065b1d06202627bb1d6c010daa96db88` (W2 independently reviewed OK). Existing DK-ATT-04, DK-REL-09, DK-REL-10 and §15; no new normative behavior. Independent Test Reviewer OK at `d661319f7a69d11c91ba10022b86630ae23ea01a`. See T7 section below.
 
@@ -15730,3 +15732,19 @@ No production, invocation binding, governing specification, fixture, workflow or
 - Full collection (`python -m pytest --rootdir=. -p no:cacheprovider --collect-only -q tests`): 10,253 identical baseline and candidate node IDs. Dependency and whitespace checks passed.
 
 No production, vocabulary, invocation binding, governing specification, fixture, workflow or embedded-core changes; no new nodes. Pending independent Test Reviewer review.
+
+## Compatibility audit W4 — UTF-8 optional-metadata YAML fixture
+
+**Authority:** Owner-authorized audit against `50ce179e87af7e1b1ab62c99632fd9ae61e704af` (T8 independently reviewed OK), under DK-GEN-09 and DK-GEN-11. [Run #23 Windows job evidence](https://github.com/pedropaulofb/ontouml-directkg/actions/runs/47178200376/job/144509823794) identifies all 21 variants below aborting at the completion assertion. The loaded fixture contains `São Paulo` and `https://example.test/license/é`; every variant retains at least one of these Unicode values. `yaml.safe_dump(..., allow_unicode=True)` followed by default-encoding `Path.write_text` may produce CP1252 bytes, which fail the real metadata YAML reader. W4 explicitly supplies `encoding='utf-8'` at that temporary write, without altering the data, YAML serialization, selected fields, parameter IDs or any assertions.
+
+| Actual pytest family under `tests/transformation/test_ontology.py::` | Cases and evidence |
+| --- | --- |
+| `test_optional_metadata_values_have_no_fabricated_annotation[{absent,null,empty}-{title,acronym,contributor,keyword,source,landingPage,license}]` | All 21 existing nodes inventoried above, using `tests/fixtures/shared/base_iri/input.json` and `tests/fixtures/shared/external_metadata/metadata.yaml`, with actual temporary UTF-8 `metadata.yaml` variants. DK-GEN-09, DK-GEN-11: require completed conversion, absence of the selected external annotation, correct external annotation subject and retained ontology class. No other test or fixture changes. |
+
+**Local validation:** Linux x86-64, Python 3.12.16; pinned test dependencies, repository `src` on `PYTHONPATH`.
+
+- Baseline and candidate normal Linux selection: `python -m pytest --rootdir=. -p no:cacheprovider -q tests/transformation/test_ontology.py tests/cli/test_cli.py -k 'test_optional_metadata_values_have_no_fabricated_annotation or test_external_selected_metadata_is_untagged_separate_and_independent_of_provenance or test_invalid_selected_metadata_follows_policy_without_losing_independent_fields or test_metadata_file_failure_aborts_or_omits_every_external_contribution_without_salvage or test_metadata_valid_yaml_date_uses_field_validation_while_invalid_date_is_whole_file_failure or test_cli_external_metadata_uses_shared_inputs_and_governed_best_effort_recovery or test_cli_metadata_file_failures_follow_policy_and_report_delivery_precedence or test_cli_invalid_selected_metadata_aborts_and_exports_the_error' --tb=short` — 112 passed each (21 W4 cases and 91 valid/malformed/field/policy/CLI controls).
+- Temporary validation-only CP1252-default probe (not committed) intercepts `Path.write_text` only for `metadata.yaml`, using CP1252 when encoding is omitted and respecting explicit encoding. It checks that Unicode remains and actual file bytes equal the selected encoding of the original YAML text; the real converter is untouched. `PYTHONPATH="$PWD/src:$PWD/.." python -m pytest -p w4_cp1252_probe --rootdir=. -p no:cacheprovider -q tests/transformation/test_ontology.py -k test_optional_metadata_values_have_no_fabricated_annotation --tb=short` — baseline 21 failed with `aborted` vs `completed`; candidate 21 passed. This is a Linux codec-default reproduction, not a native Windows run.
+- Full collection (`python -m pytest --rootdir=. -p no:cacheprovider --collect-only -q tests`): 10,253 identical baseline and candidate node IDs. Whitespace verification passed.
+
+No production, stored fixture, invocation binding, governing specification, vocabulary or workflow changes; W5 remains separate. Pending independent Test Reviewer review.

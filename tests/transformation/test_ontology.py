@@ -513,7 +513,7 @@ def test_optional_metadata_values_have_no_fabricated_annotation(run,source_json,
     """Rules: DK-GEN-09, DK-GEN-11."""
     data=load_yaml(METADATA);data.pop(field)
     if state!='absent':data[field]=None if state=='null' else ([] if field in {'contributor','keyword','source','landingPage'} else '')
-    path=tmp_path/'metadata.yaml';path.write_text(yaml.safe_dump(data,allow_unicode=True))
+    path=tmp_path/'metadata.yaml';path.write_text(yaml.safe_dump(data,allow_unicode=True),encoding='utf-8')
     result=run('shared/base_iri',metadata_file=path)
     assert result.outcome=='completed'
     external=_external_graph(result)
