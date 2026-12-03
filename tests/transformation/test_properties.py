@@ -887,8 +887,8 @@ def _boundary_logic_equal(first,second,strategy='id'):
     assert_graph_equal(*projections)
 
 
-def _boundary_annotations(invoke,result,expected):
-    meanings=invoke.read_property_stereotype_comments(result)
+def _boundary_annotations(invoke,result,expected,*,source_descriptions=()):
+    meanings=invoke.read_property_stereotype_comments(result, source_descriptions=source_descriptions)
     actual=set()
     for meaning in meanings:
         assert meaning.field=='stereotype' and meaning.value in {'begin','end'}
@@ -898,6 +898,52 @@ def _boundary_annotations(invoke,result,expected):
         context='attribute' if meaning.context is None else meaning.context
         actual.add((meaning.subject,context,meaning.value))
     assert actual==set(expected)
+
+
+def test_boundary_stereotype_reader_distinguishes_exact_source_description_pairs(invoke):
+    """Rules: DK-PROP-06, DK-LBL-02. T4 harness only; no transformation credit."""
+    from types import SimpleNamespace
+    from tests.support.invocation import ImplementationUnavailable
+
+    source_description = Literal('REL_DESC')
+    begin = Literal('Declared OntoUML property stereotype on the source association end: begin.')
+    end = Literal('Declared OntoUML property stereotype on the target association end: end.')
+    descriptions = ((BASE.tFlag, source_description),)
+    expected = {(BASE.tFlag, 'source_end', 'begin'), (BASE.tFlag, 'target_end', 'end')}
+    graph = Graph()
+    for literal in (source_description, begin, end):
+        graph.add((BASE.tFlag, RDFS.comment, literal))
+
+    def observe(value):
+        return SimpleNamespace(ontology=value, native=SimpleNamespace(ontology=value))
+
+    raw = set(graph)
+    _boundary_annotations(invoke, observe(graph), expected, source_descriptions=descriptions)
+    assert set(graph) == raw and (BASE.tFlag, RDFS.comment, source_description) in graph
+    # Unknown text remains unbound, including the same text on the wrong
+    # subject or represented by a different RDF literal.
+    for extra in ((BASE.sFlag, RDFS.comment, source_description),
+                  (BASE.tFlag, RDFS.comment, Literal('REL_DESC', lang='en')),
+                  (BASE.tFlag, RDFS.comment, Literal('unrecognized comment'))):
+        changed = Graph() + graph
+        changed.add(extra)
+        with pytest.raises(ImplementationUnavailable):
+            _boundary_annotations(invoke, observe(changed), expected, source_descriptions=descriptions)
+    # Absence or inverse placement of either generated occurrence cannot pass
+    # the exact meaning comparison, even while the description remains.
+    for literal in (begin, end):
+        changed = Graph() + graph
+        changed.remove((BASE.tFlag, RDFS.comment, literal))
+        with pytest.raises(AssertionError):
+            _boundary_annotations(invoke, observe(changed), expected, source_descriptions=descriptions)
+        changed.add((BASE.sFlag, RDFS.comment, literal))
+        with pytest.raises(AssertionError):
+            _boundary_annotations(invoke, observe(changed), expected, source_descriptions=descriptions)
+    # A source-authored string that looks like a boundary annotation cannot
+    # prove that a generated occurrence was emitted.
+    with pytest.raises(AssertionError):
+        _boundary_annotations(invoke, observe(graph), expected,
+                              source_descriptions=descriptions + ((BASE.tFlag, begin),))
 
 
 @pytest.mark.parametrize('strategy,language',[('id','fr'),('name',None)],ids=['id_override','name_project_language'])
@@ -1906,7 +1952,7 @@ def test_attribute_malformed_boolean_flag_omits_only_flag_and_preserves_siblings
 ])
 def test_relation_and_end_malformed_boolean_flag_omits_only_flag_and_preserves_siblings(
         run, invoke, source_json, tmp_path, input_policy, mode, target_id, malformed_flag):
-    """Rules: DK-CLS-01, DK-GEN-05, DK-PROP-04, DK-PROP-05, DK-PROP-06, DK-REL-01, DK-REL-09, DK-REL-10, DK-DIAG-05, DK-DIAG-15, DK-DIAG-16, DK-DIAG-18; §3.2. RD-02 Alternative 1."""
+    """Rules: DK-CLS-01, DK-GEN-05, DK-PROP-04, DK-PROP-05, DK-PROP-06, DK-REL-01, DK-REL-09, DK-REL-10, DK-LBL-02, DK-DIAG-05, DK-DIAG-15, DK-DIAG-16, DK-DIAG-18; §3.2. RD-02 Alternative 1. Audit remediation T4."""
     document = source_json('properties/source_flags')
     for cid in ('cOwner', 'cOther'):
         source_element(document, cid).pop('isAbstract', None)
@@ -1945,9 +1991,11 @@ def test_relation_and_end_malformed_boolean_flag_omits_only_flag_and_preserves_s
     graph = result.ontology
     assert (BASE.tFlag, RDF.type, OWL.ObjectProperty) in graph
     assert ((BASE.sFlag, RDF.type, OWL.ObjectProperty) in graph) == (mode == 'all')
-    assert Literal('REL_DESC') in set(graph.objects(BASE.tFlag, RDFS.comment))
+    description = Literal(source_element(document, 'rFlag')['description'])
+    assert description in set(graph.objects(BASE.tFlag, RDFS.comment))
     assert {(kind, n) for kind, n, _, _ in cardinality_facts(graph, BASE.cOwner, BASE.tFlag)} == {('min', 2), ('max', 5)}
-    _boundary_annotations(invoke, result, {(BASE.tFlag, 'source_end', 'begin'), (BASE.tFlag, 'target_end', 'end')})
+    _boundary_annotations(invoke, result, {(BASE.tFlag, 'source_end', 'begin'), (BASE.tFlag, 'target_end', 'end')},
+                          source_descriptions=((BASE.tFlag, description),))
     agg_comments = invoke.read_relation_aggregation_comments(result, input_path)
     assert {(c.subject, c.context, c.value) for c in agg_comments} == {
         (BASE.tFlag, 'source_end', 'SHARED'),

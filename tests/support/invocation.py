@@ -467,13 +467,18 @@ class Invocation(Protocol):
         """Read the current separate provenance graph from the public result."""
         ...
 
-    def read_property_stereotype_comments(self, observation: Observation) -> tuple[CommentMeaning, ...]:
+    def read_property_stereotype_comments(
+            self, observation: Observation, *, source_descriptions: tuple[tuple[Node, Literal], ...] = (),
+    ) -> tuple[CommentMeaning, ...]:
         """Read actual begin/end declaration meanings and their raw RDF literals.
 
         Association-end contexts must come from the actual comment, not the
         requested occurrence. Multiple meanings may share one combined literal.
         ``english`` records actual wording; no exact prose or mandatory @en
         spelling is prescribed. Unknown wording must remain unavailable.
+        ``source_descriptions`` identifies exact source-authored subject/literal
+        pairs whose RDF presence is asserted separately by the caller. They do
+        not establish a generated stereotype occurrence.
         This test-side reader is not a production Python API.
         """
         ...
@@ -582,7 +587,7 @@ class _UnboundInvocation:
     def read_provenance(self, observation):
         self._unavailable()
 
-    def read_property_stereotype_comments(self, observation):
+    def read_property_stereotype_comments(self, observation, *, source_descriptions=()):
         self._unavailable()
 
     def read_relation_limitation_source_ids(self, observation, source):
@@ -5443,9 +5448,16 @@ class _DirectKGInvocation(_UnboundInvocation):
                                             if path is not None))
         return DeliveryObservation(_PythonDeliveryObservation(**fields), failures[0] if failures else None)
 
-    def read_property_stereotype_comments(self, observation):
-        """Recognize the native English property-stereotype comment renderings."""
+    def read_property_stereotype_comments(self, observation, *, source_descriptions=()):
+        """Recognize native stereotype comments, distinct from source descriptions.
+
+        Exclude only the exact separately asserted source-authored RDF pairs;
+        never suppress equal text on another subject or with another RDF term.
+        A source description resembling a generated comment cannot itself earn
+        generated-comment credit. All other unfamiliar comments remain unbound.
+        """
         from rdflib.namespace import RDFS
+        descriptions = frozenset(source_descriptions)
         non_boundary = (
             r"OntoUML (?:class|attribute|relation|source association end|target association end) "
             r"(?:isAbstract|isDerived): (?:true|false)\.",
@@ -5458,6 +5470,8 @@ class _DirectKGInvocation(_UnboundInvocation):
         meanings = []
         for subject, literal in self.read_ontology(observation).subject_objects(RDFS.comment):
             if isinstance(literal, Literal):
+                if (subject, literal) in descriptions:
+                    continue
                 match = boundary.fullmatch(str(literal))
                 if match:
                     end, stereotype = match.groups()
