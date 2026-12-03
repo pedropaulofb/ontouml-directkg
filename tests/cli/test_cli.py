@@ -2192,6 +2192,49 @@ def test_diagnostics_report_write_error_reader_requires_stage_and_observed_reaso
     assert diagnostics_report_write_error(event, escaped_path, observed)
 
 
+@pytest.mark.parametrize('number,detail,exception_type', [
+    (errno.ENOTDIR, 'Not a directory', NotADirectoryError),
+    (errno.ENOENT, 'No such file or directory', FileNotFoundError),
+], ids=['posix-writer', 'windows-writer'])
+def test_diagnostics_report_write_error_reader_matches_terminal_writer(tmp_path, number, detail, exception_type):
+    """W2 harness controls: use the observed writer error, not the handled path check."""
+    report = tmp_path / 'regular-file' / 'report.json'
+    other = report.with_name('other.json')
+    failure = str(exception_type(number, detail, str(report)))
+    observed = {'destination': str(report), 'errno': number, 'reason': failure}
+    alternate_number, alternate_detail = (
+        (errno.ENOENT, 'No such file or directory') if number == errno.ENOTDIR else
+        (errno.ENOTDIR, 'Not a directory')
+    )
+    wrong_cause = str(OSError(alternate_number, alternate_detail, str(report)))
+    wrong_filename = str(exception_type(number, detail, str(other)))
+    handled = f'[WinError 3] The system cannot find the path specified: {str(report)!r}'
+    valid_message = f'Cannot write diagnostics to {report}: {failure}'
+    for message, expected in (
+        (valid_message, True),
+        (f'Error writing diagnostics: {failure}', True),
+        (f'Cannot write diagnostics to {report}: {detail}', True),
+        (f'Cannot write diagnostics to {other}: {failure}', False),
+        (f'Cannot write diagnostics to {report}: {wrong_filename}', False),
+        (f'Cannot write diagnostics to {report}: {wrong_cause}', False),
+        (f'Cannot write diagnostics to {report}: [Errno {alternate_number}] {detail}', False),
+        (f'Cannot write diagnostics to {report}: {handled}', False),
+        (f'Cannot write diagnostics to {report}: {detail} but permission denied was the actual cause', False),
+        (f'Cannot deliver ontology to {report}: {failure}', False),
+    ):
+        event = SimpleNamespace(severity='ERROR', code=None, message=message)
+        assert diagnostics_report_write_error(event, report, observed) is expected, message
+
+    valid = SimpleNamespace(severity='ERROR', code=None, message=valid_message)
+    assert not diagnostics_report_write_error(valid, report, {**observed, 'destination': str(other)})
+    assert not diagnostics_report_write_error(valid, report, {**observed, 'reason': wrong_cause})
+    assert not diagnostics_report_write_error(valid, report, {**observed, 'reason': handled})
+    assert not diagnostics_report_write_error(valid, report, {**observed, 'reason': wrong_filename})
+    assert not diagnostics_report_write_error(
+        SimpleNamespace(severity='ERROR', code='SIDECAR_DELIVERY', message=valid_message), report, observed
+    )
+
+
 @pytest.mark.parametrize(
     'case',
     ['ontology_unexpected', 'sidecar_encode', 'sidecar_unexpected'],

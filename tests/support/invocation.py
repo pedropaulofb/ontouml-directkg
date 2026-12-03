@@ -2365,6 +2365,12 @@ def console_covers_diagnostic_records(console, records):
     return True
 
 
+_OTHER_DIAGNOSTIC_CODES = {
+    "PLACEHOLDER_BASE", "UNPROCESSABLE_DOCUMENT", "DUPLICATE_SOURCE_ID", "UNKNOWN_INFORMATION",
+    "REQUIRED_PROVENANCE", "INTERNAL_TRANSFORMATION_FAILURE", "ONTOLOGY_DELIVERY", "SIDECAR_DELIVERY",
+}
+
+
 def diagnostics_delivery_error(event, destination, *, reason=None, alias=False, artifact=None,
                                artifact_kind=None):
     """Read an affirmative report-delivery failure and its applicable cause.
@@ -2377,11 +2383,7 @@ def diagnostics_delivery_error(event, destination, *, reason=None, alias=False, 
     protected destination's role, as well as any named pathname.
     """
     code = getattr(event, "code", None)
-    stable_core = {
-        "PLACEHOLDER_BASE", "UNPROCESSABLE_DOCUMENT", "DUPLICATE_SOURCE_ID", "UNKNOWN_INFORMATION",
-        "REQUIRED_PROVENANCE", "INTERNAL_TRANSFORMATION_FAILURE", "ONTOLOGY_DELIVERY", "SIDECAR_DELIVERY",
-    }
-    if event.severity != "ERROR" or code in stable_core:
+    if event.severity != "ERROR" or code in _OTHER_DIAGNOSTIC_CODES:
         return False
     message = re.sub(r"^\s*(?:\[ERROR\]|ERROR:)\s*", "", event.message, flags=re.IGNORECASE)
     if code:
@@ -2446,18 +2448,42 @@ def diagnostics_delivery_error(event, destination, *, reason=None, alias=False, 
 
 def diagnostics_report_write_error(event, destination, observed_error):
     """Bind a distinct console report-delivery error to the actual failed filesystem call."""
-    if (event.severity != "ERROR" or observed_error["destination"] != str(destination)
-            or observed_error["errno"] != errno.ENOTDIR or not observed_error["reason"]):
+    number = observed_error["errno"]
+    if (event.severity != "ERROR" or getattr(event, "code", None) in _OTHER_DIAGNOSTIC_CODES
+            or observed_error["destination"] != str(destination)
+            or number not in {errno.ENOTDIR, errno.ENOENT} or not observed_error["reason"]):
         return False
+    # A regular-file parent can produce ENOTDIR on POSIX or ENOENT on
+    # Windows. The trace is taken inside export_report's write_bytes call,
+    # not during the earlier, handled samefile/resolve checks.
+    detail = (r"no such file or directory" if number == errno.ENOENT else
+              r"not (?:a )?(?:directory|folder)|non[- ]directory(?: (?:parent|component))?"
+              r"|(?:parent(?: path)?|path component) (?:is|was|points to) (?:a )?(?:regular )?file"
+              r"|(?:path component|component of (?:the )?path) (?:is|was) not (?:a )?(?:directory|folder)")
+    reason = (rf"\b(?:{detail})\b"
+              r"""(?:\s*:\s*(?P<filename>'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|<destination>))?""")
+
+    # Validate the actual exception text as well as errno. In particular,
+    # ENOENT must not turn a handled WinError 3 into writer evidence, and a
+    # cause that names a different file cannot identify the requested report.
+    observed = _delivery_clauses(observed_error["reason"], "", destination)
+    native = re.fullmatch(rf"(?:\[errno {number}\]\s*)?{reason}", observed[0])
+    if (native is None or any(observed[1:])
+            or (native["filename"] is not None and native["filename"].strip("'\"") != "<destination>")):
+        return False
+
     clauses = _delivery_clauses(event.message, "", destination)
     step = r"(?:diagnostics?(?:[- ](?:report|file))?|(?:json )?report)"
-    reason = (r"\b(?:not (?:a )?(?:directory|folder)|non[- ]directory(?: (?:parent|component))?"
-              r"|(?:parent(?: path)?|path component) (?:is|was|points to) (?:a )?(?:regular )?file"
-              r"|(?:path component|component of (?:the )?path) (?:is|was) not (?:a )?(?:directory|folder))\b"
-              r"""(?:\s*:\s*(?P<filename>'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|<destination>))?""")
     write_to_path = r"\b(?:cannot|could not|unable to|failed to) (?:write|create|save|deliver|export)(?: to)? <destination>"
     failure = rf"(?:{_delivery_step_failure(step)}|{write_to_path})"
     for statement, cause in _delivery_failure_claims(clauses, failure, reason):
+        # Do not accept an unrelated numeric error or a contradictory
+        # assertion appended to an otherwise recognizable cause.
+        codes = re.findall(r"\[(errno|winerror) (\d+)\]", cause.group())
+        if any(kind != "errno" or int(code) != number for kind, code in codes):
+            continue
+        if cause.string[cause.end():].strip(" .;!?"):
+            continue
         filename = cause["filename"]
         if filename is not None and filename.strip("'\"") != "<destination>":
             continue
