@@ -2024,16 +2024,16 @@ def metadata_file_failure_diagnostic(record, path, failure, *, aborted):
             and all(re.fullmatch(rf"(?:{required}|{companion})", clause) for clause in clauses))
 
 
-def _delivery_clauses(message, effect, destination):
+def _delivery_clauses(message, effect, destination, *, destination_marker="<destination>"):
     """Split diagnostic prose while preserving which statement names the destination."""
     clauses = []
     destination_pattern = _diagnostic_destination_pattern(destination)
     quoted_destination = repr(str(destination))
-    quoted_marker = quoted_destination[0] + "<destination>" + quoted_destination[-1]
+    quoted_marker = quoted_destination[0] + destination_marker + quoted_destination[-1]
     for text in (message, effect):
         text = re.sub(r"^\s*\[ERROR\]\s+(?:[\w-]+:\s*)?", "", text)
         text = text.replace(quoted_destination, quoted_marker)
-        text = destination_pattern.sub("<destination>", text)
+        text = destination_pattern.sub(destination_marker, text)
         text = text.casefold().replace("’", "'")
         text = re.sub(r"\bcan't\b", "cannot", text)
         text = " ".join(re.sub(r"n't\b", " not", text).split())
@@ -2453,6 +2453,14 @@ def diagnostics_report_write_error(event, destination, observed_error):
             or observed_error["destination"] != str(destination)
             or number not in {errno.ENOTDIR, errno.ENOENT} or not observed_error["reason"]):
         return False
+    # Reserve a marker absent from both incoming texts, including after case
+    # folding. Only an actual pathname substitution may introduce this token;
+    # a literal placeholder in the console or exception is not path evidence.
+    incoming = "\n".join((event.message, observed_error["reason"], str(destination))).casefold()
+    marker = "<destination>"
+    while marker in incoming:
+        marker = marker[:-1] + "_>"
+    marker_pattern = re.escape(marker)
     # A regular-file parent can produce ENOTDIR on POSIX or ENOENT on
     # Windows. The trace is taken inside export_report's write_bytes call,
     # not during the earlier, handled samefile/resolve checks.
@@ -2461,22 +2469,23 @@ def diagnostics_report_write_error(event, destination, observed_error):
               r"|(?:parent(?: path)?|path component) (?:is|was|points to) (?:a )?(?:regular )?file"
               r"|(?:path component|component of (?:the )?path) (?:is|was) not (?:a )?(?:directory|folder)")
     reason = (rf"\b(?:{detail})\b"
-              r"""(?:\s*:\s*(?P<filename>'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|<destination>))?""")
+              rf"""(?:\s*:\s*(?P<filename>'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|{marker_pattern}))?""")
 
     # Validate the actual exception text as well as errno. In particular,
     # ENOENT must not turn a handled WinError 3 into writer evidence, and a
     # cause that names a different file cannot identify the requested report.
-    observed = _delivery_clauses(observed_error["reason"], "", destination)
+    observed = _delivery_clauses(observed_error["reason"], "", destination, destination_marker=marker)
     native = re.fullmatch(rf"(?:\[errno {number}\]\s*)?{reason}", observed[0])
     if (native is None or any(observed[1:])
-            or (native["filename"] is not None and native["filename"].strip("'\"") != "<destination>")):
+            or (native["filename"] is not None and native["filename"].strip("'\"") != marker)):
         return False
 
     # Read the complete message, not an existential matching clause. The
     # affirmative failure and explanation may be joined or consecutive, but
     # no other claim can be ignored (e.g. a later success or different cause).
-    clauses = [clause.rstrip(" .;") for clause in _delivery_clauses(event.message, "", destination) if clause]
-    target = r"(?:<destination>|'<destination>'|\"<destination>\")"
+    clauses = [clause.rstrip(" .;") for clause in _delivery_clauses(
+        event.message, "", destination, destination_marker=marker) if clause]
+    target = rf"(?:{marker_pattern}|'{marker_pattern}'|\"{marker_pattern}\")"
     step = r"(?:diagnostics?(?:[- ](?:report|file))?|(?:json )?report)"
     write_to_path = rf"(?:cannot|could not|unable to|failed to) (?:write|create|save|deliver|export)(?: to)? {target}"
     failure = rf"(?:{_delivery_step_failure(step)}(?: (?:to|at|for) {target})?|{write_to_path})"
@@ -2500,9 +2509,11 @@ def diagnostics_report_write_error(event, destination, observed_error):
         statement, filename = clauses[0], match["filename"]
     else:
         return False
-    if filename is not None and filename.strip("'\"") != "<destination>":
+    if filename is not None and filename.strip("'\"") != marker:
         return False
-    return _delivery_claim_targets_destination(statement, filename is not None)
+    # The full stage/filename grammar above allows only the reserved marker
+    # at path positions, so no competing destination can satisfy the match.
+    return marker in statement or filename is not None
 
 
 def _generalization_membership_facts(message):

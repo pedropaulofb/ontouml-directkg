@@ -7,7 +7,7 @@ import json
 import socket
 from collections import Counter
 from hashlib import sha256
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from types import SimpleNamespace
 
 import pytest
@@ -2256,6 +2256,38 @@ def test_diagnostics_report_write_error_reader_matches_terminal_writer(tmp_path,
     assert not diagnostics_report_write_error(
         SimpleNamespace(severity='ERROR', code='SIDECAR_DELIVERY', message=valid_message), report, observed
     )
+
+    # F3: a spelling that resembles an internal normalization marker is
+    # incoming text, not evidence that the actual pathname was matched.
+    for placeholder in ('<destination>', '<DESTINATION>', '<destination_>', '<destination__>'):
+        fake_failure = str(exception_type(number, detail, placeholder))
+        for message in (
+            f'Cannot write diagnostics to {placeholder}: {detail}.',
+            f'Cannot write diagnostics to {placeholder!r}: {detail}.',
+            f'Error writing diagnostics: {fake_failure}',
+            f'Error writing diagnostics: [Errno {number}] {detail}: {placeholder}',
+            f'Cannot write diagnostics to {placeholder}: {fake_failure}',
+            f'Cannot write diagnostics to {placeholder}: {failure}',
+            f'Cannot write diagnostics to {report}: {fake_failure}',
+        ):
+            event = SimpleNamespace(severity='ERROR', code=None, message=message)
+            assert not diagnostics_report_write_error(event, report, observed), message
+        assert not diagnostics_report_write_error(valid, report, {**observed, 'reason': fake_failure})
+        assert not diagnostics_report_write_error(
+            valid, report, {**observed, 'reason': f'[Errno {number}] {detail}: {placeholder}'})
+
+    # An actual POSIX pathname may itself contain marker-like components.
+    # Preserve exact raw and quoted path attribution even in that case.
+    marked_path = PurePosixPath('/example/<destination>/<destination_>/report.json')
+    marked_failure = str(exception_type(number, detail, str(marked_path)))
+    marked_observed = {'destination': str(marked_path), 'errno': number, 'reason': marked_failure}
+    for message in (f'Cannot write diagnostics to {marked_path}: {detail}',
+                    f'Error writing diagnostics: {marked_failure}'):
+        event = SimpleNamespace(severity='ERROR', code=None, message=message)
+        assert diagnostics_report_write_error(event, marked_path, marked_observed), message
+    event = SimpleNamespace(severity='ERROR', code=None,
+                            message=f'Cannot write diagnostics to <destination__>: {marked_failure}')
+    assert not diagnostics_report_write_error(event, marked_path, marked_observed)
 
 
 @pytest.mark.parametrize(
