@@ -893,7 +893,7 @@ def diagnostic_record_counts(events):
                    for severity, code, message, effect, sources, iri in events)
 
 
-def generalization_identifier_error(record, path, *, identity):
+def generalization_identifier_error(record, path, *, identity, document, input_policy):
     """Read the actual missing/invalid-ID claim for one malformed generalization.
 
     The selected declarations have either no ID or a non-string ID, so no
@@ -901,21 +901,45 @@ def generalization_identifier_error(record, path, *, identity):
     unambiguously, with its available type and without a conflicting identifier.
     No provisional diagnostic code establishes the condition.
     """
-    severity, code, message, _, sources, _ = record
+    severity, code, message, effect, sources, _ = record
+    # These fixtures declare the affected generalization directly in the root
+    # package. Resolve extra context against the actual mutated input, not a
+    # fixed number of locators or the diagnostic's own asserted identities.
+    contents = document["model"]["contents"]
+    declarations = {f"$.model.contents[{i}]": item for i, item in enumerate(contents)}
+    focus = declarations[path]
+
+    def locator(position, item):
+        identifier = item.get("id")
+        return (position, identifier if isinstance(identifier, str) else None, item["type"])
+
+    affected = locator(path, focus)
+    relevant = {affected, locator("$", document), locator("$.model", document["model"])}
+    # The explicit general/specific endpoints can also be relevant context;
+    # a different independent declaration cannot establish this error.
+    for role in ("specific", "general"):
+        reference = focus[role]
+        relevant.add(locator(f"{path}.{role}", reference))
+        relevant.update(locator(position, item) for position, item in declarations.items()
+                        if item.get("id") == reference["id"] and item["type"] == reference["type"])
     if (severity != "ERROR" or not isinstance(code, str) or not code or code in {
         "PLACEHOLDER_BASE", "UNPROCESSABLE_DOCUMENT", "DUPLICATE_SOURCE_ID", "UNKNOWN_INFORMATION",
         "REQUIRED_PROVENANCE", "INTERNAL_TRANSFORMATION_FAILURE", "ONTOLOGY_DELIVERY", "SIDECAR_DELIVERY",
-    } or not sources or any(source != (path, None, "Generalization") for source in sources)):
+    } or affected != (path, None, "Generalization") or affected not in sources
+            or any(source not in relevant for source in sources)):
         return False
 
-    wording = " ".join(message.casefold().replace("`", "").replace("’", "'").split()).removesuffix(".")
+    def normalize(text):
+        return " ".join(text.casefold().replace("`", "").replace("’", "'").split()).removesuffix(".")
+
+    wording = normalize(message)
     target = (r"(?:the |a |an |its )?(?:supplied )?"
               r"(?:(?:source|generalization(?: declaration)?(?:'s)?|declaration(?:'s)?) )?"
               r"(?:identifier|id)(?: field)?")
     declaration = r"(?:the )?generalization(?: declaration)?"
     string_type = r"(?:non[- ]?empty )?(?:json )?string"
     missing_claims = (
-        rf"{target} (?:is |was )?(?:missing|absent|not present|not supplied|not provided)",
+        rf"{target} (?:is |was )?(?:missing|absent|not present|not supplied|not provided)(?: (?:from|in) {declaration})?",
         rf"(?:missing|absent) {target}",
         rf"{declaration} (?:has no|lacks|is missing|does not have) {target}",
         rf"no (?:source )?(?:identifier|id)(?: field)? (?:was |is )?(?:supplied|provided) for {declaration}",
@@ -926,6 +950,8 @@ def generalization_identifier_error(record, path, *, identity):
         rf"{declaration} (?:has|contains) (?:an? )?invalid (?:supplied )?{target}",
         rf"{target} (?:is not|was not) (?:a )?{string_type}",
         rf"{target} (?:has|contains) (?:a )?non-string value",
+        rf"{target} (?:is|was) (?:an? )?(?:integer|number|numeric value)(?: (?:rather than|instead of|not) (?:a )?{string_type})?",
+        rf"{target} (?:has|contains) (?:an? )?(?:integer|numeric) value(?: (?:rather than|instead of) (?:a )?{string_type})?",
     )
     if identity == "missing":
         claims, details = missing_claims, ()
@@ -938,9 +964,58 @@ def generalization_identifier_error(record, path, *, identity):
     # Read the entire explanation, not a keyword/substring anywhere in it.
     # Every clause must affirm the same condition or explain its type constraint.
     clauses = re.split(r"\s*[:.;]\s*", wording)
-    return (any(re.fullmatch(claim, clause) for claim in claims for clause in clauses)
+    if not (any(re.fullmatch(claim, clause) for claim in claims for clause in clauses)
             and all(any(re.fullmatch(pattern, clause) for pattern in (*claims, *details))
-                    for clause in clauses))
+                    for clause in clauses)):
+        return False
+
+    # Read the policy effect separately: a valid condition in the message
+    # cannot give credit to a contradictory or meaningless effect. Accept
+    # affirmative descriptions of the applicable consequence, including
+    # paraphrases and additional consistent explanatory clauses.
+    activity = r"(?:the )?(?:conversion|transformation|processing|operation)"
+    passive = r"(?:(?:is|are|was|were|has been|have been|will be) )?"
+    stopped = r"(?:aborted|stopped|terminated|halted|cancelled)"
+    artifact = r"(?:(?:ontology|rdf|graph)(?: output)?|output)"
+    abort_claims = (
+        rf"{activity} {passive}{stopped}",
+        rf"{activity} {passive}{stopped} without (?:delivering|producing|returning|writing|generating) (?:an? )?{artifact}",
+        rf"{activity} {passive}{stopped} before (?:ontology |rdf |output )?(?:delivery|generation|serialization)",
+        rf"(?:abort|aborting|stop|stopping|terminate|terminating|halt|halting) {activity}",
+        rf"{activity} (?:cannot|could not|does not|did not) (?:continue|proceed|complete)",
+        rf"no {artifact} {passive}(?:delivered|produced|returned|written|generated)",
+        rf"(?:the )?{artifact} (?:is|was|will be) not (?:delivered|produced|returned|written|generated)",
+    )
+    affected_output = (
+        r"(?:only )?(?:the |this )?(?:(?:affected|invalid|malformed|unusable) )?"
+        r"(?:generalization(?: declaration| hierarchy| contribution| edge)?|declaration|"
+        r"hierarchy (?:edge|axiom|contribution|output)|dependent (?:output|mappings|axioms)|"
+        r"affected (?:edge|output))"
+        r"(?: and (?:its )?(?:dependent output|dependent contributions|output requiring its ownership))?"
+    )
+    omitted = r"(?:omitted|skipped|excluded|discarded|ignored|not generated|not emitted|not mapped|not transformed)"
+    remaining = (r"(?:(?:the )?(?:independent|unaffected|unrelated|remaining|valid|other) "
+                 r"(?:valid )?(?:mappings|transformations|rdf|output|contributions|declarations|information|content)"
+                 r"|the rest of the (?:model|document|input))")
+    recovery_claims = (
+        rf"{affected_output} {passive}{omitted}",
+        rf"(?:omit|omitted|omitting|skip|skipped|skipping|exclude|excluded|excluding|discard|discarded|discarding) {affected_output}",
+        rf"{remaining} {passive}(?:retained|preserved|mapped|generated|delivered|processed|converted)",
+        rf"(?:retain|retained|retaining|preserve|preserved|preserving|map|mapped|mapping|process|processed|processing) {remaining}",
+        rf"{activity} (?:continues|continued|proceeds|proceeded|completes|completed)(?: with (?:errors|{remaining}))?",
+        rf"continue(?:s|d)? (?:with {remaining}|(?:transforming|processing) {remaining})",
+    )
+    consequences = recovery_claims if input_policy == "best-effort" else abort_claims
+    effect_clauses = re.split(
+        r"\s*[:.;]\s*|\s+(?:because|due to)\s+|(?:,\s*|\s+(?:and|but|while)\s+)(?=(?:the |this )?"
+        r"(?:conversion|transformation|processing|operation|no (?:ontology|rdf|graph|output)|ontology|independent|"
+        r"preserving|retaining|omitting|skipping|excluding|"
+        r"unaffected|unrelated|remaining|rest|valid|other|affected|invalid|malformed|generalization|identifier|id)\b)",
+        normalize(effect),
+    )
+    return (any(re.fullmatch(pattern, clause) for pattern in consequences for clause in effect_clauses)
+            and all(any(re.fullmatch(pattern, clause) for pattern in (*consequences, *claims, *details))
+                    for clause in effect_clauses))
 
 
 def _fail_relation_emission(trace):

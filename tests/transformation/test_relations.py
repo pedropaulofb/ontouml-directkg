@@ -91,7 +91,9 @@ def test_generalization_identifier_recovery(run, invoke, tmp_path, input_policy,
                             options=dict(options, base_iri=str(BASE), provenance="none"),
                             workdir=tmp_path, native_diagnostics_only=True)
     records = invoke.report_content(result).events
-    assert any(generalization_identifier_error(record, path, identity=identity) for record in records)
+    assert any(generalization_identifier_error(record, path, identity=identity,
+                                               document=document, input_policy=input_policy)
+               for record in records)
     assert all(record[1] != "INTERNAL_TRANSFORMATION_FAILURE" for record in records)
     if input_policy != "best-effort":
         assert result.outcome == "aborted" and result.ontology is None
@@ -147,14 +149,44 @@ def test_generalization_identifier_native_reader_sensitivity(invoke, tmp_path):
                            base_iri=str(BASE), provenance="none")
             baseline = invoke.convert(source, options=options, workdir=tmp_path, native_diagnostics_only=True)
             original = invoke.report_content(baseline)
-            record = next(r for r in original.events if generalization_identifier_error(r, path, identity=identity))
+            reader_options = dict(identity=identity, document=document, input_policy=policy)
+            record = next(r for r in original.events if generalization_identifier_error(r, path, **reader_options))
             severity, code, message, effect, locations, iri = record
             paraphrase = ("Generalization lacks its ID." if identity == "missing"
                           else "The generalization's ID is not a JSON string.")
             opposite = "The identifier is invalid." if identity == "missing" else "The identifier is missing."
+            equivalent = ("The id field is absent from the generalization declaration." if identity == "missing"
+                          else "The supplied identifier is an integer rather than a JSON string.")
+            consistent_effect = ("The affected hierarchy edge was skipped and independent mappings were preserved."
+                                 if policy == "best-effort" else
+                                 "Transformation stopped. No ontology output was returned.")
+            concise_effect = ("Only the generalization was omitted; the rest of the model was processed."
+                              if policy == "best-effort" else
+                              "Processing halted without returning an ontology.")
+            another_effect = ("Skipped the invalid generalization, preserving independent mappings."
+                              if policy == "best-effort" else
+                              "Conversion aborted before ontology delivery.")
+            opposite_effect = ("Conversion aborted; no ontology is delivered." if policy == "best-effort" else
+                               "The affected hierarchy edge was omitted; independent mappings retained.")
+            denied_error = "No identifier error occurred; the generalization identifier is present and valid."
+            package = ("$.model", document["model"]["id"], document["model"]["type"])
+            project = ("$", document["id"], document["type"])
+            endpoint = source_element(document, focus["specific"]["id"])
+            endpoint_location = (f"$.model.contents[{document['model']['contents'].index(endpoint)}]",
+                                 endpoint["id"], endpoint["type"])
+            unrelated = source_element(document, "cOtherCategorizer")
+            unrelated_location = (f"$.model.contents[{document['model']['contents'].index(unrelated)}]",
+                                  unrelated["id"], unrelated["type"])
             alternatives = (
                 ((severity, "CUSTOM_DECLARATION_IDENTIFIER_ERROR", message, effect, locations, iri), True),
                 ((severity, "MISSING_CLASS_NAME", paraphrase, effect, locations, iri), True),
+                ((severity, code, equivalent, effect, locations, iri), True),
+                ((severity, code, message, consistent_effect, locations, iri), True),
+                ((severity, code, message, concise_effect, locations, iri), True),
+                ((severity, code, message, another_effect, locations, iri), True),
+                ((severity, code, message, consistent_effect + " " + equivalent, locations, iri), True),
+                ((severity, code, message, effect, locations + (package,), iri), True),
+                ((severity, code, equivalent, consistent_effect, (project, package) + locations + (endpoint_location,), iri), True),
                 ((severity, code, "Source identifier is valid.", effect, locations, iri), False),
                 ((severity, code, message + " The identifier is valid.", effect, locations, iri), False),
                 ((severity, code, opposite, effect, locations, iri), False),
@@ -164,6 +196,17 @@ def test_generalization_identifier_native_reader_sensitivity(invoke, tmp_path):
                 ((severity, code, message, effect, ((path, "UnrelatedDeclaration", "Generalization"),), iri), False),
                 ((severity, code, message, effect, (("$.model.contents[0]", None, "Generalization"),), iri), False),
                 ((severity, code, message, effect, locations + ((path, "UnrelatedDeclaration", "Class"),), iri), False),
+                ((severity, code, message, denied_error, locations, iri), False),
+                ((severity, code, message, effect + " " + denied_error, locations, iri), False),
+                ((severity, code, message, opposite_effect, locations, iri), False),
+                ((severity, code, message, "", locations, iri), False),
+                ((severity, code, message, effect + " " + opposite_effect, locations, iri), False),
+                ((severity, code, message, effect + " Independent output was discarded.", locations, iri), False),
+                ((severity, code, message, "The conversion may have stopped.", locations, iri), False),
+                ((severity, code, message, effect, (package,), iri), False),
+                ((severity, code, message, effect, locations + (("$.model", "WrongPackage", "Package"),), iri), False),
+                ((severity, code, message, effect, locations + (("$.model", package[1], "Class"),), iri), False),
+                ((severity, code, message, effect, locations + (unrelated_location,), iri), False),
                 (("WARNING", code, message, effect, locations, iri), False),
             )
             for altered, accepted in alternatives:
@@ -173,7 +216,7 @@ def test_generalization_identifier_native_reader_sensitivity(invoke, tmp_path):
                     observed = invoke.convert(source, options=options, workdir=tmp_path, native_diagnostics_only=True)
                 content = invoke.report_content(observed)
                 assert Counter(content.events) == expected
-                assert any(generalization_identifier_error(r, path, identity=identity)
+                assert any(generalization_identifier_error(r, path, **reader_options)
                            for r in content.events) is accepted, (focus_id, identity, policy, altered)
                 assert observed.outcome == content.outcome
                 # Changing native severity can itself affect outcome selection.
