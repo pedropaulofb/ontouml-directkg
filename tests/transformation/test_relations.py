@@ -69,6 +69,62 @@ def test_mixed_class_relation_generalization_omits_only_its_hierarchy(run, tmp_p
 
 
 @pytest.mark.parametrize("input_policy", POLICIES)
+@pytest.mark.parametrize("focus_id,identity", [
+    ("gDeep", "invalid"), ("gLeft", "missing"), ("gLeft", "invalid"),
+], ids=["class_invalid", "relation_missing", "relation_invalid"])
+def test_generalization_identifier_recovery(run, tmp_path, input_policy, focus_id, identity):
+    """Rules: §3.4, DK-DIAG-05, DK-CLS-02, DK-REL-14, DK-INV-12."""
+    document = mixed_hierarchy_document()
+    focus = source_element(document, focus_id)
+    contents = document["model"]["contents"]
+    path = f"$.model.contents[{contents.index(focus)}]"
+    options = dict(iri_strategy="id", inverse_properties="all", input_policy=input_policy)
+    # Neither selected declaration belongs to a generalization set. Only its
+    # own direct hierarchy contribution should disappear on recovery.
+    if identity == "missing":
+        del focus["id"]
+    else:
+        focus["id"] = 17
+    assert fixture_issues(document) == {"invalid_id"}
+    result = run(path=write_input(tmp_path, document), **options)
+    expected_kind = "missing_id" if identity == "missing" else "invalid_id"
+    assert any(event.severity == "ERROR" and event.kind == expected_kind
+               and any(source.path == path for source in event.raw.sources)
+               for event in result.diagnostics)
+    assert all(event.code != "INTERNAL_TRANSFORMATION_FAILURE" for event in result.diagnostics)
+    if input_policy != "best-effort":
+        assert result.outcome == "aborted" and result.ontology is None
+        return
+    assert result.outcome == "completed-with-errors"
+
+    focus["id"] = focus_id
+    assert not fixture_issues(document)
+    control = run(path=write_input(tmp_path, document, "valid_generalization.json"), **options)
+    assert control.outcome == "completed"
+    affected = ({(BASE.cDeep, RDFS.subClassOf, BASE.cOutside)} if focus_id == "gDeep" else {
+        (BASE.tLeft, RDFS.subPropertyOf, BASE.tParent),
+        (BASE.sLeft, RDFS.subPropertyOf, BASE.sParent),
+    })
+    independent = {
+        (BASE.cOne, RDFS.subClassOf, BASE.cBase),
+        (BASE.tRight, RDFS.subPropertyOf, BASE.tParent),
+        (BASE.sRight, RDFS.subPropertyOf, BASE.sParent),
+        (BASE.cOne, RDF.type, BASE.cOtherCategorizer),
+        (BASE.cDeep, RDF.type, OWL.Class),
+        (BASE.tLeft, RDF.type, OWL.ObjectProperty),
+        (BASE.sLeft, RDF.type, OWL.ObjectProperty),
+    }
+    assert affected | independent <= set(control.ontology)
+    assert affected.isdisjoint(result.ontology)
+    assert independent <= set(result.ontology)
+    # Preserve the entire remaining graph, not just the independent witnesses.
+    expected = Graph() + control.ontology
+    for triple in affected:
+        expected.remove(triple)
+    assert_graph_equal(result.ontology, expected)
+
+
+@pytest.mark.parametrize("input_policy", POLICIES)
 @pytest.mark.parametrize("classifier", ["Class", "Relation"])
 def test_residual_generalization_to_resolved_nonclassifier_omits_only_edge(run, tmp_path, input_policy, classifier):
     """Rules: DK-CLS-02, DK-REL-14, DK-GEN-12, DK-DIAG-05 residual recovery."""
