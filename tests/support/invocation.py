@@ -860,7 +860,16 @@ def relabel_native_diagnostic_for_harness(record, replacement_code):
     source locators. Match the complete previously observed record, not a
     particular provisional identifier, and restore the collector afterward.
     """
-    from ontouml_directkg.diagnostics import DiagnosticCollector
+    with replace_native_diagnostic_for_harness(record, (record[0], replacement_code, *record[2:])):
+        yield
+
+
+@contextmanager
+def replace_native_diagnostic_for_harness(record, replacement):
+    """Replace one complete observed record at collection during a real conversion."""
+    from ontouml_directkg.diagnostics import DiagnosticCollector, SourceLocation
+
+    severity, code, message, effect, sources, generated_iri = replacement
 
     original_add = DiagnosticCollector.add
 
@@ -868,7 +877,11 @@ def relabel_native_diagnostic_for_harness(record, replacement_code):
         original_add(collector, *args, **kwargs)
         event = collector.events[-1]
         if _native_diagnostic_fields((event,))[0] == record:
-            collector.events[-1] = replace(event, code=replacement_code)
+            collector.events[-1] = replace(
+                event, severity=severity, code=code, message=message, effect=effect,
+                sources=tuple(SourceLocation(*source) for source in sources),
+                generated_iri=generated_iri,
+            )
 
     with patch.object(DiagnosticCollector, "add", add):
         yield
@@ -878,6 +891,56 @@ def diagnostic_record_counts(events):
     """Count native and traced diagnostic records without imposing source order."""
     return Counter((severity, code, message, effect, tuple(sorted(map(tuple, sources), key=repr)), iri)
                    for severity, code, message, effect, sources, iri in events)
+
+
+def generalization_identifier_error(record, path, *, identity):
+    """Read the actual missing/invalid-ID claim for one malformed generalization.
+
+    The selected declarations have either no ID or a non-string ID, so no
+    string identifier is available. The location must identify that declaration
+    unambiguously, with its available type and without a conflicting identifier.
+    No provisional diagnostic code establishes the condition.
+    """
+    severity, code, message, _, sources, _ = record
+    if (severity != "ERROR" or not isinstance(code, str) or not code or code in {
+        "PLACEHOLDER_BASE", "UNPROCESSABLE_DOCUMENT", "DUPLICATE_SOURCE_ID", "UNKNOWN_INFORMATION",
+        "REQUIRED_PROVENANCE", "INTERNAL_TRANSFORMATION_FAILURE", "ONTOLOGY_DELIVERY", "SIDECAR_DELIVERY",
+    } or not sources or any(source != (path, None, "Generalization") for source in sources)):
+        return False
+
+    wording = " ".join(message.casefold().replace("`", "").replace("’", "'").split()).removesuffix(".")
+    target = (r"(?:the |a |an |its )?(?:supplied )?"
+              r"(?:(?:source|generalization(?: declaration)?(?:'s)?|declaration(?:'s)?) )?"
+              r"(?:identifier|id)(?: field)?")
+    declaration = r"(?:the )?generalization(?: declaration)?"
+    string_type = r"(?:non[- ]?empty )?(?:json )?string"
+    missing_claims = (
+        rf"{target} (?:is |was )?(?:missing|absent|not present|not supplied|not provided)",
+        rf"(?:missing|absent) {target}",
+        rf"{declaration} (?:has no|lacks|is missing|does not have) {target}",
+        rf"no (?:source )?(?:identifier|id)(?: field)? (?:was |is )?(?:supplied|provided) for {declaration}",
+    )
+    invalid_claims = (
+        rf"{target} (?:is |was )?(?:invalid|not valid)",
+        rf"invalid (?:supplied )?{target}",
+        rf"{declaration} (?:has|contains) (?:an? )?invalid (?:supplied )?{target}",
+        rf"{target} (?:is not|was not) (?:a )?{string_type}",
+        rf"{target} (?:has|contains) (?:a )?non-string value",
+    )
+    if identity == "missing":
+        claims, details = missing_claims, ()
+    elif identity == "invalid":
+        claims = invalid_claims
+        details = (rf"expected (?:a )?{string_type}",
+                   rf"{target} (?:must|should) be (?:a )?{string_type}")
+    else:
+        raise ValueError(f"Unknown identifier condition: {identity}")
+    # Read the entire explanation, not a keyword/substring anywhere in it.
+    # Every clause must affirm the same condition or explain its type constraint.
+    clauses = re.split(r"\s*[:.;]\s*", wording)
+    return (any(re.fullmatch(claim, clause) for claim in claims for clause in clauses)
+            and all(any(re.fullmatch(pattern, clause) for pattern in (*claims, *details))
+                    for clause in clauses))
 
 
 def _fail_relation_emission(trace):

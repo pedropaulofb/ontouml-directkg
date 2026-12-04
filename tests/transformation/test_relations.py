@@ -14,10 +14,11 @@ from rdflib.namespace import DCTERMS, OWL, RDF, RDFS, XSD
 from tests.support.data import fixture_issues, mixed_hierarchy_document, source_element, write_input
 from tests.support.dkgm import DKGM, DKGM_CHAINS, DKGM_ONTOLOGY, DKGM_STEREOTYPES, assert_dkgm_vocabulary
 from tests.support.invocation import (DKGM_CHAIN_WARNING_FACTS, _observed_diagnostics, diagnostic_record_counts,
-                                      diagnostic_signatures, generated_comment_meanings,
+                                      diagnostic_signatures, generalization_identifier_error, generated_comment_meanings,
                                       inapplicable_relation_categorizer_diagnostic,
                                       malformed_aggregation_kind_diagnostic, mixed_hierarchy_error,
                                       nonclassifier_hierarchy_error, rd02_relation_diagnostic,
+                                      replace_native_diagnostic_for_harness,
                                       relation_end_comment_meanings, relation_properties_container_diagnostic)
 from tests.support.rdf import (assert_contains, assert_graph_equal, assert_selected_equal, cardinality_facts, load_graph,
                                necessary_restrictions, one_object, one_subject, property_chains, property_expression, rooted_graph)
@@ -72,8 +73,8 @@ def test_mixed_class_relation_generalization_omits_only_its_hierarchy(run, tmp_p
 @pytest.mark.parametrize("focus_id,identity", [
     ("gDeep", "invalid"), ("gLeft", "missing"), ("gLeft", "invalid"),
 ], ids=["class_invalid", "relation_missing", "relation_invalid"])
-def test_generalization_identifier_recovery(run, tmp_path, input_policy, focus_id, identity):
-    """Rules: §3.4, DK-DIAG-05, DK-CLS-02, DK-REL-14, DK-INV-12."""
+def test_generalization_identifier_recovery(run, invoke, tmp_path, input_policy, focus_id, identity):
+    """Rules: §3.4, DK-DIAG-04, DK-DIAG-05, DK-CLS-02, DK-REL-14, DK-INV-12."""
     document = mixed_hierarchy_document()
     focus = source_element(document, focus_id)
     contents = document["model"]["contents"]
@@ -86,12 +87,12 @@ def test_generalization_identifier_recovery(run, tmp_path, input_policy, focus_i
     else:
         focus["id"] = 17
     assert fixture_issues(document) == {"invalid_id"}
-    result = run(path=write_input(tmp_path, document), **options)
-    expected_kind = "missing_id" if identity == "missing" else "invalid_id"
-    assert any(event.severity == "ERROR" and event.kind == expected_kind
-               and any(source.path == path for source in event.raw.sources)
-               for event in result.diagnostics)
-    assert all(event.code != "INTERNAL_TRANSFORMATION_FAILURE" for event in result.diagnostics)
+    result = invoke.convert(write_input(tmp_path, document),
+                            options=dict(options, base_iri=str(BASE), provenance="none"),
+                            workdir=tmp_path, native_diagnostics_only=True)
+    records = invoke.report_content(result).events
+    assert any(generalization_identifier_error(record, path, identity=identity) for record in records)
+    assert all(record[1] != "INTERNAL_TRANSFORMATION_FAILURE" for record in records)
     if input_policy != "best-effort":
         assert result.outcome == "aborted" and result.ontology is None
         return
@@ -122,6 +123,67 @@ def test_generalization_identifier_recovery(run, tmp_path, input_policy, focus_i
     for triple in affected:
         expected.remove(triple)
     assert_graph_equal(result.ontology, expected)
+
+
+def test_generalization_identifier_native_reader_sensitivity(invoke, tmp_path):
+    """Rules: §3.4, DK-DIAG-04, DK-DIAG-05.
+
+    Exercise the same native result reader as the nine behavioral nodes using
+    real conversions. Alter one previously observed diagnostic at collection;
+    the graph, outcome and conversion itself are never substituted.
+    """
+    for focus_id, identity in (("gDeep", "invalid"), ("gLeft", "missing"), ("gLeft", "invalid")):
+        document = mixed_hierarchy_document()
+        focus = source_element(document, focus_id)
+        path = f"$.model.contents[{document['model']['contents'].index(focus)}]"
+        if identity == "missing":
+            del focus["id"]
+        else:
+            focus["id"] = 17
+        assert fixture_issues(document) == {"invalid_id"}
+        source = write_input(tmp_path, document)
+        for policy in POLICIES:
+            options = dict(iri_strategy="id", inverse_properties="all", input_policy=policy,
+                           base_iri=str(BASE), provenance="none")
+            baseline = invoke.convert(source, options=options, workdir=tmp_path, native_diagnostics_only=True)
+            original = invoke.report_content(baseline)
+            record = next(r for r in original.events if generalization_identifier_error(r, path, identity=identity))
+            severity, code, message, effect, locations, iri = record
+            paraphrase = ("Generalization lacks its ID." if identity == "missing"
+                          else "The generalization's ID is not a JSON string.")
+            opposite = "The identifier is invalid." if identity == "missing" else "The identifier is missing."
+            alternatives = (
+                ((severity, "CUSTOM_DECLARATION_IDENTIFIER_ERROR", message, effect, locations, iri), True),
+                ((severity, "MISSING_CLASS_NAME", paraphrase, effect, locations, iri), True),
+                ((severity, code, "Source identifier is valid.", effect, locations, iri), False),
+                ((severity, code, message + " The identifier is valid.", effect, locations, iri), False),
+                ((severity, code, opposite, effect, locations, iri), False),
+                ((severity, code, f"The identifier might be {identity}.", effect, locations, iri), False),
+                ((severity, code, message, effect, ((path, "UnrelatedDeclaration", "Class"),), iri), False),
+                ((severity, code, message, effect, ((path, None, "Class"),), iri), False),
+                ((severity, code, message, effect, ((path, "UnrelatedDeclaration", "Generalization"),), iri), False),
+                ((severity, code, message, effect, (("$.model.contents[0]", None, "Generalization"),), iri), False),
+                ((severity, code, message, effect, locations + ((path, "UnrelatedDeclaration", "Class"),), iri), False),
+                (("WARNING", code, message, effect, locations, iri), False),
+            )
+            for altered, accepted in alternatives:
+                expected = Counter(original.events)
+                expected[altered] += expected.pop(record)
+                with replace_native_diagnostic_for_harness(record, altered):
+                    observed = invoke.convert(source, options=options, workdir=tmp_path, native_diagnostics_only=True)
+                content = invoke.report_content(observed)
+                assert Counter(content.events) == expected
+                assert any(generalization_identifier_error(r, path, identity=identity)
+                           for r in content.events) is accepted, (focus_id, identity, policy, altered)
+                assert observed.outcome == content.outcome
+                # Changing native severity can itself affect outcome selection.
+                # All other mutations must preserve the real outcome.
+                if altered[0] == severity:
+                    assert observed.outcome == baseline.outcome
+                if policy == "best-effort":
+                    assert_graph_equal(observed.ontology, baseline.ontology)
+                else:
+                    assert observed.ontology is None
 
 
 @pytest.mark.parametrize("input_policy", POLICIES)
