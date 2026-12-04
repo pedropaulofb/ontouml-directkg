@@ -4888,6 +4888,35 @@ def test_cli_inactive_sidecar_name_does_not_exempt_main_protection(invoke, tmp_p
                                         provenance=provenance, inactive_sidecar=True)
 
 
+def _assert_retained_symlink_target(link, expected):
+    """Check the intended absolute destination entry, even if it is absent."""
+    assert link.is_symlink()
+    observed = link.readlink()
+    assert observed.is_absolute()
+    # Windows readlink() may return an extended-length spelling for the
+    # same path. Compare the existing parent directories' identity and the
+    # final entry name, without requiring the nonexistent target to stat.
+    assert observed.name == expected.name
+    assert observed.parent.samefile(expected.parent)
+
+
+def test_retained_symlink_target_requires_intended_absent_destination(tmp_path):
+    """Rules: DK-DIAG-04; §15. C13 Alternative B; harness only, no CLI invocation."""
+    expected = tmp_path / "report.json"
+    other_parent = tmp_path / "other"
+    other_parent.mkdir()
+    for index, observed in enumerate((expected, tmp_path / "other.json", other_parent / expected.name)):
+        link = tmp_path / f"alias-{index}.ttl"
+        link.symlink_to(observed)
+        assert link.is_symlink() and not link.exists() and not expected.exists()
+        assert not observed.exists()
+        if observed == expected:
+            _assert_retained_symlink_target(link, expected)
+        else:
+            with pytest.raises(AssertionError):
+                _assert_retained_symlink_target(link, expected)
+
+
 def _assert_cli_persistent_report_alias(invoke, tmp_path, target_kind, scenario, carrier,
                                         *, provenance=None, inactive_sidecar=False):
     document = load_json("shared/base_iri")
@@ -4926,7 +4955,7 @@ def _assert_cli_persistent_report_alias(invoke, tmp_path, target_kind, scenario,
     assert process.returncode == 4, (process.stdout, process.stderr)
     if carrier == "nonexistent":
         assert not actual_report.exists() and not target.exists()
-        assert target.is_symlink() and target.readlink() == actual_report
+        _assert_retained_symlink_target(target, actual_report)
     else:
         assert actual_report.read_bytes() == target.read_bytes() == retained
         assert target.samefile(actual_report)
