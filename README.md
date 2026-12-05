@@ -1,7 +1,11 @@
 # OntoUML DirectKG
 
-[![License: Apache-2.0](https://img.shields.io/github/license/pedropaulofb/ontouml-directkg?style=flat-square)](LICENSE)
-[![Project stage: development implementation](https://img.shields.io/badge/status-development%20implementation-blue?style=flat-square)](documentation/site/getting-started.md)
+[![License: Apache-2.0](https://img.shields.io/github/license/pedropaulofb/ontouml-directkg?style=flat-square)](https://github.com/pedropaulofb/ontouml-directkg/blob/main/LICENSE)
+[![Project stage: development implementation](https://img.shields.io/badge/status-development%20implementation-blue?style=flat-square)](https://github.com/pedropaulofb/ontouml-directkg/blob/main/documentation/site/getting-started.md)
+[![Documentation: online](https://img.shields.io/badge/docs-online-blue?style=flat-square)](https://w3id.org/directkg/docs)
+[![Tested Python versions: 3.12, 3.13 and 3.14](https://img.shields.io/badge/Python%20tested-3.12%2C%203.13%2C%203.14-blue?style=flat-square)](https://github.com/pedropaulofb/ontouml-directkg/blob/main/README.md#getting-started-with-the-current-repository)
+[![Tested operating systems: Ubuntu 24.04 x64, Windows Server 2025 x64 and macOS 15 ARM64](https://img.shields.io/badge/OS%20tested-Ubuntu%2024.04%20x64%2C%20Windows%20Server%202025%20x64%2C%20macOS%2015%20ARM64-blue?style=flat-square)](https://github.com/pedropaulofb/ontouml-directkg/actions/runs/47452340998)
+[![Converter tests: Python compatibility workflow on main](https://img.shields.io/github/actions/workflow/status/pedropaulofb/ontouml-directkg/test-compatibility.yml?branch=main&label=converter%20tests&style=flat-square)](https://github.com/pedropaulofb/ontouml-directkg/actions/workflows/test-compatibility.yml?query=branch%3Amain)
 [![Last commit on main](https://img.shields.io/github/last-commit/pedropaulofb/ontouml-directkg/main?style=flat-square)](https://github.com/pedropaulofb/ontouml-directkg/commits/main)
 
 <p align="center"><img src="https://raw.githubusercontent.com/pedropaulofb/ontouml-directkg/f4fa4cb58ed87469dddc2e73930ed9772e3545c9/branding/ontouml-directkg-logo-transparent.png" alt="OntoUML DirectKG logo" width="480"></p>
