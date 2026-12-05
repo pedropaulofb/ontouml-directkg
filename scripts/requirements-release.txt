@@ -1,0 +1,5 @@
+# Release tooling only; not a runtime, test-suite or DKGM dependency change.
+cffconvert==2.0.0
+jsonschema==3.2.0
+packaging==26.4
+ruamel.yaml==0.19.1
