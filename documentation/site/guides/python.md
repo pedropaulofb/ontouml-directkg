@@ -1,6 +1,6 @@
 # Python guide
 
-This guide describes **specified integration capabilities** and a bounded verified example. The [generated API reference](../reference/api/index.md) renders actual public objects and docstrings. The example below was executed with Python 3.12.14 against development revision `25bf7b2259331d0c439fe0f79f826bae0218b8f7`; wider contract coverage remains distinct from that execution.
+This guide describes **specified integration capabilities** and a bounded verified example. The [generated API reference](../reference/api/index.md) renders actual public objects and docstrings. Originally executed with Python 3.12.14 against development revision `25bf7b2259331d0c439fe0f79f826bae0218b8f7`, the example was reproduced with a downloaded input outside the checkout with Python 3.12.16 at `9cd4101611974235e19a51db62b09eddbb615b30`; wider contract coverage remains distinct from these executions.
 
 ## Conversion and configuration
 
@@ -18,13 +18,13 @@ An integrator prepares a [supported JSON file](../reference/input.md), supplies 
 
     Before each `deliver()` or `export_diagnostics()` call, choose destinations that cannot overwrite, replace or damage the supplied source JSON or explicitly supplied `metadata.yaml`. This includes the automatically derived active sidecar path (`<output-stem>.provenance.ttl`). The caller remains responsible even when performing these operations later, when the inputs are missing or unreadable, or when exporting diagnostics after conversion aborts. Unsafe destinations can cause irreversible data loss; neither a successful conversion nor delivery guarantees input preservation. See [Preserve your input files](../reference/output.md#preserve-your-input-files).
 
-After the [source installation](../getting-started.md#installation-status), run this example from the repository root:
+After the [source installation](../getting-started.md#installation-status), keep the installation environment active. In a separate working directory outside the repository checkout, download [classes-and-attributes.json](../examples/files/classes-and-attributes.json) and save it as `classes-and-attributes.json`, or reuse the file from [First conversion](../getting-started.md#first-conversion). Run this code with that directory as the working directory:
 
 ```python
 from ontouml_directkg import convert
 
 result = convert(
-    "documentation/site/examples/files/classes-and-attributes.json",
+    "classes-and-attributes.json",
     base_iri="https://example.org/directkg-example#",
     iri_strategy="id",
     language="pt-BR",

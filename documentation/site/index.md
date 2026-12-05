@@ -6,9 +6,9 @@ OntoUML DirectKG is an independent open-source project that transforms supported
 
 ## Current availability
 
-**A development Python library and CLI are available from source**, version `0.0.0.dev1`. [Getting started](getting-started.md) provides a source installation and bounded conversion verified with Python 3.12.14 against `25bf7b2259331d0c439fe0f79f826bae0218b8f7`. This is not evidence of complete conformance or package-release availability. The mapping and reference pages describe accepted intended behavior unless they identify specific execution evidence.
+**A development Python library and CLI are available**, version `0.0.0.dev1`, with source installation instructions in [Getting started](getting-started.md). Both interfaces can convert a supplied JSON file outside the repository checkout after installation. [Verified development checks](development/contributing.md#verified-development-checks) summarizes the successful compatibility matrix and its observation boundaries. This evidence does not establish complete transformation conformance or package-release availability. The mapping and reference pages describe accepted behavior; specific execution evidence is identified separately.
 
-The website provides shared contracts, conceptual guidance, mappings, and [CLI](guides/cli.md), [Python](guides/python.md), and [Metadata and provenance](guides/metadata-and-provenance.md) guides. The [Python API reference](reference/api/index.md) renders actual public signatures and docstrings. [Examples](examples/index.md) supplies a checked Catalog adaptation paired with an illustrative Turtle excerpt. [Contributing](development/contributing.md) explains documentation maintenance and the partial test integration.
+The website provides shared contracts, conceptual guidance, mappings, and [CLI](guides/cli.md), [Python](guides/python.md), and [Metadata and provenance](guides/metadata-and-provenance.md) guides. The [Python API reference](reference/api/index.md) renders actual public signatures and docstrings. [Examples](examples/index.md) supplies a checked Catalog adaptation paired with an illustrative Turtle excerpt. [Contributing](development/contributing.md) explains documentation maintenance, executable tests and the limits of available test observations.
 
 ## Scope at a glance
 
@@ -23,7 +23,7 @@ The website provides shared contracts, conceptual guidance, mappings, and [CLI](
 
 ## Find the relevant contract
 
-- Start with [Getting started](getting-started.md) to install the development package and run the verified example; read [Semantics and limitations](concepts/semantics.md) to interpret the graph and its preservation boundaries.
+- Start with [Getting started](getting-started.md) to install the development package and run the downloadable example outside the checkout; read [Semantics and limitations](concepts/semantics.md) to interpret the graph and its preservation boundaries.
 - Read the [Input contract](reference/input.md) before preparing an export.
 - Read the [Output contract](reference/output.md) to understand ontology identity, artifact formats, and graph-versus-text guarantees.
 - Use [Controls](reference/controls.md) for the accepted option values, defaults, and interface boundaries. Read [Diagnostics and recovery](reference/diagnostics.md) for policies, outcomes, complete diagnostic access, and multiplicity recovery.

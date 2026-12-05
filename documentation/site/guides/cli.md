@@ -1,6 +1,6 @@
 # CLI guide
 
-This guide explains the **specified command-line contract**. [Getting started](../getting-started.md) provides a complete invocation verified with Python 3.12.14 against development revision `25bf7b2259331d0c439fe0f79f826bae0218b8f7`. That bounded execution does not establish verification of every contract below.
+This guide explains the **specified command-line contract**. [Getting started](../getting-started.md) provides a complete invocation, originally verified with Python 3.12.14 at development revision `25bf7b2259331d0c439fe0f79f826bae0218b8f7` and reproduced with a downloaded input outside the checkout with Python 3.12.16 at `9cd4101611974235e19a51db62b09eddbb615b30`. These bounded executions do not establish verification of every contract below.
 
 ## Invocation
 
@@ -10,7 +10,7 @@ Every CLI transformation requires a concrete [OntoUML JSON input file](../refere
 
     You are responsible for choosing an ontology output path, its automatically derived active sidecar path (`<output-stem>.provenance.ttl`), and any `--diagnostics-file` path that cannot damage the source JSON or explicitly supplied `metadata.yaml`. This applies even when an input is missing or unreadable or conversion aborts, since requested diagnostics export may still be attempted. Unsafe destinations risk irreversible data loss; successful conversion or delivery does not guarantee input preservation. See [Preserve your input files](../reference/output.md#preserve-your-input-files) for the first-release boundary and its distinction from C13 output-to-output protection.
 
-The [control catalog](../reference/controls.md#established-controls) lists established option spellings, values, and defaults. Follow [First conversion](../getting-started.md#first-conversion) for verified working usage from the repository root.
+The [control catalog](../reference/controls.md#established-controls) lists established option spellings, values, and defaults. Follow [First conversion](../getting-started.md#first-conversion) to run the downloadable example in a working directory outside the repository checkout with the installation environment active.
 
 The accepted `--ontology-version-iri IRI` option supplies an [optional ontology-header version identifier](../reference/output.md#optional-ontology-version-iri), while retaining the base-derived ontology IRI. The [inspected CLI parser](../reference/controls.md#interface-parity) declares this option.
 

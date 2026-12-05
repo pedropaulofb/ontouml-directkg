@@ -6,7 +6,7 @@ The software uses the [Apache License 2.0](https://github.com/pedropaulofb/ontou
 
 OntoUML DirectKG is independently maintained as a personal side project. The maintainer welcomes constructive feedback and works to address issues, review contributions, and maintain and improve the project as time and resources permit. Response times and continuous support are not guaranteed.
 
-The repository contains a development conversion library and CLI, documentation, the mereology vocabulary and its publication tools, and development tests. [Getting started](../getting-started.md) provides a bounded verified source installation and conversion; this does not establish a published release or complete conformance. The checks below distinguish available tooling from converter coverage.
+The repository contains a development conversion library and CLI, documentation, the mereology vocabulary and its publication tools, and executable development tests. [Getting started](../getting-started.md) provides a source installation and bounded conversion of a downloadable example; this does not establish a published release or complete conformance. The checks below distinguish compatibility evidence, historical focused checks and test-observation boundaries.
 
 ## Contributing
 
@@ -75,7 +75,11 @@ python -m pytest --rootdir=. --collect-only -q tests
 python -m pytest --rootdir=. -q tests -k 'fixture_contract or rdf_helper'
 ```
 
-Collection discovers tests; the selected fixture/helper checks exercise scaffolding and fixture integrity without certifying transformation behavior. The [actual invocation binding](https://github.com/pedropaulofb/ontouml-directkg/blob/25bf7b2259331d0c439fe0f79f826bae0218b8f7/tests/README.md#actual-invocation-binding) calls real Python conversion and CLI interfaces for scoped operations. Other protocol capabilities remain unbound, and production development guards remain. Nine focused file-input cases were executed successfully for this documentation update; a full-suite pass is not claimed. Follow the [current test instructions](https://github.com/pedropaulofb/ontouml-directkg/blob/main/tests/README.md) and [coverage inventory](https://github.com/pedropaulofb/ontouml-directkg/blob/main/tests/coverage.md) for actual case ownership, pairings, review status, and remaining limits.
+Collection discovers tests; the selected fixture/helper checks exercise scaffolding and fixture integrity without certifying transformation behavior. Nine focused file-input cases also passed during the earlier documentation update at `25bf7b2259331d0c439fe0f79f826bae0218b8f7`; these are historical focused checks, not the compatibility matrix below.
+
+The [successful Python compatibility run](https://github.com/pedropaulofb/ontouml-directkg/actions/runs/47384494242) at [`0d3a102cb4cf869529bd59e916c3d6b145263a6b`](https://github.com/pedropaulofb/ontouml-directkg/commit/0d3a102cb4cf869529bd59e916c3d6b145263a6b) passed all nine full-suite jobs (Python 3.12, 3.13 and 3.14 on Ubuntu 24.04 x64, Windows Server 2025 x64 and macOS 15 ARM64) with RDFlib 7.6.0 and PyYAML 6.0.4: 10,264 passing tests per environment and 92,376 passing executions in total, with zero failures. This evidence applies to the tested revision, environments and dependencies; it does not certify complete converter conformance or a future release.
+
+The current [actual invocation binding](https://github.com/pedropaulofb/ontouml-directkg/blob/main/tests/README.md#actual-invocation-binding) calls real Python conversion and CLI interfaces for scoped operations. Some legacy adapter operations remain unbound and some observation fields or semantic readers lack sufficient actual evidence. Missing observations must not be interpreted as empty or false converter results. Follow the [current test instructions](https://github.com/pedropaulofb/ontouml-directkg/blob/main/tests/README.md) and [coverage inventory](https://github.com/pedropaulofb/ontouml-directkg/blob/main/tests/coverage.md) for actual case ownership, pairings, review status, and remaining limits.
 
 The publisher also runs the vocabulary unit checks:
 
