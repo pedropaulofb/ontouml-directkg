@@ -1,7 +1,7 @@
 """Classifier-side primitive recognition (DK-DAT-01–02/04–05).
 
-Only this registry can suppress a datatype's local class. Attribute/range
-mapping remains a separate increment; recognition does not invent aliases.
+Only this registry can suppress a datatype's local class. Recognition does not
+invent aliases.
 """
 
 import re

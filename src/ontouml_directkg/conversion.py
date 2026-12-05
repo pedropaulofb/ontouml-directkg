@@ -97,8 +97,6 @@ def convert(source: str | os.PathLike[str], *, base_iri: str | None = None, iri_
     only explicit ``result.deliver(path)`` writes ontology/provenance files.
     Select the vocabulary delivery with ``dkgm_vocabulary``: the stable import
     (default), the fixed local core (``embed``), or bridge-target typing (``none``).
-    Unresolved naming/recovery branches remain unimplemented; their failures
-    abort conversion rather than return an apparently completed partial result.
 
     ConfigurationError occurs before source reading and produces no conversion
     result/report. Policy-driven aborts and reportable internal failures return

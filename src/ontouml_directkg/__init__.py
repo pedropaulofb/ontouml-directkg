@@ -2,7 +2,6 @@
 
 Conversion returns actual graphs, diagnostics and an explicit outcome. Embedded
 provenance is the default; sidecar graphs and file delivery remain explicit.
-Unresolved naming/recovery branches retain their development guards.
 """
 
 from .conversion import ConversionResult, convert
