@@ -31,7 +31,7 @@ import re
 import subprocess
 import sys
 import tomllib
-from urllib.parse import unquote
+from urllib.parse import unquote, urlsplit
 
 from cffconvert import Citation
 from jsonschema.exceptions import ValidationError
@@ -268,6 +268,7 @@ def check_public(root, texts, cff, release, *, ready):
             "README: Python compatibility badge section anchor mismatch")
     require(not re.search(r"img\.shields\.io/(?:pypi/|github/v/release/)|zenodo\.org/badge/|DOI-[^\s)]+",
                           badges, re.I), "README: publication-dependent badge before publication")
+    check_maturity_badge(texts[README], release, ready=ready)
     require(re.search(HISTORICAL_VERSION, texts[START]), "getting-started: historical version example changed")
     provenance = texts[PROVENANCE]
     require(f'software = URIRef("{REPOSITORY}")' in provenance
@@ -281,10 +282,7 @@ def check_public(root, texts, cff, release, *, ready):
             'parser.add_argument("--version", action="version", version=SOFTWARE_VERSION)' in cli,
             "CLI version derivation mismatch")
     pid_doc = read_text(root, PID_REFERENCE)
-    require(all(url in pid_doc for url in (PROJECT, PROJECT + "pypi", PROJECT + "releases/latest",
-                                         PROJECT + "git", PROJECT + "issues", SITE.rstrip("/"), REPOSITORY))
-            and "| `/releases/vX.Y.Z` |" in pid_doc and "`REPO/releases/tag/vX.Y.Z`" in pid_doc,
-            "registered PID inventory mismatch")
+    check_pid_inventory(pid_doc)
     # Candidate release references in these current public documents must not
     # advertise another version or an unsupported version-specific route.
     for path, content in ((README, texts[README]), (INDEX, texts[INDEX]),
@@ -303,9 +301,6 @@ def check_public(root, texts, cff, release, *, ready):
                               content, re.I), f"{path}: premature PyPI publication claim")
     if ready:
         if release:
-            require(re.search(r"\[!\[[^\]\n]*Production/Stable[^\]\n]*\]\(https://[^)]+\)\]\(https://[^)]+\)",
-                              texts[README]) and "Project stage: development implementation" not in texts[README],
-                    "README: release maturity badge not prepared")
             require("currently under development" not in cff["abstract"].lower(),
                     "CITATION.cff: stale development abstract")
             for path, stale in ((README, "Current status: development implementation"),
@@ -332,9 +327,99 @@ def check_public(root, texts, cff, release, *, ready):
                     require(re.search(r"\b(?:once|after|when)\b[^.\n]{0,150}\b(?:published|publication|available)\b",
                                       preceding, re.I),
                             f"{path}: PyPI command requires conditional pre-publication guidance")
-        else:
-            require("Project stage: development implementation" in texts[README],
-                    "README: development maturity badge must be retained")
+
+
+def check_maturity_badge(readme, release, *, ready):
+    """Verify the designated linked static badge, not a detached text claim."""
+    development = "development implementation"
+    stable = "Production/Stable"
+    stages = (development, stable)
+    candidates = []
+    # The current badge block follows the README title. A matching badge in
+    # later prose or an example is not evidence for the designated badge.
+    for line in readme.splitlines()[1:]:
+        line = line.strip()
+        if not line:
+            continue
+        if not line.startswith("[!["):
+            break
+        badge = re.fullmatch(r"\[!\[([^\]\n]+)\]\(([^)\n]+)\)\]\(https://[^)\n]+\)", line)
+        if not badge:
+            continue
+        alt, image = badge.groups()
+        url = urlsplit(image)
+        if (re.search(r"project stage:|maturity:|development status:|^status:", alt, re.I)
+                or any(stage in alt for stage in stages)
+                or unquote(url.path).startswith("/badge/status-")):
+            candidates.append((alt, url))
+    require(len(candidates) == 1, "README: expected exactly one designated maturity badge")
+    alt, url = candidates[0]
+    claimed = [stage for stage in stages if stage in alt]
+    # Validate the message of the same static Shields badge. Split the raw
+    # path before decoding so an encoded slash in Production/Stable is data.
+    badge_path = url.path.removeprefix("/badge/")
+    parts = badge_path.split("-")
+    require(url.scheme == "https" and url.netloc == "img.shields.io"
+            and url.path.startswith("/badge/") and "/" not in badge_path and len(parts) == 3
+            and all(parts) and len(claimed) == 1,
+            "README: unsupported or ambiguous maturity badge")
+    displayed = unquote(parts[1]).replace("_", " ")
+    require(displayed == claimed[0], "README: maturity badge image value disagrees with alternative text")
+    allowed = stages if release and not ready else (stable if release else development,)
+    require(displayed in allowed, "README: maturity badge does not match the applicable preparation stage")
+
+
+def check_pid_inventory(document):
+    """Compare designated rows and abbreviation bindings to registered roles."""
+    def section(heading):
+        start = one_field(document, rf"(?m)^{re.escape(heading)}[ \t]*$",
+                          "registered PID inventory").end()
+        return re.split(r"(?m)^#{1,6} ", document[start:], maxsplit=1)[0]
+
+    def table(heading, header):
+        rows = [tuple(cell.strip().strip("`") for cell in line.strip()[1:-1].split("|"))
+                for line in section(heading).splitlines()
+                if line.strip().startswith("|") and line.strip().endswith("|")]
+        require(len(rows) >= 2 and rows[0] == header
+                and len(rows[1]) == len(header)
+                and all(re.fullmatch(r":?-{3,}:?", cell) for cell in rows[1])
+                and all(len(row) == len(header) for row in rows[2:]),
+                "registered PID inventory mismatch: malformed designated table")
+        return rows[2:]
+
+    definitions = section("## Registered identifiers")
+    for name, value in (("SITE", SITE.rstrip("/")), ("REPO", REPOSITORY)):
+        binding = one_field(definitions, rf"(?m)^- \*\*{name}\*\*: `(?P<value>[^`\n]+)`\s*$",
+                            "registered PID inventory")
+        require(binding["value"] == value, f"registered PID inventory mismatch: {name} binding")
+
+    rows = table("### Project and distribution identifiers",
+                 ("PID path / pattern", "Resource or purpose", "Configured redirect destination",
+                  "HTTP", "Qualification"))
+    expected = {
+        "/": SITE, "/docs": SITE, "/git": REPOSITORY, "/issues": REPOSITORY + "/issues",
+        "/pypi": "https://pypi.org/project/ontouml-directkg/",
+        "/releases/latest": REPOSITORY + "/releases/latest",
+        "/releases/vX.Y.Z": REPOSITORY + "/releases/tag/vX.Y.Z",
+    }
+    for path, target in expected.items():
+        matching = [row for row in rows if row[0] == path]
+        require(len(matching) == 1, f"registered PID inventory mismatch: expected one row for {path}")
+        destination, status = matching[0][2:4]
+        for alias, base in (("SITE", SITE.rstrip("/")), ("REPO", REPOSITORY)):
+            if destination == alias or destination.startswith(alias + "/"):
+                destination = base + destination[len(alias):]
+                break
+        require(destination == target and status == "302",
+                f"registered PID inventory mismatch: {path} must redirect to {target} with HTTP 302")
+
+    purposes = table("## Which identifier should I use?", ("Purpose", "Persistent identifier"))
+    for role, suffix in (("Project entry point", ""), ("Documentation website", "docs"),
+                         ("Git repository", "git"), ("Project issue tracker", "issues"),
+                         ("PyPI distribution page (when available)", "pypi"),
+                         ("Latest GitHub release (when available)", "releases/latest")):
+        require([row[1] for row in purposes if row[0] == role] == [PROJECT + suffix],
+                f"registered PID inventory mismatch: {role} identifier")
 
 
 def check_tagged(root, tag):
