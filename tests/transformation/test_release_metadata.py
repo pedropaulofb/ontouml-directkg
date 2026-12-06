@@ -24,6 +24,7 @@ import hashlib
 import importlib.util
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -129,6 +130,231 @@ _DEV_BADGE = (
 )
 
 
+# Immutable/runtime assets copied from REPO_ROOT into disposable test trees.
+_IMMUTABLE_REPO_FILES = (
+    "LICENSE",
+    "zensical.toml",
+    "tests/requirements.txt",
+    "src/ontouml_directkg/__init__.py",
+    "src/ontouml_directkg/cli.py",
+    "src/ontouml_directkg/provenance.py",
+    "vocabulary/scripts/tests/check_w3id_routes.py",
+)
+
+# Self-contained deterministic development-state templates for mutable metadata
+# and documentation files, keeping tests independent of live REPO_ROOT version
+# or prose evolution (e.g., v1.0.0 preparation or post-release dev versions).
+_TEMPLATE_PYPROJECT = """[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ontouml-directkg"
+version = "0.0.0.dev1"
+description = "Independent Python library and CLI for transforming supported OntoUML models into domain-oriented RDF/OWL ontologies (under development)."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+
+authors = [
+    { name = "Pedro Paulo Favato Barcelos" },
+]
+
+keywords = [
+    "OntoUML",
+    "RDF",
+    "OWL",
+    "ontology engineering",
+    "conceptual modeling",
+    "knowledge graphs",
+    "model transformation",
+    "semantic web",
+    "Python",
+]
+
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+
+dependencies = ["rdflib==7.6.0", "PyYAML==6.0.4"]
+
+[project.urls]
+Homepage = "https://w3id.org/directkg/"
+Documentation = "https://w3id.org/directkg/docs"
+Repository = "https://w3id.org/directkg/git"
+Issues = "https://w3id.org/directkg/issues"
+"DKGM Vocabulary" = "https://w3id.org/directkg/vocab/dkgm/docs"
+
+[project.scripts]
+ontouml-directkg = "ontouml_directkg.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["ontouml_directkg*"]
+namespaces = false
+"""
+
+_TEMPLATE_CFF = """cff-version: "1.2.0"
+title: "OntoUML DirectKG"
+type: software
+message: >-
+  If you use OntoUML DirectKG in your research, please cite
+  the software version you used. For development versions,
+  also record the exact Git commit.
+
+authors:
+  - given-names: "Pedro Paulo"
+    family-names: "Favato Barcelos"
+    orcid: "https://orcid.org/0000-0003-2736-7817"
+    website: "https://w3id.org/pedropaulofb"
+
+version: "0.0.0.dev1"
+license: Apache-2.0
+
+url: "https://w3id.org/directkg/docs"
+repository-code: "https://github.com/pedropaulofb/ontouml-directkg"
+
+identifiers:
+  - type: url
+    value: "https://w3id.org/directkg/"
+    description: "Persistent identifier for the software project."
+
+abstract: >-
+  OntoUML DirectKG is an independent open-source software
+  project for transforming supported OntoUML conceptual models
+  into domain-oriented RDF/OWL ontologies. The software
+  provides a Python library and command-line interface
+  currently under development.
+
+keywords:
+  - OntoUML
+  - RDF
+  - OWL
+  - ontology engineering
+  - conceptual modeling
+  - knowledge graphs
+  - model transformation
+  - semantic web
+  - Python
+"""
+
+_TEMPLATE_README = f"""# OntoUML DirectKG
+
+[![License: Apache-2.0](https://img.shields.io/github/license/pedropaulofb/ontouml-directkg?style=flat-square)](https://github.com/pedropaulofb/ontouml-directkg/blob/main/LICENSE)
+{_DEV_BADGE}
+[![Documentation: online](https://img.shields.io/badge/docs-online-blue?style=flat-square)](https://w3id.org/directkg/docs)
+[![Tested Python versions: 3.12, 3.13 and 3.14](https://img.shields.io/badge/Python%20tested-3.12%2C%203.13%2C%203.14-blue?style=flat-square)](https://github.com/pedropaulofb/ontouml-directkg/blob/main/README.md#getting-started-with-the-current-repository)
+[![Tested operating systems: Ubuntu 24.04 x64, Windows Server 2025 x64 and macOS 15 ARM64](https://img.shields.io/badge/OS%20tested-Ubuntu%2024.04%20x64%2C%20Windows%20Server%202025%20x64%2C%20macOS%2015%20ARM64-blue?style=flat-square)](https://github.com/pedropaulofb/ontouml-directkg/actions/runs/47452340998)
+[![Converter tests: Python compatibility workflow on main](https://img.shields.io/github/actions/workflow/status/pedropaulofb/ontouml-directkg/test-compatibility.yml?branch=main&label=converter%20tests&style=flat-square)](https://github.com/pedropaulofb/ontouml-directkg/actions/workflows/test-compatibility.yml?query=branch%3Amain)
+[![Last commit on main](https://img.shields.io/github/last-commit/pedropaulofb/ontouml-directkg/main?style=flat-square)](https://github.com/pedropaulofb/ontouml-directkg/commits/main)
+
+**OntoUML DirectKG** is an independent open-source Python library and CLI.
+
+> **Current status: development implementation.** The repository provides a source-installable Python library and CLI, version `0.0.0.dev1`.
+
+## Getting started with the current repository
+
+OntoUML DirectKG requires Python 3.12 or later (`requires-python = ">=3.12"`). Compatibility has been verified with Python 3.12, 3.13 and 3.14 on Ubuntu 24.04 x64, Windows Server 2025 x64 and macOS 15 ARM64. Python 3.15 and later remain unverified.
+
+```bash
+python -m pip install .
+```
+
+## License
+
+The repository includes the [Apache License 2.0](https://github.com/pedropaulofb/ontouml-directkg/blob/main/LICENSE).
+
+## Authorship
+
+**[Pedro Paulo Favato Barcelos](https://w3id.org/pedropaulofb)** ([ORCID](https://orcid.org/0000-0003-2736-7817)).
+"""
+
+_TEMPLATE_INDEX = """# Home
+
+OntoUML DirectKG is an independent open-source project.
+
+## Current availability
+
+**A development Python library and CLI are available**, version `0.0.0.dev1`.
+
+## License
+
+The repository includes the [Apache License 2.0](https://github.com/pedropaulofb/ontouml-directkg/blob/main/LICENSE).
+
+## Authorship
+
+Designed by **[Pedro Paulo Favato Barcelos](https://w3id.org/pedropaulofb)** ([ORCID](https://orcid.org/0000-0003-2736-7817)).
+"""
+
+_TEMPLATE_START = """# Getting started
+
+## Installation status
+
+The package declares **Python 3.12 or later** (`requires-python = ">=3.12"`), and **`0.0.0.dev1`** as the development version. Compatibility has been verified with Python **3.12, 3.13 and 3.14** on Ubuntu 24.04 x64, Windows Server 2025 x64 and macOS 15 ARM64. Python 3.15 and later remain unverified.
+
+```bash
+python -m pip install .
+```
+
+For the inspected revision, the version command prints `0.0.0.dev1`.
+"""
+
+_TEMPLATE_PID_REFERENCE = """# Persistent identifiers and redirects
+
+## Which identifier should I use?
+
+| Purpose | Persistent identifier |
+| --- | --- |
+| Project entry point | `https://w3id.org/directkg/` |
+| Documentation website | `https://w3id.org/directkg/docs` |
+| Git repository | `https://w3id.org/directkg/git` |
+| Project issue tracker | `https://w3id.org/directkg/issues` |
+| PyPI distribution page (when available) | `https://w3id.org/directkg/pypi` |
+| Latest GitHub release (when available) | `https://w3id.org/directkg/releases/latest` |
+| Current DKGM ontology identity | `https://w3id.org/directkg/vocab/dkgm` |
+
+## Registered identifiers
+
+Destination abbreviations expand to:
+
+- **SITE**: `https://pedropaulofb.github.io/ontouml-directkg`
+- **REPO**: `https://github.com/pedropaulofb/ontouml-directkg`
+
+### Project and distribution identifiers
+
+| PID path / pattern | Resource or purpose | Configured redirect destination | HTTP | Qualification |
+| --- | --- | --- | --- | --- |
+| `/` | Project homepage | `SITE/` | 302 | Same destination as `/docs` |
+| `/docs` | Documentation website | `SITE/` | 302 | Documentation entry point |
+| `/git` | Source repository | `REPO` | 302 | Project source |
+| `/issues` | Project issue tracker | `REPO/issues` | 302 | GitHub issue tracker |
+| `/pypi` | Python distribution page | `https://pypi.org/project/ontouml-directkg/` | 302 | Package availability not guaranteed |
+| `/releases/latest` | Latest GitHub release | `REPO/releases/latest` | 302 | Requires a published release |
+| `/releases/vX.Y.Z` | Specific GitHub release | `REPO/releases/tag/vX.Y.Z` | 302 | Matching tag may not exist |
+
+### Vocabulary and representation identifiers
+
+| PID path / pattern | Resource or purpose | Configured redirect destination | HTTP | Qualification |
+| --- | --- | --- | --- | --- |
+| `/vocab/dkgm` | Current DKGM ontology IRI | `SITE/vocabulary/latest/index.html` or `SITE/vocabulary/latest/dkgm-vocabulary.ttl` | 303 | HTML by default; Turtle when `Accept` contains `text/turtle` |
+"""
+
+_MUTABLE_TEMPLATES = {
+    "pyproject.toml": _TEMPLATE_PYPROJECT,
+    "CITATION.cff": _TEMPLATE_CFF,
+    "README.md": _TEMPLATE_README,
+    "documentation/site/index.md": _TEMPLATE_INDEX,
+    "documentation/site/getting-started.md": _TEMPLATE_START,
+    "documentation/site/reference/persistent-identifiers.md": _TEMPLATE_PID_REFERENCE,
+}
+
+
 def _routes_path() -> Path:
     return fixture_path(ROUTES_FIXTURE_KEY, ROUTES_FIXTURE_NAME)
 
@@ -139,9 +365,9 @@ def _copy_disposable_tree(
     include_full_src: bool = False,
     include_dkgm: bool = False,
 ) -> Path:
-    """Create an isolated disposable checkout subset under dest."""
+    """Create a self-contained deterministic disposable checkout subset under dest."""
     dest.mkdir(parents=True, exist_ok=True)
-    for rel in _CORE_FILES:
+    for rel in _IMMUTABLE_REPO_FILES:
         target = dest / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(REPO_ROOT / rel, target)
@@ -152,6 +378,23 @@ def _copy_disposable_tree(
             dirs_exist_ok=True,
             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
         )
+    # Normalize the disposable copy's SOFTWARE_VERSION to 0.0.0.dev1 so tests
+    # stay independent of live REPO_ROOT version transitions.
+    prov_path = dest / "src" / "ontouml_directkg" / "provenance.py"
+    prov_text = prov_path.read_text(encoding="utf-8")
+    normalized_prov, count = re.subn(
+        r'(?m)^SOFTWARE_VERSION = "[^"\n]+"$',
+        'SOFTWARE_VERSION = "0.0.0.dev1"',
+        prov_text,
+    )
+    assert count == 1, f"Expected one SOFTWARE_VERSION literal in provenance.py, found {count}"
+    prov_path.write_text(normalized_prov, encoding="utf-8")
+
+    for rel, content in _MUTABLE_TEMPLATES.items():
+        target = dest / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+
     if include_dkgm:
         for rel in _DKGM_PRESERVATION_FILES:
             target = dest / rel
@@ -233,7 +476,7 @@ def _prepare_release_candidate(root: Path, version: str = "1.0.0", *, sync_first
 
     # 2. CITATION.cff: remove stale development abstract wording.
     cff = _read_utf8(root, "CITATION.cff")
-    cff = _replace_once(cff, "command-line interface currently under development.", "command-line interface.")
+    cff = _replace_once(cff, "currently under development.", "for domain-oriented conversion.")
     _write_utf8(root, "CITATION.cff", cff)
 
     # 3. README.md: maturity badge, status wording, citation guidance, conditional PyPI install.
@@ -304,10 +547,10 @@ def _init_git_repo(root: Path, *, tag: str | None = None) -> str:
     git("config", "user.name", "DirectKG Test")
     git("config", "user.email", "test@example.invalid")
     git("add", ".")
-    git("commit", "-m", "Disposable release candidate")
+    git("-c", "commit.gpgsign=false", "commit", "-m", "Disposable release candidate")
     head = git("rev-parse", "HEAD")
     if tag is not None:
-        git("tag", "-a", tag, "-m", f"Release {tag}")
+        git("-c", "tag.gpgsign=false", "tag", "-a", tag, "-m", f"Release {tag}")
     return head
 
 
@@ -319,21 +562,27 @@ def _assert_run_fails_without_mutation(
     routes: Path | None,
     tagged: bool = False,
     match: str,
+    expected_exc: type[BaseException] | tuple[type[BaseException], ...] | None = None,
     tracked: tuple[str, ...] = _CORE_FILES,
 ) -> None:
     """Invoke release_metadata.run and assert expected failure with zero on-disk mutation."""
+    assert match, "Failure assertion requires a non-empty error message fragment"
     rm = _load_release_metadata()
     before = _snapshot_files(root, tracked)
     error_types = (
-        rm.MetadataError,
-        rm.InvalidVersion,
-        rm.ValidationError,
-        rm.YAMLError,
-        ValueError,
-        KeyError,
-        TypeError,
-        OSError,
-        subprocess.CalledProcessError,
+        expected_exc
+        if expected_exc is not None
+        else (
+            rm.MetadataError,
+            rm.InvalidVersion,
+            rm.ValidationError,
+            rm.YAMLError,
+            ValueError,
+            KeyError,
+            TypeError,
+            OSError,
+            subprocess.CalledProcessError,
+        )
     )
     with pytest.raises(error_types) as excinfo:
         rm.run(root.resolve(), command, tag=tag, routes=routes, tagged=tagged)
@@ -366,23 +615,94 @@ def test_fixture_contract_release_metadata_w3id_routes():
 
 
 def test_release_metadata_development_state_cli_validate_is_read_only(tmp_path):
-    """Validate maintained development metadata via CLI without mutating any file.
+    """Validate self-contained development tree and live checkout read-only without assuming a fixed repo version.
 
     Rules: WP04 (field authority & pre-tag validation), WP06 G06, REL-02 (#16).
     """
-    before_repo = _snapshot_files(REPO_ROOT, _CORE_FILES)
-    repo_proc = _run_cli(["validate", "--root", str(REPO_ROOT)])
-    assert repo_proc.returncode == 0, repo_proc.stderr
-    assert "Source metadata validated (read-only)" in repo_proc.stdout
-    assert "Software version: 0.0.0.dev1; expected tag: none (development)" in repo_proc.stdout
-    assert _snapshot_files(REPO_ROOT, _CORE_FILES) == before_repo
-
     disposable = _copy_disposable_tree(tmp_path / "dev")
     before_disp = _snapshot_files(disposable, _CORE_FILES)
     disp_proc = _run_cli(["validate", "--root", str(disposable)])
     assert disp_proc.returncode == 0, disp_proc.stderr
+    assert "Source metadata validated (read-only)" in disp_proc.stdout
     assert "Software version: 0.0.0.dev1; expected tag: none (development)" in disp_proc.stdout
     assert _snapshot_files(disposable, _CORE_FILES) == before_disp
+
+    # Also validate REPO_ROOT read-only according to its own declared version
+    # (development mode for dev releases; release mode with matching tag/routes otherwise).
+    rm = _load_release_metadata()
+    repo_version = tomllib.loads(_read_utf8(REPO_ROOT, "pyproject.toml"))["project"]["version"]
+    before_repo = _snapshot_files(REPO_ROOT, _CORE_FILES)
+    if rm.Version(repo_version).is_devrelease:
+        repo_args = ["validate", "--root", str(REPO_ROOT)]
+        expected_summary = f"Software version: {repo_version}; expected tag: none (development)"
+    else:
+        expected_tag = f"v{repo_version}"
+        repo_args = ["validate", "--root", str(REPO_ROOT), "--tag", expected_tag, "--routes", str(_routes_path())]
+        expected_summary = f"Software version: {repo_version}; expected tag: {expected_tag}"
+    repo_proc = _run_cli(repo_args)
+    assert repo_proc.returncode == 0, repo_proc.stderr
+    assert "Source metadata validated (read-only)" in repo_proc.stdout
+    assert expected_summary in repo_proc.stdout
+    assert _snapshot_files(REPO_ROOT, _CORE_FILES) == before_repo
+
+
+def test_release_metadata_development_mode_sync_without_release_identifier(tmp_path):
+    """Synchronize a drifted development version without --tag/--routes and without adding a release PID.
+
+    Rules: WP04 (field authority inventory, pre-tag sync, PID policy), WP06 G06, REL-02 (#16).
+    """
+    root = _copy_disposable_tree(tmp_path / "dev_sync")
+    _set_package_version(root, "0.0.0.dev2")
+    _write_utf8(
+        root,
+        "pyproject.toml",
+        _replace_once(
+            _read_utf8(root, "pyproject.toml"),
+            '    { name = "Pedro Paulo Favato Barcelos" },',
+            '    { name = "Outdated Dev Author" },',
+        ),
+    )
+    _write_utf8(
+        root,
+        "CITATION.cff",
+        _replace_once(_read_utf8(root, "CITATION.cff"), "license: Apache-2.0", "license: MIT"),
+    )
+
+    proc = _run_cli(["sync", "--root", str(root)])
+    assert proc.returncode == 0, proc.stderr
+    assert "Software version: 0.0.0.dev2; expected tag: none (development)" in proc.stdout
+    for target in _ALL_SYNC_TARGETS:
+        assert f"Synchronized {target}" in proc.stdout
+
+    pkg = tomllib.loads(_read_utf8(root, "pyproject.toml"))["project"]
+    assert pkg["version"] == "0.0.0.dev2"
+    assert pkg["authors"] == [{"name": "Pedro Paulo Favato Barcelos"}]
+    rm = _load_release_metadata()
+    cff = rm.citation(_read_utf8(root, "CITATION.cff"))
+    assert cff["version"] == "0.0.0.dev2"
+    assert cff["license"] == "Apache-2.0"
+    assert cff["identifiers"] == [
+        {
+            "type": "url",
+            "value": "https://w3id.org/directkg/",
+            "description": "Persistent identifier for the software project.",
+        }
+    ]
+    assert 'SOFTWARE_VERSION = "0.0.0.dev2"' in _read_utf8(root, "src/ontouml_directkg/provenance.py")
+    assert "For the inspected revision, the version command prints `0.0.0.dev1`." in _read_utf8(
+        root, "documentation/site/getting-started.md"
+    )
+
+    # Read-only validate passes and second sync is idempotent.
+    after_sync = _snapshot_files(root)
+    val = _run_cli(["validate", "--root", str(root)])
+    assert val.returncode == 0, val.stderr
+    assert _snapshot_files(root) == after_sync
+
+    resync = _run_cli(["sync", "--root", str(root)])
+    assert resync.returncode == 0, resync.stderr
+    assert "Synchronized " not in resync.stdout
+    assert _snapshot_files(root) == after_sync
 
 
 @pytest.mark.parametrize(
@@ -704,7 +1024,7 @@ def test_release_metadata_release_candidate_validate_and_pre_preparation_rejecti
 @pytest.mark.parametrize(
     "case,match",
     [
-        pytest.param("cff_malformed_yaml", "", id="cff_malformed_yaml"),
+        pytest.param("cff_malformed_yaml", "while parsing a flow sequence", id="cff_malformed_yaml"),
         pytest.param("cff_wrong_cff_version", "CFF 1.2.0 is required", id="cff_wrong_cff_version"),
         pytest.param("cff_schema_invalid_orcid", "orcid", id="cff_schema_invalid_orcid"),
         pytest.param("cff_prepublication_date_released", "unexpected or missing field", id="cff_prepublication_date_released"),
@@ -726,6 +1046,7 @@ def test_release_metadata_release_candidate_validate_and_pre_preparation_rejecti
         pytest.param("cff_author_mismatch", "approved author identity required", id="cff_author_mismatch"),
         pytest.param("cff_url_mismatch", "documentation/direct repository URL mismatch", id="cff_url_mismatch"),
         pytest.param("cff_empty_abstract", "preserve abstract and citation message", id="cff_empty_abstract"),
+        pytest.param("cff_empty_message", "preserve abstract and citation message", id="cff_empty_message"),
         pytest.param("missing_routes_argument", "requires --routes", id="missing_routes_argument"),
         pytest.param("corrupted_routes_fails_static_checker", "registered W3ID route check failed", id="corrupted_routes_fails_static_checker"),
         pytest.param("public_doc_mismatched_release_pid", "unsupported or mismatched release PID", id="public_doc_mismatched_release_pid"),
@@ -913,7 +1234,29 @@ def test_release_metadata_cff_schema_version_and_pid_consistency(tmp_path, case,
             "CITATION.cff",
             _replace_once(
                 _read_utf8(root, "CITATION.cff"),
-                'message: >-\n  If you use OntoUML DirectKG in your research, please cite\n  the software version you used. For development versions,\n  also record the exact Git commit.',
+                (
+                    "abstract: >-\n"
+                    "  OntoUML DirectKG is an independent open-source software\n"
+                    "  project for transforming supported OntoUML conceptual models\n"
+                    "  into domain-oriented RDF/OWL ontologies. The software\n"
+                    "  provides a Python library and command-line interface\n"
+                    "  for domain-oriented conversion."
+                ),
+                'abstract: "   "',
+            ),
+        )
+    elif case == "cff_empty_message":
+        _write_utf8(
+            root,
+            "CITATION.cff",
+            _replace_once(
+                _read_utf8(root, "CITATION.cff"),
+                (
+                    "message: >-\n"
+                    "  If you use OntoUML DirectKG in your research, please cite\n"
+                    "  the software version you used. For development versions,\n"
+                    "  also record the exact Git commit."
+                ),
                 'message: "   "',
             ),
         )
@@ -964,7 +1307,11 @@ def test_release_metadata_cff_schema_version_and_pid_consistency(tmp_path, case,
             ),
         )
 
-    _assert_run_fails_without_mutation(root, "validate", tag="v1.0.0", routes=routes, match=match)
+    rm = _load_release_metadata()
+    expected_exc = rm.YAMLError if case == "cff_malformed_yaml" else None
+    _assert_run_fails_without_mutation(
+        root, "validate", tag="v1.0.0", routes=routes, match=match, expected_exc=expected_exc
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -1411,8 +1758,8 @@ def test_release_metadata_invalid_package_public_and_wording_rejected_without_mu
             "CITATION.cff",
             _replace_once(
                 _read_utf8(root, "CITATION.cff"),
-                "command-line interface.",
-                "command-line interface currently available on PyPI.",
+                "for domain-oriented conversion.",
+                "currently available on PyPI.",
             ),
         )
     elif case == "unconditional_pypi_install_command":
@@ -1441,8 +1788,8 @@ def test_release_metadata_invalid_package_public_and_wording_rejected_without_mu
             "CITATION.cff",
             _replace_once(
                 _read_utf8(root, "CITATION.cff"),
-                "command-line interface.",
-                "command-line interface currently under development.",
+                "for domain-oriented conversion.",
+                "currently under development.",
             ),
         )
     elif case == "stale_dev_status_readme":
@@ -1543,7 +1890,7 @@ def test_release_metadata_tagged_release_protection_and_validation(tmp_path):
     (repo / "POST_TAG_NOTE.txt").write_text("after tag\n", encoding="utf-8")
     subprocess.run(["git", "-C", str(repo), "add", "POST_TAG_NOTE.txt"], check=True, capture_output=True)
     subprocess.run(
-        ["git", "-C", str(repo), "commit", "-m", "Commit past tag"],
+        ["git", "-C", str(repo), "-c", "commit.gpgsign=false", "commit", "-m", "Commit past tag"],
         check=True,
         capture_output=True,
     )
