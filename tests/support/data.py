@@ -14,7 +14,7 @@ import yaml
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 TOPICS = frozenset({"ontology", "iris", "properties", "input_diagnostics", "attributes_datatypes",
-                    "classes", "higher_order", "labels", "relations", "inverses"})
+                    "classes", "higher_order", "labels", "relations", "inverses", "release_metadata"})
 
 
 def fixture_path(key: str, filename: str = "input.json") -> Path:

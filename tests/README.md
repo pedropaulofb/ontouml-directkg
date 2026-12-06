@@ -31,6 +31,15 @@ python -m pytest --rootdir=. -q tests --tb=short
 
 For a focused run, replace `tests` with a repository-relative module path or pytest node ID listed in [coverage.md](coverage.md), retaining `--rootdir=.`. Invocation from inside a test subdirectory is not supported. No standalone pytest configuration is currently tracked; dependencies are declared in [requirements.txt](requirements.txt) and the project configuration.
 
+To execute the release metadata regression tests ([`tests/transformation/test_release_metadata.py`](transformation/test_release_metadata.py)), install the isolated release-tooling dependencies in a separate virtual environment (keeping them out of `pyproject.toml` and `tests/requirements.txt`):
+
+```bash
+python -m pip install . -r tests/requirements.txt -r scripts/requirements-release.txt
+python -m pytest --rootdir=. -q tests/transformation/test_release_metadata.py --tb=short
+```
+
+When the isolated release-tooling dependencies (`cffconvert`, `jsonschema`, `packaging`, `ruamel.yaml`) are absent—including in the converter-only nine-job compatibility workflow—`tests/transformation/test_release_metadata.py` collects deterministically and skips cleanly without affecting converter or CLI test execution.
+
 Collection and independent fixture/helper checks do not certify production transformation behavior. The full suite includes test-first expectations and partial integration bindings; do not assume a passing full suite from historical results or successful focused runs.
 
 ## Compatibility testing in GitHub Actions
@@ -61,6 +70,8 @@ Follow the placement and pairing rules in the structure specification. Use absol
 Stored RDF expectations may be partial graphs or specialized patterns; they are not necessarily complete conversion outputs. Compare actual RDF evidence according to the accepted test design, without substituting inferred or expected results. Keep runtime mutations and generated artifacts in pytest-managed temporary locations; never overwrite versioned fixtures during execution.
 
 Vocabulary-resource checks read existing [vocabulary artifacts](../vocabulary/) without modifying them. The vocabulary's current and versioned representations are maintained separately from test fixtures.
+
+**Justified topical extension (`release_metadata`, per structure specification §10):** [`tests/transformation/test_release_metadata.py`](transformation/test_release_metadata.py) with fixture topic `release_metadata` (`tests/fixtures/transformation/release_metadata/registered_w3id_routes/w3id_directkg.htaccess`) provides permanent regression coverage for `scripts/release_metadata.py` under accepted REL-02 (#16) / WP04 / WP06 requirements. Release-source metadata synchronization and validation do not fit the ten OntoUML transformation topics or DirectKG CLI invocation in `tests/cli/test_cli.py`; adding a topical module under `tests/transformation/` preserves the single `tests/` suite root, transformation/CLI separation, fixture pairing conventions, and shared-support boundary without requiring a structural revision. All cases operate on disposable temporary copies and never mutate maintained files, create public tags, or perform network publication.
 
 ## Actual invocation binding
 
