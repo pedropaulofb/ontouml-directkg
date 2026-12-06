@@ -1,5 +1,10 @@
 # Release tooling only; not a runtime, test-suite or DKGM dependency change.
+build==1.6.1
 cffconvert==2.0.0
+comrak==0.0.16
 jsonschema==3.2.0
 packaging==26.4
+readme-renderer[md]==46.0
+requests==2.34.2
 ruamel.yaml==0.19.1
+twine==7.0.0
