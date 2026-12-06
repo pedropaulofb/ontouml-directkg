@@ -31,14 +31,14 @@ python -m pytest --rootdir=. -q tests --tb=short
 
 For a focused run, replace `tests` with a repository-relative module path or pytest node ID listed in [coverage.md](coverage.md), retaining `--rootdir=.`. Invocation from inside a test subdirectory is not supported. No standalone pytest configuration is currently tracked; dependencies are declared in [requirements.txt](requirements.txt) and the project configuration.
 
-To execute the release metadata regression tests ([`tests/transformation/test_release_metadata.py`](transformation/test_release_metadata.py)), install the isolated release-tooling dependencies in a separate virtual environment (keeping them out of `pyproject.toml` and `tests/requirements.txt`):
+To execute the release-tooling regression tests ([`tests/transformation/test_release_metadata.py`](transformation/test_release_metadata.py) and [`tests/transformation/test_release_publish.py`](transformation/test_release_publish.py)), install the isolated release-tooling dependencies in a separate virtual environment (keeping them out of `pyproject.toml` and `tests/requirements.txt`):
 
 ```bash
 python -m pip install . -r tests/requirements.txt -r scripts/requirements-release.txt
-python -m pytest --rootdir=. -q tests/transformation/test_release_metadata.py --tb=short
+python -m pytest --rootdir=. -q tests/transformation/test_release_metadata.py tests/transformation/test_release_publish.py --tb=short
 ```
 
-When the isolated release-tooling dependencies (`cffconvert`, `jsonschema`, `packaging`, `ruamel.yaml`) are absent—including in the converter-only nine-job compatibility workflow—`tests/transformation/test_release_metadata.py` collects deterministically and skips cleanly without affecting converter or CLI test execution.
+When the isolated release-tooling dependencies (`cffconvert`, `jsonschema`, `packaging`, `requests`, `ruamel.yaml`) are absent—including in the converter-only nine-job compatibility workflow—`tests/transformation/test_release_metadata.py` and `tests/transformation/test_release_publish.py` collect deterministically and skip cleanly without affecting converter or CLI test execution. Specifically, `tests/transformation/test_release_publish.py` requires `packaging` and `requests` (plus `PyYAML` from `tests/requirements.txt` and `git` on `PATH`), uses only local disposable repositories, synthetic artifacts, and loopback HTTP simulations, and does not require `build`, `twine`, `readme-renderer`, or `comrak`.
 
 Collection and independent fixture/helper checks do not certify production transformation behavior. The full suite includes test-first expectations and partial integration bindings; do not assume a passing full suite from historical results or successful focused runs.
 
@@ -72,6 +72,8 @@ Stored RDF expectations may be partial graphs or specialized patterns; they are 
 Vocabulary-resource checks read existing [vocabulary artifacts](../vocabulary/) without modifying them. The vocabulary's current and versioned representations are maintained separately from test fixtures.
 
 **Justified topical extension (`release_metadata`, per structure specification §10):** [`tests/transformation/test_release_metadata.py`](transformation/test_release_metadata.py) with fixture topic `release_metadata` (`tests/fixtures/transformation/release_metadata/registered_w3id_routes/w3id_directkg.htaccess`) provides permanent regression coverage for `scripts/release_metadata.py` under accepted REL-02 (#16) / WP04 / WP06 requirements. Release-source metadata synchronization and validation do not fit the ten OntoUML transformation topics or DirectKG CLI invocation in `tests/cli/test_cli.py`; adding a topical module under `tests/transformation/` preserves the single `tests/` suite root, transformation/CLI separation, fixture pairing conventions, and shared-support boundary without requiring a structural revision. All cases operate on disposable temporary copies and never mutate maintained files, create public tags, or perform network publication.
+
+**Justified topical extension (`release_publish`, per structure specification §10):** [`tests/transformation/test_release_publish.py`](transformation/test_release_publish.py) (no stored fixtures; uses deterministic disposable git repositories, synthetic release bundles, and loopback HTTP simulations) provides permanent regression coverage for all ten subcommands of `scripts/release_publish.py` and static workflow contracts for `.github/workflows/publish-release.yml` under accepted REL-02 (#16) / WP04 / WP06 requirements. Coordinated publication, recovery, and workflow-contract checks do not fit the ten OntoUML transformation topics or DirectKG CLI tests; placing them in `tests/transformation/test_release_publish.py` alongside `test_release_metadata.py` preserves the single `tests/` layout, dependency isolation, and shared-support boundary without structural revision. All cases remain strictly local and never mutate maintained files, create public tags, or contact external publication services.
 
 ## Actual invocation binding
 
