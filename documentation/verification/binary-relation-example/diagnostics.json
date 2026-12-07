@@ -1,0 +1,47 @@
+{
+  "outcome": "completed",
+  "diagnostics": [
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0]",
+          "identifier": "cls_person",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1]",
+          "identifier": "cls_organization",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Primary property and comment retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2]",
+          "identifier": "rel_works_for",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    }
+  ]
+}

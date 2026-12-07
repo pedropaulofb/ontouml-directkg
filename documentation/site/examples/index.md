@@ -1,6 +1,6 @@
 # Examples
 
-Use these files to inspect the accepted mappings alongside their source data. The downloadable Turtle remains a **specification illustration**, not captured output. [Getting started](../getting-started.md) supplies a verified development-package installation and conversion of the same JSON, while the [Python API reference](../reference/api/index.md) is generated from real source objects.
+This page presents verified inline mapping examples and downloadable example files. For the classes-and-attributes pair below, the downloadable Turtle remains a **specification illustration**, not captured output. [Getting started](../getting-started.md) supplies a verified development-package installation and conversion of the same JSON, while the [Python API reference](../reference/api/index.md) is generated from real source objects.
 
 ## Examples and evidence status
 
@@ -46,6 +46,81 @@ Both untyped attributes remain `owl:DatatypeProperty` with their respective owne
 The Turtle excerpt includes only those class/property declarations, labels, and domains. It omits the ontology header, including the default DKGM import and Project label, and the applicable classifier-order/flag comments. For example, retained `isAbstract: false` declarations still have the accepted comment/INFO treatment; the excerpt does not show those comments or claim an empty diagnostic report. Provenance is disabled for this illustration.
 
 The [default DKGM import example](../mapping/mereology.md#canonical-vocabulary-and-import) shows the stable import IRI. This `.ttl` file retains its focused scope as a parseable mapping excerpt, **not a complete conversion result or deployable ontology**. Prefix spelling, statement order, and whitespace are illustrative; see [Graph and text stability](../reference/output.md#graph-and-text-stability).
+
+### Ordinary binary relation
+
+This standalone inline example illustrates how OntoUML DirectKG maps a class-to-class ordinary binary relation to a primary OWL object property, a generated named inverse property, and unqualified cardinality restrictions. It is grounded in a verified CLI conversion using the `ontouml-directkg` executable (`0.0.0.dev1`) on a small, original OntoUML model conforming to the supported OntoUML Visual Paradigm plugin (`ontouml-vp-plugin`) 0.5.3 [input contract](../reference/input.md#exporter-contract), distributed under the repository's Apache License 2.0.
+
+#### Source model summary
+
+The source model defines one `Project` (`Employment Model`) containing two domain classes and one ordinary binary relation:
+
+| Source element | Type and stereotype | Relevant fields |
+| --- | --- | --- |
+| `Person` (`cls_person`) | `Class` (`kind`) | `isAbstract: false`, `isDerived: false` |
+| `Organization` (`cls_organization`) | `Class` (`category`) | `isAbstract: false`, `isDerived: false` |
+| `worksFor` (`rel_works_for`) | `Relation` (`material`) | Source end `end_employee`: role `employee`, type `Person`, cardinality `1..*`; target end `end_employer`: role `employer`, type `Organization`, cardinality `0..1`; `isAbstract: false`, `isDerived: false` |
+
+#### Applicable settings
+
+| Setting | Effective value |
+| --- | --- |
+| Entity base (`--base-iri`) | `https://example.org/employment#` |
+| IRI strategy (`--iri-strategy`) | `name` (default) |
+| Named inverses (`--inverse-properties`) | `all` (default) |
+| DirectKG Mereology Vocabulary (`--dkgm-vocabulary`) | `import` (default) |
+| Material property chains (`--material-property-chains`) | `none` (default) |
+| Transformation provenance (`--provenance`) | `none` |
+| Other controls | Their [established defaults](../reference/controls.md#established-controls) |
+
+#### Generated RDF/OWL excerpt
+
+The following Turtle block is a **focused, verified excerpt** of the generated ontology, not a complete conversion output:
+
+```turtle
+@prefix : <https://example.org/employment#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+:Person a owl:Class ;
+    rdfs:label "Person" ;
+    dcterms:identifier "cls_person" ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:onProperty :worksFor ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ] .
+
+:Organization a owl:Class ;
+    rdfs:label "Organization" ;
+    dcterms:identifier "cls_organization" ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:onProperty :employee ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ] .
+
+:worksFor a owl:ObjectProperty ;
+    rdfs:label "worksFor" ;
+    dcterms:identifier "end_employer" ;
+    rdfs:domain :Person ;
+    rdfs:range :Organization .
+
+:employee a owl:ObjectProperty ;
+    rdfs:label "employee" ;
+    dcterms:identifier "end_employee" ;
+    rdfs:domain :Organization ;
+    rdfs:range :Person ;
+    owl:inverseOf :worksFor .
+```
+
+#### Mapping explanation and boundaries
+
+- **Primary property and direction:** Because both endpoints resolve to domain classes, DirectKG maps `worksFor` to the primary `owl:ObjectProperty` `:worksFor` with `rdfs:domain :Person` and `rdfs:range :Organization`. Under name-based identity, the relation name takes precedence over the target-end role `employer`, and `dcterms:identifier` records the designated target association-end ID (`end_employer`). See [Primary direction and naming](../mapping/relations.md#primary-direction-and-naming) and [Source identifiers](../reference/identifiers.md#source-identifiers).
+- **Generated named inverse:** Under default `--inverse-properties all`, DirectKG generates `:employee` from the source-end role, assigns reversed `rdfs:domain :Organization` and `rdfs:range :Person`, preserves `rdfs:label "employee"` and `dcterms:identifier "end_employee"`, and emits a single directed `owl:inverseOf :worksFor` assertion without a redundant reciprocal triple. See [Direction and anonymous inverses](../mapping/inverses.md#direction-and-anonymous-inverses).
+- **Multiplicity-derived restrictions:** The target-end multiplicity `0..1` becomes an unqualified `owl:maxCardinality` necessary condition on `:Person` over `:worksFor`. The source-end multiplicity `1..*` becomes an unqualified `owl:minCardinality` necessary condition on `:Organization` over `:employee`. When named inverses are disabled (`--inverse-properties none`), the reverse restriction instead uses an anonymous inverse expression (`[ owl:inverseOf :worksFor ]`). See [Relation cardinalities](../mapping/relations.md#relation-cardinalities).
+- **Omitted output and diagnostics:** The complete conversion (`completed`, zero warnings, zero errors) also emits the ontology header (`<https://example.org/employment> a owl:Ontology`, `rdfs:label "Employment Model"`, and default `owl:imports <https://w3id.org/directkg/vocab/dkgm>`), `rdfs:comment` annotations preserving the explicit `isAbstract: false` and `isDerived: false` declarations on the classes, relation, and association ends, and three `INFO` diagnostics reporting that explicit `isAbstract: false` declarations are preserved as comments without OWL logical enforcement. Transformation provenance is omitted because `--provenance none` is selected; default conversions embed provenance in the ontology graph.
+- **Scope and limitations:** This example covers one named class-to-class `material` relation without grounding derivations. It does not illustrate datatype-valued relations, stereotype-derived naming, material property chains, mereological bridges, relation hierarchies, or broader exporter compatibility beyond `ontouml-vp-plugin` 0.5.3. Domains and ranges remain [inferential axioms](../concepts/semantics.md#domain-graph-and-inferential-axioms), and cardinality restrictions express necessary conditions rather than closed-world validation checks. Prefix bindings, statement order, whitespace, and blank-node presentation are not guaranteed byte-for-byte; see [Graph and text stability](../reference/output.md#graph-and-text-stability).
+
+This example is presented inline as a focused excerpt rather than a downloadable file pair.
 
 ## Downloadable pairs
 

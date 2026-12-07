@@ -1,0 +1,45 @@
+@prefix : <https://example.org/employment#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/employment> a owl:Ontology ;
+    rdfs:label "Employment Model" ;
+    owl:imports <https://w3id.org/directkg/vocab/dkgm> .
+
+:employee a owl:ObjectProperty ;
+    rdfs:label "employee" ;
+    dcterms:identifier "end_employee" ;
+    rdfs:domain :Organization ;
+    rdfs:range :Person ;
+    owl:inverseOf :worksFor .
+
+:Organization a owl:Class ;
+    rdfs:label "Organization" ;
+    dcterms:identifier "cls_organization" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :employee ] .
+
+:Person a owl:Class ;
+    rdfs:label "Person" ;
+    dcterms:identifier "cls_person" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :worksFor ] .
+
+:worksFor a owl:ObjectProperty ;
+    rdfs:label "worksFor" ;
+    dcterms:identifier "end_employer" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Person ;
+    rdfs:range :Organization .
+
