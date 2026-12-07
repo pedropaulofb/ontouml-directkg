@@ -6,14 +6,15 @@
 **Repository:** [pedropaulofb/ontouml-directkg](https://github.com/pedropaulofb/ontouml-directkg).  
 **Inspected default branch:** `main`.  
 **Historical inspection commit:** `7870042a02e094dca772d6fdd6570ad7b2d02578` (21 October 2026; [N0], [R1]).<br>
-**Current adopted normative baseline:** [N1], `documentation/specification/transformation-specification.md`, titled *OntoUML DirectKG Current Specification*, **Status: Consolidated normative baseline**, **Consolidated: 2026-11-26**, at `3156ff81731a7ee5b4720245380bc2ccb72dcaf1` (independently reviewed C13 registration). No numbered specification revision or DirectKG release version is asserted by that header.<br>
-**Baseline adoption / C2 maintenance:** 26 November 2026; verified byte-identical on `main` at `1a956c5f23dc3008017c02a55f410c9318df92ba` ([R3]). Historical evidence remains tied to its original revision.
+**Current adopted normative baseline:** [N2], `documentation/specification/transformation-specification.md`, titled *OntoUML DirectKG Current Specification*, **Status: Consolidated normative baseline**, **Consolidated: 2026-12-02**, at `80d792ee8e1022087f6b1943e9bc372dd327ff6b` (issue #28 first-release caller-responsibility registration; pipeline completed and closed). No numbered specification revision or DirectKG release version is asserted by that header.<br>
+**Historical baseline adoption / C2 maintenance:** 26 November 2026; adopted [N1] (Consolidated 2026-11-26, at `3156ff81731a7ee5b4720245380bc2ccb72dcaf1`), verified byte-identical on `main` at `1a956c5f23dc3008017c02a55f410c9318df92ba` ([R3]).<br>
+**Stage A documentation conventions and baseline reconciliation:** 2026-12-07; incorporates owner-approved conventions DC01–DC11 and clarifications ([I9]), and verifies [N2] byte-identical on `main` at `12e351b6166096eb8969d061d798e248de573b9f` ([R4]). Historical evidence remains tied to its original revision.
 
 **Workflow maintenance — 2026-10-30:** Current role references follow the [agent workflow](../prompts/README.md). The evidence inventory and commit-pinned sources below retain their historical inspection context; discover the latest accepted specification directly from GitHub for new work. This maintenance changes workflow references only, not page responsibilities or transformation behavior.
 
 ## 1. Purpose, authority, and scope
 
-This document governs the organization, repository locations, page responsibilities, navigation, content traceability, and maintenance conventions of DirectKG documentation. It supplies a page-level plan for subsequent documentation work. It does not create the pages or establish a working documentation website.
+This document governs the organization, repository locations, page responsibilities, navigation, content traceability, writing and content conventions, and maintenance conventions of DirectKG documentation. It supplies a page-level plan for subsequent documentation work. It does not create the pages or establish a working documentation website.
 
 Four kinds of material have separate authority:
 
@@ -24,7 +25,7 @@ Four kinds of material have separate authority:
 | Public user and developer documentation | Explains the accepted behavior and, where verified, its implemented use. It is derived guidance and reference material, not a second transformation specification. |
 | Historical handoffs, open-design-issues notes, and workflow prompts | Preserve history or govern their respective workflows. Their proposals and alternatives do not establish accepted transformation requirements. |
 
-For an owner-approved architectural decision, the Architect registers the decision and obtains Architect Reviewer OK for the exact scope and revision. The Documentation, Test and Implementation Engineers use the Architect's unified handoff and may proceed independently, each with its own reviewer. Documentation and testing logically prepare implementation. Retrieve authoritative repository files directly from GitHub. If the decision and registered baseline conflict, identify exact passages and obtain an explicit resolution through the Architect; documentation authors must not reconstruct or edit the normative baseline. [N1] §1; [W1]; [W2]
+For an owner-approved architectural decision, the Architect registers the decision and obtains Architect Reviewer OK for the exact scope and revision. The Documentation, Test and Implementation Engineers use the Architect's unified handoff and may proceed independently, each with its own reviewer. Documentation and testing logically prepare implementation. Retrieve authoritative repository files directly from GitHub. If the decision and registered baseline conflict, identify exact passages and obtain an explicit resolution through the Architect; documentation authors must not reconstruct or edit the normative baseline. [N2] §1; [W1]; [W2]
 
 This document excludes documentation-page drafting, website configuration or deployment, source-code implementation, package design, test-suite design, and changes to Documentation Engineer or Reviewer prompts. It establishes no implementation waves, release schedule, or new software functionality.
 
@@ -48,11 +49,13 @@ At the historical inspection [R1], there was no README, public documentation sou
 
 At the original inspection, no usable local checkout was available; the historical repository conclusions are pinned to [R1]. No newer consolidated specification was supplied at that time. The baseline's authority is its explicit normative designation, not an assumption that unseen later decisions cannot exist.
 
-**Current baseline check (C2):** [R3] contains the active `transformation-specification.md`, `open-design-issues.md`, `documentation-structure.md` and `test-suite-structure.md` under `documentation/specification/`, and repository documentation sources, README, package metadata, Zensical configuration and documentation publication workflow. The active transformation specification is byte-identical to [N1]; the active open-design-issues record reports no unresolved design issues. These are current repository-content observations, not claims of runtime conformance, successful site build or deployment. The original inventory and target layout in §5.1 retain their historical inspection and planning context.
+**Historical baseline check (C2 — 2026-11-26):** [R3] contains the active `transformation-specification.md`, `open-design-issues.md`, `documentation-structure.md` and `test-suite-structure.md` under `documentation/specification/`, and repository documentation sources, README, package metadata, Zensical configuration and documentation publication workflow. At [R3], the active transformation specification was byte-identical to [N1] and the active open-design-issues record reported no unresolved design issues. These were repository-content observations at [R3], not claims of runtime conformance, successful site build or deployment. The original inventory and target layout in §5.1 retain their historical inspection and planning context.
+
+**Current baseline check (Stage A — 2026-12-07):** [R4] contains the active `transformation-specification.md` (Consolidated 2026-12-02, byte-identical to [N2]), `open-design-issues.md` (reporting no unresolved design issues), `documentation-structure.md`, `test-suite-structure.md`, public site sources, `README.md`, `zensical.toml`, package metadata, and publication workflows. These are repository-content observations at [R4], not claims of complete runtime conformance, live site publication, or completed Stage B editorial harmonization of existing public pages.
 
 ### 2.2 Citation conventions
 
-Current requirements, rule IDs and section numbers refer to [N1] at the adopted baseline revision. Historical inspection findings and historical source references remain tied to [R1] and [N0]. The source register at the end supplies immutable repository links and official tooling references. When a later consolidated baseline is adopted, refresh the baseline identification and affected traceability entries; do not silently reinterpret an old citation as a different revision.
+Current requirements, rule IDs, and section numbers refer to [N2] at the adopted baseline revision. Historical inspection findings and historical source references remain tied to [R1] and [N0]; C2 baseline-check observations remain tied to [R3] and [N1]. The source register at the end supplies immutable commit-pinned repository links for internal historical traceability and official tooling references (consistent with §8.3 and §8.8). Public user-facing documentation does not use commit-pinned links and follows §8.8. When a later consolidated baseline is adopted, refresh the baseline identification and affected traceability entries; do not silently reinterpret an old citation as a different revision.
 
 ## 3. Accepted foundations and organizational choices
 
@@ -166,7 +169,7 @@ site/                                                      [G: eventual rendered
 
 | Path | Responsibility |
 | --- | --- |
-| `README.md` | Brief repository entry: product purpose, truthful implementation/release status, links to Getting started and the published site when available, and a direct link to the current normative source following §8.1's source-note/link convention. Link to detailed controls and mappings rather than copying them. |
+| `README.md` | Brief repository entry: product purpose, truthful implementation/release status, concise authorship, licensing, and AI-assisted development disclosure, links to Getting started and registered PIDs (such as the published site, repository, issue tracker, and distribution when available), and a direct link to the maintained current normative specification on `main` following §8.8. Exclude internal agent-workflow details, commit-pinned links, and routine consulted-revision footers (§8.3). Link to detailed controls and mappings rather than copying them. |
 | `zensical.toml` | Own site identity, source/output roots, explicit navigation, approved rendering settings, and mkdocstrings connection to real Python source. No parallel independent `mkdocs.yml` or distributed navigation files are needed. |
 | `.github/workflows/docs.yml` | Own the eventual automated documentation build/publication connection to GitHub Pages. Workflow internals, triggers, permissions, and versions are for a later implementation task. |
 | `documentation/specification/documentation-structure.md` | Stable repository destination for the approved structural plan and its obligation/location traceability. Saving the deliverable elsewhere for review does not create this repository path. |
@@ -174,7 +177,7 @@ site/                                                      [G: eventual rendered
 | Existing vocabulary and `branding/` | Retain canonical repository artifacts. Public pages can link to the vocabulary as repository evidence; website prose does not edit it or finalize its persistent identity. Reuse branding; any image copy needed under public assets is derived from the existing original. |
 | Root `site/` | Rendered HTML, generated API output, and copied publication assets. Keep outside the source root and out of committed documentation sources. Existing `/site` ignore coverage supports this placement. |
 
-The public build root is `documentation/site/`, not all of `documentation/`. Excluding internal material from navigation alone is insufficient: it must remain outside the public content source and any broad include mechanism.
+The public build root is `documentation/site/`, not all of `documentation/`. Excluding internal material from navigation alone is insufficient: it must remain outside the public content source and any broad include mechanism. Keep internal traceability records, detailed historical verification evidence, decision histories, and internal agent-workflow materials outside `documentation/site/` rather than placing them in unlisted or hidden website pages (§8.3).
 
 ## 6. Navigation and page inventory
 
@@ -192,10 +195,10 @@ Section names shown in bold are planned page sections. Preserve their meaning an
 | --- | --- | --- | --- |
 | P01 · Home | `documentation/site/index.md` | All readers; orientation and route selection. | Domain-oriented conversion purpose, CLI/library targets, current availability, concise input/output scope, links to the starting path, semantic limits, and reference. Keep related-approach comparisons brief and faithful to §§2–3. |
 | P02 · Getting started | `documentation/site/getting-started.md` | New users; shortest verified end-to-end path. | **Installation status**, **First conversion**, **Inspecting the result**. Add actual Python requirements, installation method, executable/import names, and one runnable conversion only when verified. Link to the complete input contract, controls, and example pair; do not duplicate their reference material. |
-| P03 · CLI guide | `documentation/site/guides/cli.md` | CLI users and automation authors; operating procedure. | **Invocation**, **Files and console**, **Exit codes and delivery failures**. Document actual invocation mechanics when implemented; show supported control use by linking to P18. Own the complete accepted CLI exit-code table and precedence, including codes 0–7, the strictly residual scope of `7`, and the defined scope and precedence of failures (including console-only failure isolation) ([N1] §15, “CLI exit codes (RD-04)”). Link to P21 for outcomes and diagnostic policies. |
-| P04 · Python guide | `documentation/site/guides/python.md` | Application integrators; practical library use. | **Conversion and configuration**, **Diagnostics and aborts**, **Separate exports**. Explain semantic control parity, structured diagnostic access after abort, explicit JSON export, and separate provenance graph access. Add verified calls and concrete result/error handling only from the actual public API; link to P22. §§15, DK-DIAG-04, DK-GEN-10. |
+| P03 · CLI guide | `documentation/site/guides/cli.md` | CLI users and automation authors; operating procedure. | **Invocation**, **Files and console**, **Exit codes and delivery failures**. Document actual invocation mechanics when implemented; show supported control use by linking to P18. Own the complete accepted CLI exit-code table and precedence, including codes 0–7, the strictly residual scope of `7`, and the defined scope and precedence of failures (including console-only failure isolation) ([N2] §15, “CLI exit codes (RD-04)”). Link to P17 for the first-release input-file preservation boundary and P21 for outcomes and diagnostic policies. |
+| P04 · Python guide | `documentation/site/guides/python.md` | Application integrators; practical library use. | **Conversion and configuration**, **Diagnostics and aborts**, **Separate exports**. Explain semantic control parity, structured diagnostic access after abort, explicit JSON export, and separate provenance graph access. Add verified calls and concrete result/error handling only from the actual public API; link to P22 and to P17 for the first-release input-file preservation boundary during explicit delivery and export. §§15, DK-DIAG-04, DK-GEN-10. |
 | P05 · Metadata and provenance | `documentation/site/guides/metadata-and-provenance.md` | Users enriching or tracing conversions. | **Descriptive metadata**, **Provenance modes**, **Artifacts and digests**, **Failure boundaries**. Own the seven-field external YAML mapping, source-project/external-title distinction, ignored fields and language boundary, provenance representation, sidecar naming, digest scope, and construction-versus-delivery behavior. DK-GEN-08–11; link to P03/P21 for codes/policies. |
-| P06 · Semantics and limitations | `documentation/site/concepts/semantics.md` | Modelers and RDF/OWL consumers; conceptual interpretation. | **Key terms**, **Domain graph and inferential axioms**, **Validation boundary**, **Preservation boundaries**, **Reasoner and profile expectations**. Define recurring terms from [N1] §4 and the applicable governing rules. Explain inferential domain/range, necessary conditions, and the absence of general consistency/profile guarantees. Preservation boundaries is a linked limitation index. Summarize risks from material chains and link to P13's OWL compatibility section for chain-specific detail and P17's OWL profile conformance guidance for the broader §3.3 recommendations and limitations. §§3–5, DK-DIAG-02, 07. |
+| P06 · Semantics and limitations | `documentation/site/concepts/semantics.md` | Modelers and RDF/OWL consumers; conceptual interpretation. | **Key terms**, **Domain graph and inferential axioms**, **Validation boundary**, **Preservation boundaries**, **Reasoner and profile expectations**. Define recurring terms from [N2] §4 and the applicable governing rules. Explain inferential domain/range, necessary conditions, and the absence of general consistency/profile guarantees. Preservation boundaries is a linked limitation index. Summarize risks from material chains and link to P13's OWL compatibility section for chain-specific detail and P17's OWL profile conformance guidance for the broader §3.3 recommendations and limitations. §§3–5, DK-DIAG-02, 07. |
 
 ### 6.3 Mapping reference
 
@@ -216,15 +219,15 @@ Section names shown in bold are planned page sections. Preserve their meaning an
 | ID / navigation title | Repository-relative path | Audience and distinct purpose | Principal content and source boundary |
 | --- | --- | --- | --- |
 | P16 · Input contract | `documentation/site/reference/input.md` | Exporters, modelers, and integrators; accepted input boundary. | **Exporter contract**, **Language enrichment**, **Structural requirements**, **Intentional omissions**. Cover VP-plugin 0.5.3-style structures, bounded multilingual carriers, IDs/references and duplicate-declaration distinction, binary scope, and recognized package/diagram/custom-assignment omissions. §§3.2, 3.4; DK-GEN-06–07. Link to P21 for policies; do not advertise arbitrary schema-conformant JSON. |
-| P17 · Output contract | `documentation/site/reference/output.md` | Consumers and integrators; graph/artifact contract. | **Artifacts and serialization**, **Ontology header**, **Vocabulary delivery and descriptive text**, **Graph and text stability**, **OWL profile conformance** (including **OWL 2 DL compatibility guidance** and **Known incompatibilities**), **Delivery boundaries**. Own the §3.3 compatibility recommendations and limitations, with P06 providing conceptual context and P13 owning chain-specific details. Own a concise artifact overview: ontology Turtle, conditional provenance Turtle sidecar, optional diagnostic JSON. Cover derived ontology identity, the selected DKGM contribution (default `import`, fixed local core in `embed`, or emitted bridge-target declarations in `none`), source project annotations, prefix flexibility, graph preservation and ordered RDF lists, absence of textual-repeatability guarantees, and provenance variability. Delivery boundaries is an artifact-level summary only: link to P03 for CLI codes and delivery failures, P05 for metadata/provenance failure details, and P21 for outcomes and output eligibility. §§3.3, 5, 16; link to P05/P14/P19/P21 for other details. |
-| P18 · Controls | `documentation/site/reference/controls.md` | Both interfaces; canonical shared control catalog. | **Established controls**, **Interface parity**, **Control boundaries**. Own one table of all §15 established controls, values, defaults, effects, and topic links; distinguish transformation controls, console filtering, and diagnostic persistence. Record the specifically prescribed Python `relation_labels` name and leave other unspecified Python names unresolved. Do not invent an executable, positional arguments, format/prefix/sorting switches, or the removed `allValuesFrom` control. [N1] §15, including “Semantic parity of transformation controls (ODI-CONTROLS)”; DK-LBL-01 / RD-26. |
+| P17 · Output contract | `documentation/site/reference/output.md` | Consumers and integrators; graph/artifact contract. | **Artifacts and serialization**, **Ontology header**, **Vocabulary delivery and descriptive text**, **Graph and text stability**, **OWL profile conformance** (including **OWL 2 DL compatibility guidance** and **Known incompatibilities**), **Delivery boundaries** (including **Preserve your input files**). Own the §3.3 compatibility recommendations and limitations (with P06 providing conceptual context and P13 owning chain-specific details) and the §15 first-release input-file preservation caller-responsibility boundary (issue #28, E16). Own a concise artifact overview: ontology Turtle, conditional provenance Turtle sidecar, optional diagnostic JSON. Cover derived ontology identity, the selected DKGM contribution (default `import`, fixed local core in `embed`, or emitted bridge-target declarations in `none`), source project annotations, prefix flexibility, graph preservation and ordered RDF lists, absence of textual-repeatability guarantees, and provenance variability. Delivery boundaries summarizes artifact delivery and caller input-preservation responsibility: link to P03 for CLI codes and delivery failures, P05 for metadata/provenance failure details, and P21 for outcomes and output eligibility. §§3.3, 5, 15, 16; link to P05/P14/P19/P21 for other details. |
+| P18 · Controls | `documentation/site/reference/controls.md` | Both interfaces; canonical shared control catalog. | **Established controls**, **Interface parity**, **Control boundaries**. Own one table of all §15 established controls, values, defaults, effects, and topic links; distinguish transformation controls, console filtering, and diagnostic persistence. Record the specifically prescribed Python `relation_labels` name and leave other unspecified Python names unresolved. Do not invent an executable, positional arguments, format/prefix/sorting switches, or the removed `allValuesFrom` control. [N2] §15, including “Semantic parity of transformation controls (ODI-CONTROLS)”; DK-LBL-01 / RD-26. |
 | P19 · Identifiers and naming | `documentation/site/reference/identifiers.md` | Users choosing namespaces/identity behavior; ontology engineers. | **Base and ontology IRIs**, **Strategy and renaming**, **Names, escaping, and collisions**, **Source identifiers**, **Multilingual naming**. Cover base validation and placeholder warning, `name`/`id` trade-offs, designated relation-end IDs, owner qualification, generic source-ID fallback, enumeration identity, identifier annotations/opt-out, and the deterministic original-text selector. DK-IRI-01–10, DK-PROP-01–02, DK-CONF-01–03. P11 owns inverse-specific algorithms. |
 | P25 · Persistent identifiers and redirects | `documentation/site/reference/persistent-identifiers.md` | Website users and semantic-web developers navigating registered project and vocabulary PIDs. | **Overview**, **Which identifier should I use?**, **Registered identifiers**, **Vocabulary ontology and term IRIs**, **HTTP resolution and content negotiation**, **URL patterns and edge cases**, **Practical examples**, **Authority and maintenance**. Own the single user-facing inventory of registered W3ID rewrite families and align vocabulary identity and the accepted normative converter import target, while keeping document URLs distinct. The external `.htaccess` remains technical authority; place P25 after P19 in navigation without renumbering established page IDs. |
 | P20 · Labels, comments, and language | `documentation/site/reference/text.md` | Modelers and consumers; human-readable text treatment. | **Labels and descriptions**, **Language resolution**, **Derived-status comments**. Cover relation-label modes, lexical preservation, source project text, language carriers and override precedence, untagged fallbacks, generated/built-in text exclusions, and absence of fallback-label origin markers. Own cross-cutting `isDerived` annotation treatment; P07/P12 own other feature-specific comments. DK-LBL-01–02, DK-GEN-05, 08; link to P19 for naming selection and P05 for external metadata text. |
 | P21 · Diagnostics and recovery | `documentation/site/reference/diagnostics.md` | CLI/Python users; interpreting processing and loss reports. | **Policies and precedence**, **Outcomes and output eligibility**, **Diagnostic collection and export**, **Diagnostic conditions and intentional silence**, **Multiplicity parsing and recovery**. Cover input/stereotype policies and their interaction, fatal duplicate IDs, three outcomes, console thresholds, complete JSON/Python mirrors, abort access, and diagnostic conditions grouped by source topic. Cover syntax/recovery in DK-DIAG-09–13 and INFO/language rules in 14–19. Explain the shared JSON report and stable first-release diagnostic core, residual structural recovery, and replacement-aware CLI aliasing under DK-DIAG-04–05. Source rule IDs are not invented runtime diagnostic codes; non-core codes remain implementation-defined/unguaranteed in v1. §14; §15 for cross-links to interface-specific delivery details. |
 | P22 · Python API | `documentation/site/reference/api/index.md` | Python developers; automatically rendered API details. | Curated handwritten entry and mkdocstrings directives targeting real public Python objects, when available. Generated signatures/docstrings belong here; usage narrative belongs in P04 and shared semantics in P18/mapping pages. No fictional module hierarchy, result type, exception class, or directives to unresolved objects. DOC-FRAMEWORK; §15. |
-| P23 · Examples | `documentation/site/examples/index.md` | Users learning by inspecting paired data. | **Examples and evidence status**, **Downloadable pairs**. Index reusable JSON/Turtle examples by the question they illustrate and link to their owning guide/mapping page. Start with a small supported model when data can be verified; add focused examples only to serve documented topics. Clearly distinguish specification illustrations from output verified against an implementation revision. |
-| P24 · Contributing | `documentation/site/development/contributing.md` | Code and documentation contributors. | **Contributing**, **Documentation maintenance**, **Verified development checks**. Explain source authority, link to the current normative source using §8.1's convention, and cover the public/internal split, this structural plan, and actual contribution, docstring, preview/build, and testing practices as they become available. Link to the separate test-structure document with its actual approval/applicability status. Do not infer configured tools, production architecture, or CI from that proposal. §§2.2–2.3; DK-CONF-04. |
+| P23 · Examples | `documentation/site/examples/index.md` | Users learning from verified complete examples and example artifacts. | **Examples and evidence status**, **Downloadable pairs**. Index the retained complete downloadable examples (such as the Getting started introductory example and complete real-world model evaluations and artifacts) by the question they illustrate and link to their owning guide or mapping page. Ordinary illustrative examples remain inline on their owning pages rather than requiring downloadable pairs (§8.6). Distinguish illustrative examples from actual captured transformation output, presenting software versions, source links, attribution, reproducible commands, artifacts, diagnostics, and limitations without exposing Git commit numbers, commit-pinned links, or internal verification history publicly (§§8.3, 8.6, 8.8). |
+| P24 · Contributing | `documentation/site/development/contributing.md` | External code and documentation contributors. | **Contributing**, **Documentation maintenance**, **Verified development checks**. Provide practical external-contributor guidance for reporting bugs, suggesting improvements, submitting pull requests, building and previewing documentation, running relevant tests, and locating authoritative project specifications. Link to the maintained current normative specification on `main` following §8.8 and to the repository's documentation-structure and test-structure specifications with their actual status. Preserve concise disclosure of AI-assisted development, human authorship, and responsibility; keep detailed internal AI-agent roles, orchestration, prompt archives, approval cycles, and internal development procedures outside the public website (§8.3). Do not infer unconfigured tools, production architecture, or CI from historical proposals. §§2.2–2.3; DK-CONF-04. |
 
 No developer architecture or internal module reference is planned before an implementation supplies a useful subject. The API entry may later be divided by real public API areas under `reference/api/`; such a division requires an inventory/navigation update, not speculative module pages now.
 
@@ -234,7 +237,7 @@ The destinations below identify the assigned page owners, whether the pages have
 
 ### 7.1 Explicit public-documentation obligations
 
-Every identified explicit public explanation requirement in [N1] has a primary destination. The DOC-FRAMEWORK obligations are covered separately by §§3, 5, and 9.
+Every identified explicit public explanation requirement in [N2] has a primary destination. The DOC-FRAMEWORK obligations are covered separately by §§3, 5, and 9.
 
 | ID | Governing rule | Required explanation | Primary destination within `documentation/site/` |
 | --- | --- | --- | --- |
@@ -253,6 +256,7 @@ Every identified explicit public explanation requirement in [N1] has a primary d
 | E13 | DK-REL-01, participational/manifestation mapping | Ordinary mappings and applicable participational asymmetry do not establish the full participant-dependent decomposition or manifestation semantics. Preserve applicable residual-semantics warnings. | `mapping/relations.md#participational-and-manifestation` |
 | E14 | DK-REL-01, mediation/characterization/externalDependence mapping | Accepted mappings preserve useful structural constraints without representing complete modal/existential-dependence semantics; partial translation does not mean the ordinary properties or applicable axioms were discarded. Preserve applicable warnings. | `mapping/relations.md#mediation-characterization-and-external-dependence` |
 | E15 | DK-REL-01, bringsAbout/triggers mapping | Ordinary properties and explicit source constraints preserve modeled links but do not encode when a result/trigger situation obtains or establish causal links between event occurrences. Preserve applicable residual-semantics warnings. | `mapping/relations.md#bringsabout-and-triggers` |
+| E16 | §15, “First-release input-file preservation boundary (issue #28, Alternative A)” | CLI and Python callers must select destinations for ontology delivery, automatically derived active provenance-sidecar delivery, and explicitly requested diagnostics export (including diagnostics export after abortion and delayed Python operations) that do not overwrite, replace, or otherwise damage the supplied OntoUML JSON input or any explicitly supplied `metadata.yaml`, even when an input is unreadable or missing. Explain the risk of irreversible input-file damage, that successful conversion or delivery does not establish input preservation, that no additional source-to-destination alias protection is established for the first release (while C13 output-to-output aliasing remains unchanged), and that future source-file protection may be reconsidered without commitment. | `reference/output.md#preserve-your-input-files`; cross-referenced from `guides/cli.md` and `guides/python.md` |
 
 ### 7.2 Other material contracts and limitations
 
@@ -274,44 +278,292 @@ These grouped topics are necessary content coverage for this plan, rather than c
 | DK-INV-01–12; DK-PROP-03; DK-REL-09; DK-CONF-02 | Named inverse generation differs from anonymous inverse expressions. Inverse-mode changes do not change source-backed IRIs; explicit inverse hierarchy materialization has bounded scope. | `mapping/inverses.md#generation-and-eligibility`, `#direction-and-anonymous-inverses`, `#explicit-inverse-specialization` |
 | DK-INS-01–03 | An instantiation declaration does not create an ordinary property or establish concrete instance links. Discarded association values cannot reappear as output, provenance, or diagnostic payload; the source ID can locate the warning. | `mapping/instantiation.md#declaration-and-concrete-links`, `#discarded-association-information` |
 | DK-LBL-01–02; DK-IRI-10; DK-DAT-02 | Language override/tagging differs from deterministic original-text selection for naming/primitive recognition. Generated text and external YAML have their own exclusions; custom assignments supply no language. Lexical validation is unchanged; BCP 47 grammatical well-formedness is a provider/caller precondition and RDF language-tag conformance is conditional (DK-LBL-02, C1). No RDF marker distinguishes fallback relation labels solely by origin. | `reference/text.md#labels-and-descriptions`, `#language-resolution`; `reference/identifiers.md#multilingual-naming` |
-| DK-IRI-01, 04–09; DK-PROP-01–02 | Placeholder namespace warning, invalid supplied-base rejection before conversion, source-ID fallback and collisions, designated end IDs, and source-identifier annotations/opt-out. Ordinary source-backed secondary collisions repeat contiguous suffixing by current group; generated-inverse reservations retain their separate rules. A detected collision between distinct valid escaped source IDs under the same DK-IRI-05 construction is an internal transformation failure and aborts under every policy; duplicate declaration IDs remain separately fatal (DK-IRI-07, DK-DIAG-05). | `reference/identifiers.md#base-and-ontology-iris`, `#names-escaping-and-collisions`, `#source-identifiers` |
+| DK-IRI-01, 04–09; DK-PROP-01–02 | Placeholder namespace warning, invalid supplied-base rejection and exact derived DKGM ontology identity rejection (C11) before conversion, source-ID fallback and collisions, designated end IDs, and source-identifier annotations/opt-out. Ordinary source-backed secondary collisions repeat contiguous suffixing by current group; generated-inverse reservations retain their separate rules. A detected collision between distinct valid escaped source IDs under the same DK-IRI-05 construction is an internal transformation failure and aborts under every policy; duplicate declaration IDs remain separately fatal (DK-IRI-07, DK-DIAG-05). | `reference/identifiers.md#base-and-ontology-iris`, `#names-escaping-and-collisions`, `#source-identifiers` |
 | DK-GEN-08–11 | Source project text, seven-field external `metadata.yaml`, and transformation provenance are distinct. No metadata autodiscovery, expanded field whitelist, or indirect ingestion of ignored fields. | `guides/metadata-and-provenance.md#descriptive-metadata`; `reference/text.md#labels-and-descriptions` |
 | DK-GEN-09–10; DK-DIAG-04–05; §15 | Provenance modes, exact-byte digests and exclusions, sidecar path prerequisite, whole-file metadata failures, required-provenance construction abort, and sidecar/ontology delivery failure have different effects. | `guides/metadata-and-provenance.md#artifacts-and-digests`, `#failure-boundaries`; `guides/cli.md#exit-codes-and-delivery-failures` |
-| DK-DIAG-04–06; §15, “CLI exit codes (RD-04)” | Input/stereotype policy precedence; fatal duplicate IDs under every policy; completed error recovery versus abort; bounded residual structural-error recovery where specific treatment is not otherwise established and safe continuation is unambiguous; console filtering versus complete diagnostic access/export (console-only failures do not change outcomes, delivery or exit codes); established transformation, configuration, artifact-delivery and residual runtime failure boundaries, codes 0–7 and precedence. Replacement-aware invocation/export aliasing preserves active sidecar protection and existing failure reporting. | `reference/diagnostics.md#policies-and-precedence`, `#outcomes-and-output-eligibility`, `#diagnostic-collection-and-export`, `#replacement-aware-cli-aliasing`, `#residual-structural-recovery`; `guides/cli.md#exit-codes-and-delivery-failures` |
+| §3.2; DK-GEN-09; DK-DIAG-04–06; §15, “CLI exit codes (RD-04)” | Input/stereotype policy precedence; fatal duplicate IDs under every policy; completed error recovery versus abort; bounded residual structural-error recovery where specific treatment is not otherwise established and safe continuation is unambiguous; console filtering versus complete diagnostic access/export (console-only failures do not change outcomes, delivery or exit codes); uniform pre-conversion rejection including Python text-valued path inputs (`str | os.PathLike[str]` for source and `str | os.PathLike[str] | None` for optional metadata, rejecting `bytes`, C13); established transformation, configuration, artifact-delivery and residual runtime failure boundaries, codes 0–7 and precedence. Replacement-aware invocation/export aliasing preserves active sidecar protection and existing failure reporting; first-release input-file preservation remains a caller responsibility (E16). | `reference/diagnostics.md#policies-and-precedence`, `#outcomes-and-output-eligibility`, `#diagnostic-collection-and-export`, `#replacement-aware-cli-aliasing`, `#residual-structural-recovery`; `guides/cli.md#exit-codes-and-delivery-failures`; `reference/output.md#preserve-your-input-files` |
 | DK-DIAG-01, 04, 07–19 | CLI and explicit Python JSON exports share the minimum report structure and include every produced diagnostic. RD-04 settles the v1 catalogue boundary: every produced diagnostic has a nonempty `code`, only the eight specified identifier strings and condition meanings are stable, and other identifiers remain implementation-defined/unguaranteed without a separate v1 catalogue; required diagnostics are not suppressed. Intentional silence must not be presented as warning absence proving full preservation. | `reference/diagnostics.md#shared-json-report-contract`, `#stable-first-release-diagnostic-core`, `#diagnostic-conditions-and-intentional-silence`, `#diagnostic-collection-and-export` |
 | §15; DOC-FRAMEWORK | Established transformation controls have semantic parity and identical defaults across CLI/Python. Most Python names, signatures, types, and exceptions remain unspecified; generated API describes real source. | `reference/controls.md#interface-parity`; `guides/python.md`; `reference/api/index.md` |
 | DK-GEN-02; DK-HO-03; DK-INV-12; DK-PROP-03 | Explicit structures and specifically required materializations differ from emitting all inferred closure. Do not promise general inference materialization. | `concepts/semantics.md#domain-graph-and-inferential-axioms`; details in the relevant mapping pages |
 
 ## 8. Writing and content conventions
 
-### 8.1 Page structure and terminology
+These conventions govern user-facing DirectKG documentation—including public website pages under `documentation/site/`, `README.md`, and public contribution guidance—as well as the boundary between public documentation and internal development records ([I9], DC01–DC10 and clarifications). Maintenance and verification conventions (DC11) are specified in §§10 and 12.
 
-Use one H1 matching the page title. Use short H2/H3 headings reflecting the page's task or reference topics. Use the lowercase, hyphen-separated section IDs listed in §7 and verify them in the rendered site. Preserve the planned obligation-section anchors; when a heading must change, update all inbound links and this document's traceability together.
+### 8.1 Language, spelling, and dates (DC01)
 
-Use the normative specification's terms consistently, particularly *source-backed resource*, *generated auxiliary resource*, *primary property*, *named inverse property*, *anonymous inverse expression*, *ontology IRI*, *effective entity base*, *descriptive metadata*, *transformation provenance*, and the three transformation outcomes. Distinguish an OntoUML class, an OWL class, and a datatype when that distinction changes the mapping. P06's Key terms section owns brief definitions of recurring terms used across pages. Define specialized mapping terms where first explained and link to the shared definitions instead of duplicating a glossary.
+- Use **American English (en-US)** consistently in authored public documentation (for example, *behavior*, *modeling*, *modeler*, *organization*, *normalize*, *license*, *catalog*, *labeled*, *analyze*, *serialization*).
+- Use the **Oxford comma** in enumerations.
+- Use **ISO 8601 dates** (`YYYY-MM-DD`) for authored dates where applicable.
+- Preserve original spelling in official names, quotations, source-model content, code identifiers, vocabulary terms, and external resource titles.
+- Do not modify machine-readable identifiers merely to enforce linguistic consistency.
 
-Guide pages explain a task, prerequisites, actions, and interpretation of results. Mapping pages explain supported input conditions, generated constructs, important exceptions/loss, and associated diagnostic behavior. Shared reference pages own exact catalogs. Avoid copying entire normative passages or making source rule numbers the reader's only explanation.
+#### Dates in public documentation and internal records (DC01, DC03, DC10)
 
-Give each substantive mapping/reference page a brief source note identifying governing rule IDs, the baseline's **Consolidated** date, the full repository commit SHA, and the specification path at that commit. Link directly to that commit-pinned file; a numbered specification revision is not required when none exists. A suggested note is: `Governing rules: <IDs>; baseline consolidated: <YYYY-MM-DD>; repository commit: <full SHA>; source: <path at that commit>`. Record the implementation revision or release used to verify runnable examples. This can be ordinary author-maintained text or a comment; it requires no new metadata plugin or traceability database.
+Include dates in public documentation only when they provide meaningful information to the reader, such as release dates, bibliographic references, attribution, or time-dependent qualifications. Avoid dates associated with internal development, implementation, design decisions, reviews, and routine documentation maintenance. Prefer software or vocabulary versions when identifying the applicability of functionality. Preserve meaningful dates in internal records for traceability.
 
-Current-source links in README and P24 must name and link directly to the current normative file at its adopted commit, and be refreshed when a later consolidation is adopted. Commit-pinned historical citations remain attached to the source actually consulted; later movement of files on the default branch does not invalidate those pinned links.
+| Context | Approved treatment |
+| --- | --- |
+| Feature implementation, design-decision adoption, specification approval, documentation updates, internal testing and review | Omit dates from the public narrative. |
+| Software and vocabulary releases | Include dates where relevant. |
+| Changelogs and release notes | Retain relevant dates. |
+| Academic citations | Retain bibliographic dates. |
+| Copyright and attribution | Retain dates where applicable. |
+| Time-sensitive information | Include dates when necessary for accuracy. |
+| Internal project records | Retain dates where useful for traceability. |
 
-### 8.2 Examples and reusable data
+Apply ISO 8601 (`YYYY-MM-DD`) to authored dates where applicable; preserve external titles, quotations, source data, and bibliographic or legal information as required. Removing development dates must not remove technical qualifications, change historical facts, or create unsupported claims of current functionality. Dates in `documentation/specification/documentation-structure.md` may remain because this document is an internal governing record; preserve meaningful historical baseline dates and their associated evidence.
 
-- Use fenced blocks with `json`, `turtle`, `yaml`, `python`, or `text` as appropriate. Mark incomplete fragments explicitly; a fragment is not a complete supported input file.
-- Put reusable downloadable data in `documentation/site/examples/files/`. Use lowercase hyphenated stems: `<topic>.json` for the complete input and `<topic>.ttl` for its ontology example. Add `<topic>.provenance.ttl` or `<topic>-diagnostics.json` only when that example needs the corresponding artifact. These are filename conventions, not generated files already present.
-- Identify the effective configuration and the intended lesson. Use bounded, internally consistent source IDs and resolvable references within complete examples. Preserve RDF-list order where meaningful.
-- Distinguish **specification illustration** from **verified implementation output**. A specification illustration must follow accepted rules; it need not pretend to be a captured conversion. Do not label expected Turtle as byte-exact output or promise fixed prefixes/blank-node labels. Explain omitted execution-specific provenance in an illustrative excerpt when relevant.
-- Do not invent API calls, CLI executable names, JSON report schemas, vocabulary identifiers, or complete output artifacts to make an example look runnable. Use the accepted concrete DKGM URI for import examples; distinguish illustrative excerpts from complete conversion results.
-- Keep one canonical downloadable copy per example. Link or use verified framework-supported inclusion rather than maintaining competing copies. Existing future test fixtures may be reused only when their purpose, validity, and ownership align; this plan does not establish a test corpus or alter the separate test structure.
+### 8.2 Terminology and nomenclature (DC02)
 
-### 8.3 Notices and cross-references
+Use canonical names with controlled abbreviations:
 
-Place a limitation beside the affected explanation. State the triggering input/setting, what is preserved or omitted, the practical consequence, and its actual diagnostic behavior. Distinguish unsupported input, recognized omission, comment-only preservation, unspecified behavior, and behavior specified but not yet implemented or verified. Do not convert a documentation notice into a new runtime warning.
+| Canonical name or component | Permitted short form or identifier |
+| --- | --- |
+| OntoUML DirectKG | DirectKG |
+| DirectKG Mereology Vocabulary | DKGM Vocabulary, DKGM |
+| OntoUML/UFO Catalog | No abbreviated name |
+| Visual Paradigm | No abbreviated name |
+| OntoUML Visual Paradigm plugin | `ontouml-vp-plugin` |
+| Command-line interface | CLI |
+| Application programming interface | API |
+| Persistent identifier | PID |
+| Python distribution | `ontouml-directkg` |
+| Python import package | `ontouml_directkg` |
+| Command-line executable | `ontouml-directkg` |
 
-Link to the owning page/section instead of repeating complete control tables, policy matrices, primitive registries, or mapping algorithms. In particular: P18 owns control values/defaults; P21 owns diagnostic policies/outcomes; P03 owns CLI codes; P19 owns general identity construction; P11 owns inverse-specific construction; P05 owns external metadata/provenance detail. P13 owns the detailed material-chain and OWL property-simplicity explanation. P06 provides conceptual summaries and links to their mapping owners; P17 summarizes artifact delivery and links to P03, P05, and P21 for the detailed contracts.
+- Introduce the full canonical name at its first meaningful occurrence on a standalone page, then use an approved short form where appropriate. Avoid repeatedly expanding widely understood technical abbreviations such as RDF, OWL, and JSON.
+- Prefer **DKGM Vocabulary** in ordinary prose. **DKGM** is also permitted where its meaning is clear, especially in space-constrained tables, diagrams, headings, and technical references. Preserve the existing namespace prefix `dkgm`.
+- Use the full names **OntoUML/UFO Catalog** and **Visual Paradigm**, rather than *Catalog* or *VP* as abbreviated names.
+- Distinguish the project, Python distribution, Python import package, command-line executable, and independently versioned vocabulary. Qualify identifiers by component type in prose wherever necessary to avoid ambiguity: the `ontouml-directkg` distribution; the `ontouml_directkg` package; the `ontouml-directkg` executable. Unqualified identifiers are appropriate in commands, code blocks, or unambiguous contexts. Use OntoUML DirectKG or DirectKG for the software generally. Do not rename technical identifiers.
+- Preserve official capitalization (for example, OntoUML, DirectKG, gUFO, PyPI, GitHub, RDFlib, PyYAML, Zensical) and exact machine-readable identifiers, stereotype names, option values, and diagnostic codes.
+- Retain the normative transformation specification as the authority for technical meaning. Use its terms consistently—particularly *source-backed resource*, *generated auxiliary resource*, *primary property*, *named inverse property*, *anonymous inverse expression*, *ontology IRI*, *effective entity base*, *descriptive metadata*, *transformation provenance*, and the three transformation outcomes. Prefer precise terms such as *transformation*, *OntoUML model*, *source model*, *generated ontology*, *IRI*, *transformation provenance*, *diagnostic*, and *serialization*, distinguishing them from potentially misleading alternatives (such as an *OntoUML ontology*, *URI* when specifically referring to an IRI, *descriptive metadata* for provenance, *error* for any diagnostic, or *graph* for its textual serialization). These are semantic distinctions, not blanket prohibitions on otherwise valid terms; *conversion* remains appropriate for concrete converter invocations. Distinguish an OntoUML class, an OWL class, and a datatype when that distinction changes the mapping.
+- Retain P06's Key terms section (`documentation/site/concepts/semantics.md`) for brief definitions of recurring transformation concepts; define specialized concepts in their designated pages and cross-reference rather than duplicating definitions. No separate glossary is required. Preserve existing normative technical terminology and do not establish new transformation definitions.
 
-Use relative Markdown links between public source pages, including the `.md` path and a stable fragment where useful. Use explicit repository links for normative/internal sources outside `docs_dir`. Use verified API-object cross-references only when the target exists. Give images descriptive alternative text. Do not expose uncreated planned pages as working links in a published build.
+### 8.3 Writing style, public content boundaries, and internal traceability (DC03, DC10)
+
+Write public documentation in a professional, reader-oriented style from the perspective of someone using, evaluating, or contributing to the software, rather than someone supervising its development:
+
+| Aspect | Convention |
+| --- | --- |
+| Tone | Professional, neutral, factual, and accessible |
+| Voice | Prefer active voice |
+| Instructions | Use imperative sentences |
+| Reader references | Use second person when helpful |
+| Software descriptions | Use third person |
+| First person | Avoid *I*, *we*, and *our* in technical explanations |
+| Tense | Present tense for current functionality; past tense for relevant empirical observations |
+| Conciseness | Avoid unnecessary repetition and introductory filler without sacrificing precision |
+| Technical language | Use accepted domain terminology |
+| Development history | Exclude internal decision-making, implementation, and review history |
+| Claims | Avoid unsupported guarantees and promotional language |
+
+Use direct instructions in guides, accessible conceptual explanations, precise technical references, practical evidence-based examples, and actionable contribution guidance. Preserve technically meaningful qualifications, normative distinctions, and the difference between specified behavior and verified functionality. Removing development history must not convert unverified or intended behavior into claims of implemented functionality.
+
+#### Public versus internal content boundaries
+
+Maintain a clear separation between user-facing documentation and internal development records:
+
+| Content | User-facing documentation | Internal records |
+| --- | --- | --- |
+| Software purpose and capabilities | Yes | |
+| Installation and usage | Yes | |
+| Transformation semantics | Yes | |
+| Technical references and examples | Yes | |
+| Known limitations | Yes | |
+| Supported and verified environments | Yes | |
+| Authorship and attribution | Yes | |
+| AI-assisted development disclosure | Yes | |
+| Licensing and citation | Yes | |
+| Contribution instructions | Yes | |
+| Build and test instructions for contributors | Yes | |
+| Internal AI-agent roles and orchestration | No | Yes |
+| Agent prompts | No | Yes |
+| Architectural decision history | No | Yes |
+| Review reports and verdicts | No | Yes |
+| Requirement-to-documentation traceability | No | Yes |
+| Detailed historical verification evidence | No | Yes |
+
+The user-facing column identifies content appropriate to the website and other public documentation; it does not require repeating each topic on every page or prohibit internal records from retaining user-facing facts.
+
+- **Public narrative exclusions:** Exclude inspected-source references, Git commit numbers, routine commit-pinned provenance notes, governing-rule/consolidation-date footers, accepted-update and alternative-selection histories, and internal reviewer/agent orchestration details from public documentation. Present the technical facts directly, not the process by which the project reached them.
+- **Preserved public information:** Retain meaningful authorship and concise, accurate disclosure of AI assistance, human authorship, and responsibility; licensing and citation; source attribution; verified software versions; reproducible instructions where applicable; actual artifacts and results; and relevant limitations.
+- **AI-assisted development:** Preserve concise, accurate disclosure of AI assistance, human authorship, and responsibility. Exclude detailed descriptions of internal Architect, Engineer, Reviewer, and other agent roles, agent interactions, prompt archives, and approval cycles from user-facing documentation. Retain internal workflow instructions and records outside the website; this policy does not change those workflows or authorize deletion of their history.
+- **Contribution guidance:** Retain practical guidance for external contributors to report bugs, suggest improvements, submit pull requests, build and preview the documentation, run relevant tests, and locate authoritative project specifications (following §8.8 for links). Detailed internal development procedures belong outside the website.
+- **Verification evidence:** Present useful, technically accurate conclusions rather than historical execution reports (for example, state the Python versions for which compatibility has been verified, together with material environment and verification boundaries). Do not retain historical test counts, individual workflow execution reports, reviewer verdicts, or commit-specific verification narratives in public documentation. Preserve meaningful underlying evidence internally, and do not convert an unverified claim or historically bounded observation into an unsupported guarantee of current functionality.
+- **Internal traceability locations:** Keep exact source and execution revisions and meaningful internal traceability outside the public website. Use `documentation-structure.md` (especially §7) for requirement-to-documentation traceability; GitHub issues and Git history for accepted decisions, historical revisions, and review evidence; and internal Markdown files outside `documentation/site/` for empirical or traceability evidence where existing records are insufficient. Use existing records rather than preserving every historical footer verbatim or duplicating evidence unnecessarily. Preserve actual captured technical evidence; do not rewrite it merely to eliminate references from the public narrative.
+- **No unlisted website pages or normative-spec traceability edits:** Prefer internal Markdown files outside `documentation/site/` over unlisted or hidden website pages, which may still be built, indexed, or accessible by URL. Internal repository records need not be confidential, but must remain outside the user-facing website. Do not modify `transformation-specification.md` to accommodate documentation traceability; public documentation derives from it, not the reverse. Address genuine defects or ambiguities in that specification through the established architectural process.
+
+### 8.4 Headings and page organization (DC04, DC06)
+
+#### Headings and section titles
+
+| Aspect | Approved convention |
+| --- | --- |
+| Capitalization | Use sentence case: capitalize the first word and preserve official names, acronyms, and identifiers. |
+| Hierarchy | Use one H1 per page, followed by logically nested H2 and H3 headings. Introduce deeper levels only when necessary. |
+| Naming | Use concise, descriptive, self-contained headings. |
+| Guides | Prefer task-oriented headings, such as “Installing the distribution.” |
+| References | Prefer topic-oriented headings, such as “Transformation outcomes.” |
+| Numbering | Avoid section numbering unless it represents an actual ordered procedure or sequence. |
+| Punctuation | Avoid terminal punctuation, except in meaningful question-based headings. |
+| Anchors | Preserve existing functional anchors or update all affected references when changes are necessary. |
+
+Examples of compliant headings include “Getting started,” “Classes and enumerations,” “Installing the Python distribution,” “Working with the DKGM Vocabulary,” and “Understanding transformation outcomes.” Use the lowercase, hyphen-separated section IDs listed in §7 and verify them in the rendered site. Preserve the planned obligation-section anchors; when a heading must change, update all inbound links and this document's traceability together.
+
+#### Content-specific page organization
+
+Preserve the website architecture, navigation, page inventory, and established content responsibilities defined in §§5–6. Organize individual pages according to their purpose using the following recommended patterns rather than rigid mandatory templates:
+
+- **Guides** (help readers accomplish a task): (1) Purpose; (2) Prerequisites, where applicable; (3) Instructions; (4) Expected results and their interpretation; (5) Relevant limitations and further guidance.
+- **Conceptual explanations** (help readers understand the software and its underlying concepts): (1) Concept introduction; (2) Explanation and relevant distinctions; (3) Illustrations or examples, where useful; (4) Practical implications.
+- **Mapping pages** (explain how OntoUML constructs are transformed): (1) Supported source constructs; (2) Transformation behavior; (3) Generated RDF/OWL constructs; (4) Relevant exceptions, omissions, and diagnostics; (5) Examples, where useful.
+- **Reference pages** (provide precise, authoritative technical information): (1) Scope; (2) Definitions or reference information; (3) Applicable conditions and defaults; (4) Exceptions and relevant cross-references.
+
+These are recommended organizational patterns, not mandatory headings or mandatory section sequences. The transformation specification remains authoritative for transformation requirements. Avoid copying entire normative passages or making source rule numbers the reader's only explanation.
+
+| Aspect | Approved convention |
+| --- | --- |
+| Introduction | Begin with a concise explanation of the page's purpose when useful. |
+| Information order | Present essential information before specialized details. |
+| Self-containedness | Provide sufficient context to understand the page without unnecessarily reproducing other pages. |
+| Content ownership | Maintain one authoritative documentation location for each detailed topic. |
+| Redundancy | Summarize and cross-reference rather than duplicate extensive explanations. |
+| Page length | Let content complexity determine length; avoid arbitrary limits. |
+| Limitations | Present them alongside the affected functionality rather than systematically relegating them to the end. |
+| Closing sections | Include summaries or further-reading sections only when they provide value. |
+
+### 8.5 Markdown formatting (DC05)
+
+Apply formatting selectively and purposefully:
+
+| Element | Approved purpose |
+| --- | --- |
+| Bold | Important conclusions, critical conditions, and concise introductory labels |
+| Italic | Introducing or defining technical terms, or applying subtle emphasis |
+| Inline code | Machine-readable identifiers, filenames, paths, commands, parameters, values, and RDF terms |
+| Plain text | Ordinary explanations, project names, and technical terminology |
+| Blockquotes | Actual quotations, not ordinary notices |
+| Horizontal rules | Meaningful separation of major content blocks, used sparingly |
+
+For example, prefer “DirectKG generates an `owl:ObjectProperty` for an eligible binary relation” to a sentence that bolds the project name, technical terms, and RDF identifier indiscriminately.
+
+| Element | Approved convention |
+| --- | --- |
+| Unordered lists | Collections of independent items |
+| Ordered lists | Sequential instructions or explicitly ordered items |
+| Tables | Structured comparisons, controls, mappings, and reference information |
+| Paragraphs | Explanations, reasoning, and contextual information |
+| Nested lists | Use only when the hierarchy adds meaningful information |
+
+Use parallel grammatical structures within lists and consistent punctuation according to whether the items are complete sentences or fragments. Avoid tables containing long explanatory paragraphs when ordinary prose would be easier to read.
+
+- Use fenced code blocks with the appropriate language identifier, such as `python`, `bash`, `json`, `turtle`, `yaml`, or `text`.
+- Use inline code for exact identifiers, such as `owl:Class`, `--base-iri`, and `metadata.yaml`.
+- Keep executable commands directly copyable, without unnecessary shell prompts.
+- Distinguish commands, source code, input data, and output.
+- Preserve meaningful indentation, syntax, and whitespace.
+- Avoid emojis and decorative symbols in technical documentation.
+- Prefer standard Markdown over raw HTML, except where HTML serves a justified purpose.
+- Use whitespace and heading hierarchy rather than excessive formatting to organize information.
+- Do not use formatting alone to communicate critical technical distinctions.
+
+### 8.6 Examples and reusable data (DC07)
+
+Examples primarily help readers understand a concept, transformation, or usage scenario; they need not require readers to reproduce an execution.
+
+#### Default inline-first presentation
+
+- Prefer concise, self-contained inline illustrative examples throughout public documentation, particularly in conceptual explanations, mapping pages, and technical references.
+- Include only the source and output fragments necessary to explain the intended concept. Do not require downloadable complete input/output files or reproducible commands for ordinary illustrative examples. For example, a generalization from Student to Person can be explained with the following Turtle fragment alone, without a complete source JSON file, full ontology download, execution command, or verification history:
+
+```turtle
+:Student rdfs:subClassOf :Person .
+```
+
+- Ensure examples conform to the accepted transformation rules. Do not invent API calls, CLI executable names, controls, JSON report schemas, vocabulary terms, or complete output artifacts to make an example look runnable. Use the accepted concrete DKGM URI (`https://w3id.org/directkg/vocab/dkgm`) for import examples.
+- Clearly mark incomplete fragments and distinguish illustrative fragments from actual captured transformation output when necessary. Do not represent an incomplete fragment as a complete supported input file or complete conversion result.
+- Apply this inline-first convention to ordinary verified topic examples as well (including the verified binary-relation mapping example under issue #27): preserve the complete valid source JSON, actual CLI execution, effective configuration, exact execution revision, parseable Turtle output, and diagnostic evidence internally, while presenting in public documentation only the concise source information, RDF/OWL fragment, and relevant settings, limitations, and diagnostics needed to explain the mapping. No public downloadable pair or published reproducible CLI invocation is required for such topic examples.
+- Preserve internal verification evidence where applicable without exposing development history or exact Git revisions in the public narrative (§8.3). This policy establishes no new testing infrastructure or mandatory execution requirement for ordinary illustrative examples.
+
+#### Complete, runnable examples (defined exceptions)
+
+Retain complete downloadable or executable examples only where they serve a distinct purpose rather than making them the default:
+
+- **Getting started:** retain one complete runnable introductory example.
+- **Complete real-world model evaluations (such as issue #36):** retain the complete real-world evaluation and actual transformation artifacts under their defined scope and public/internal evidence separation—preserving exact source-model and DirectKG execution revisions internally, while public examples present the verified software version, source links, attribution, reproducible commands, actual input and output artifacts, diagnostics, and limitations without Git commit numbers or commit-pinned links in example descriptions.
+
+Where complete downloadable example files are retained:
+
+- Store reusable downloadable data in `documentation/site/examples/files/` using lowercase hyphenated stems: `<topic>.json` for the complete input and `<topic>.ttl` for its ontology example, adding `<topic>.provenance.ttl` or `<topic>-diagnostics.json` only when that example needs the corresponding artifact.
+- Identify the effective configuration and intended lesson, use bounded internally consistent source IDs and resolvable references within complete examples, and preserve RDF-list order where meaningful.
+- Do not label expected Turtle as byte-exact output or promise fixed prefixes or blank-node labels; explain omitted execution-specific provenance in an illustrative excerpt when relevant.
+- Preserve attribution, license, artifact integrity, and one canonical downloadable copy per example (linking or using verified framework-supported inclusion rather than maintaining competing copies). Existing or future test fixtures may be reused only when their purpose, validity, and ownership align; this plan does not establish a test corpus or alter the separate test structure.
+
+### 8.7 Notices, warnings, and limitations (DC09)
+
+Use ordinary prose or tables for most technical explanations and qualifications. Reserve highlighted notices for information that deserves particular attention.
+
+| Category | Admonition syntax | Purpose |
+| --- | --- | --- |
+| Note | `!!! note` | Important supplementary information |
+| Tip | `!!! tip` | Optional practical guidance |
+| Warning | `!!! warning` | Significant risks or consequences that readers should actively consider |
+
+Use Zensical's native admonition syntax (`!!! note`, `!!! tip`, and `!!! warning`) with concise, descriptive titles and correctly indented content. Limit highlighted notices to these three categories unless another category has a demonstrable purpose. Do not introduce custom components.
+
+When communicating limitations, distinguish unsupported functionality, intentional omissions, partial semantic preservation, unverified compatibility or implementation, conditional behavior, and absence of guarantees. Preserve the distinctions between recognized omissions, comment-only preservation, unspecified behavior, and behavior specified but not yet implemented or verified. Do not collapse materially different conditions into a generic statement that something is unsupported.
+
+- Place notices and limitations beside the affected functionality.
+- Use concise, descriptive notice titles.
+- State the triggering input or setting, what is preserved or omitted, the practical consequence, and any relevant mitigation or actual diagnostic behavior.
+- Avoid repeating identical notices unnecessarily.
+- Do not use notices to communicate internal implementation or review history.
+- Distinguish documentation warnings from actual runtime `WARNING` diagnostics. A documentation notice does not establish a new runtime warning.
+- Retain the documentation framework's supported admonition syntax rather than introducing custom components.
+
+### 8.8 Links, persistent identifiers, and cross-references (DC08)
+
+Use context-sensitive links that prioritize registered persistent identifiers (PIDs):
+
+| Destination | Approved link type |
+| --- | --- |
+| Another page within the documentation website | Relative Markdown link, including the source `.md` path |
+| Specific section within a documentation page | Relative link with a stable section anchor |
+| Project homepage | Project PID |
+| Documentation website entry point | Documentation PID |
+| GitHub repository | Repository PID |
+| Project issue tracker | Issue tracker PID |
+| Specific GitHub issue or pull request | Direct GitHub URL |
+| PyPI distribution page | Distribution PID |
+| Specific published software release | Version-specific release PID, where available |
+| DKGM Vocabulary | Appropriate vocabulary PID, including version and representation where relevant |
+| Specific current repository file, including the transformation specification | Direct link to its maintained location on the default branch (`main`) |
+| External resource | Official persistent identifier or authoritative URL |
+| Internal historical evidence | Commit-pinned link only where exact historical identification is necessary |
+
+Use registered PIDs rather than their redirect destinations whenever they identify the intended resource (for example, `https://w3id.org/directkg/docs` for the documentation entry point, `https://w3id.org/directkg/git` for the repository, `https://w3id.org/directkg/issues` for the issue tracker, `https://w3id.org/directkg/pypi` for the distribution page when available, and `https://w3id.org/directkg/vocab/dkgm/docs` for current vocabulary documentation). Use version-specific references when the specific published version is technically relevant (for example, `https://w3id.org/directkg/vocab/dkgm/0.1.1` identifies that vocabulary version, unlike the unversioned current vocabulary PID). Do not establish new PIDs merely to satisfy this convention; use maintained current locations where no appropriate PID exists. Preserve the distinction between an ontology identifier, a representation URL, and a hosting location.
+
+#### Public and internal references
+
+- Never use commit-pinned links in user-facing documentation. Do not display Git commit numbers, internal rule references, or decision histories merely to substantiate public technical explanations.
+- Link to the maintained current transformation specification on `main` where useful to contributors (including in `README.md` and P24). Review the technical content for consistency whenever a new specification is adopted; a stable link does not replace that review.
+- Use version-specific references when a published version is technically relevant; these are distinct from commit-pinned development snapshots.
+- Reserve commit-pinned links for internal traceability where exact historical identification is necessary. Preserve original historical references in internal records rather than silently updating them to later sources.
+- Retain academic citations, source attribution, and licensing references.
+
+#### Cross-references and general link conventions
+
+Link to the owning page or section instead of repeating complete control tables, policy matrices, primitive registries, or mapping algorithms. In particular: P18 owns control values and defaults; P21 owns diagnostic policies and outcomes; P03 owns CLI codes; P19 owns general identity construction; P11 owns inverse-specific construction; P05 owns external metadata and provenance details; P13 owns detailed material-chain and OWL property-simplicity explanations; P06 provides conceptual summaries and links to mapping owners; P17 summarizes artifact delivery and owns the first-release input-file preservation boundary while linking to P03, P05, and P21 for interface- and policy-specific contracts.
+
+- Use concise, descriptive link text that communicates the destination rather than generic text such as “click here.”
+- Display literal URLs when the URL itself is relevant information, such as an ontology IRI, import target, or documented PID.
+- Link to the authoritative source rather than an unnecessary intermediary, subject to the PID preference above.
+- Avoid redundant links to the same destination within a short passage.
+- Preserve existing functional URLs and section anchors.
+- Use verified API-object cross-references only when the target exists.
+- Give images descriptive alternative text.
+- Verify links, anchors, downloads, and API cross-references; do not link to unavailable or uncreated resources as though they were already published.
 
 ## 9. Documentation build and API-reference boundaries
 
@@ -346,24 +598,38 @@ The shared JSON report schema, v1 diagnostic identifier boundary and runtime/del
 
 Do not put unresolved object directives or nonexistent page paths into an active build. An API reference without source cannot yet satisfy the generation obligation; mark that connection pending rather than fabricating output. A practical incompatibility with the mandated generator/API integration/hosting choices must be raised as a precise project issue. It does not authorize switching technologies.
 
-## 10. Incremental maintenance
+## 10. Incremental maintenance (DC11)
 
-1. **Establish the current accepted baseline.** Retrieve the Architect-maintained consolidated source from GitHub, checking its header, authority, registered revision and applicable Architect Reviewer OK. Historical open-issue notes and memory do not fill missing normative wording.
+Whenever a change affects the documentation, update the relevant content as part of the corresponding development assignment. Preserve the existing incremental maintenance process and automated verification mechanisms, reconciling source-reference and traceability practices with §§8.3 and 8.8.
+
+1. **Establish the current accepted baseline.** Retrieve the Architect-maintained consolidated specification from GitHub, checking its header, authority, registered revision, and applicable Architect Reviewer OK, and consult relevant implementation evidence. Historical open-issue notes and memory do not fill missing normative wording.
 2. **Locate the content owner.** Use §§6–7 to select the existing primary page. Update that explanation and link to it from guides, conceptual summaries, and related mappings. Add a page only for a distinct reader task or coherent reference subject that no longer fits its owner.
-3. **Propagate the accepted change.** Update affected examples, control/default tables, diagnostic explanations, API docstrings where separately authorized, cross-references, and the obligation map. Preserve qualifications, defaults, exceptions, and requirement strength. Do not describe an accepted behavior as implemented until verified.
-4. **Preserve navigation and paths.** Keep existing public paths stable. Amend the tree, inventory, and navigation together when organization changes. Avoid renaming a page merely because a rule gains a new ID or a baseline gets a new date. Preserve old anchors or provide a verified redirect when a published target must move.
-5. **Keep evidence current.** Refresh source-revision notes and runnable-example verification information for the affected material. Update this document's baseline register and traceability when adoption of a new consolidated specification changes their meaning. Refresh the consolidated date, full SHA, source path, and current-source links on affected pages only after checking them against the adopted baseline, following §8.1.
-6. **Verify the affected documentation.** Apply §12 to the changed pages and their dependencies. Report unavailable checks and remaining conditional content precisely.
+3. **Propagate the accepted change.** Review and update directly affected explanations, examples, defaults, limitations, diagnostic descriptions, API docstrings where separately authorized, cross-references, and internal traceability. Apply all accepted documentation conventions in §8 to new and modified content. Preserve qualifications, defaults, exceptions, and requirement strength, and avoid unrelated editorial changes during focused documentation assignments. Do not describe an accepted behavior as implemented until verified.
+4. **Preserve navigation and paths.** Keep existing public paths stable and follow §8.8's link conventions. Amend the tree, inventory, and navigation together when organization changes. Avoid renaming a page merely because a rule gains a new ID or a baseline gets a new date. Preserve old anchors or provide a verified redirect when a published target must move.
+5. **Keep evidence and versions current.** Maintain exact source and execution revisions and meaningful verification evidence internally (§8.3), without adding commit-pinned links or consulted-revision footers to public pages (§8.8). Review public technical content for consistency whenever a new specification is adopted; a stable link to `main` does not replace technical review. Update this document's internal baseline register and §7 traceability when adoption of a new consolidated specification changes their meaning, and preserve genuine historical facts without rewriting them as current information. Update current-version declarations through the established release procedures.
+6. **Verify the affected documentation.** Apply §12 to the changed pages and their dependencies, including independent Documentation Reviewer acceptance and existing release-tooling checks for synchronized metadata where applicable. Preserve the distinction between applicable checks, actual results, and checks not performed, and report remaining conditional content precisely.
+
+| Aspect | Approved convention |
+| --- | --- |
+| Authority | Consult the current accepted transformation specification and relevant implementation evidence. |
+| Content ownership | Update the primary documentation location for the affected topic. |
+| Consistency | Review directly affected explanations, examples, defaults, limitations, and cross-references. |
+| Terminology and style | Apply all accepted documentation conventions to new and modified content. |
+| Traceability | Maintain meaningful verification evidence internally. |
+| Links | Preserve functional paths and anchors; follow §8.8 (DC08). |
+| Software versions | Update current-version declarations through the established release procedures. |
+| Historical information | Preserve genuine historical facts without rewriting them as current information; maintain detailed development history outside user-facing documentation. |
+| Scope | Avoid unrelated editorial changes during focused documentation assignments. |
 
 This target layout supports staged implementation without prescribing waves. Authors can publish self-contained, specification-derived explanations before a runnable package exists if the availability status is explicit. Reserve implementation-dependent pages until they contain useful verified material; avoid empty placeholders in public navigation. A missing planned page is pending coverage, not a completed obligation. No public link may rely on a reserved destination that has not been created.
 
-Use the existing public content owners as the maintenance index; a separate workflow dashboard, duplicated normative rulebook, machine-readable coverage registry, or generated navigation system is not required.
+Use the existing public content owners as the maintenance index; a separate documentation dashboard, additional style-checking software, mandatory periodic audits, duplicated normative rulebook, machine-readable coverage registry, traceability database, or generated navigation system is not required.
 
 ## 11. Exceptions and unresolved boundaries
 
 ### 11.1 Structural deviations
 
-Routine wording changes, source-note refreshes, additional examples, and new subsections within a page's assigned responsibility need no separate structural approval. A justified page addition/split within an existing group can be proposed with its inventory/navigation/traceability amendment and a clear content owner.
+Routine wording changes, technical content refreshes, additional inline examples, and new subsections within a page's assigned responsibility need no separate structural approval. A justified page addition/split within an existing group can be proposed with its inventory/navigation/traceability amendment and a clear content owner.
 
 Obtain an explicit project-owner structural decision before changing the public source root, replacing the configuration/navigation ownership convention, reorganizing top-level navigation groups, moving published paths without a preservation plan, or abandoning an obligation's destination. Explain the concrete need and the effect on links, duplication, and maintenance. Changes to accepted framework, hosting, API-generation technology, or transformation semantics require the relevant owner-approved decision, Architect registration and Architect Reviewer OK; approval of a layout exception alone cannot authorize them.
 
@@ -373,9 +639,9 @@ Obtain an explicit project-owner structural decision before changing the public 
 | --- | --- |
 | Concrete persistent DKGM URI | The project-owner decision of 2026-10-24 selects `U = https://w3id.org/directkg/vocab/dkgm` and the derived namespace `U#`. DK-GEN-04, import examples and tests use that identity. The correction of versions 0.1.0 and 0.1.1 in place was a historical explicit pre-release exception. It does not select a further versioning policy. |
 | Installation and public interface mechanics | At [R1], no implementation or package metadata was present. [R3] contains implementation and package metadata; use the existing guide/API destinations and verify concrete details against current implementation and applicable accepted decisions. |
-| Diagnostic representation and residual failures (settled for v1) | DK-DIAG-04 fixes the minimum shared JSON report structure, required members, types and context representations; RD-04 Decision 1 closes the v1 catalogue boundary (eight stabilized identifiers and meanings; other identifiers implementation-defined/unguaranteed, all codes nonempty). RD-04 Decision 2 settles runtime, configuration and delivery failure stages, CLI exit codes 0–7 and precedence in DK-GEN-10, DK-DIAG-04–05 and §15. C13 further clarifies replacement-aware aliasing. These are accepted requirements, not open design issues; concrete Python result/exception representations remain unspecified. |
-| Build and publication realization | At [R1], tool versions, source discovery, workflow details, Pages settings and final URL were unconfigured. Repository configuration and workflow now exist ([R3]); verification of actual build/API connections and published settings belongs to applicable documentation work. No site build or deployment was performed for this C2 correction; DOC-FRAMEWORK remains authoritative. |
-| Styling and optional features | A separate theme, custom templates, multilingual site, versioned documentation, analytics, and extra plugins have no requirement in this plan. Absence is not a product backlog or a reason to add infrastructure. |
+| Diagnostic representation and residual failures (settled for v1) | DK-DIAG-04 fixes the minimum shared JSON report structure, required members, types and context representations; RD-04 Decision 1 closes the v1 catalogue boundary (eight stabilized identifiers and meanings; other identifiers implementation-defined/unguaranteed, all codes nonempty). RD-04 Decision 2 settles runtime, configuration and delivery failure stages, CLI exit codes 0–7 and precedence in DK-GEN-10, DK-DIAG-04–05 and §15. C13 further clarifies replacement-aware aliasing and Python text-valued path inputs (`str | os.PathLike[str]` and `str | os.PathLike[str] | None`), C11 settles exact derived DKGM ontology identity rejection under DK-IRI-01, and issue #28 settles first-release caller responsibility for input-file preservation under §15 ([N2]). These are accepted requirements, not open design issues; concrete Python result/exception representations remain unspecified. |
+| Build and publication realization | At [R1], tool versions, source discovery, workflow details, Pages settings and final URL were unconfigured. Repository configuration and workflow now exist ([R3]); verification of actual build/API connections and published settings belongs to applicable documentation work. No site build or deployment was performed for the historical C2 correction; DOC-FRAMEWORK remains authoritative. |
+| Styling and optional features | A separate theme, custom templates, custom admonition components, multilingual site, versioned documentation, analytics, extra plugins, a separate documentation dashboard, additional style-checking software, mandatory periodic audits, and a traceability database have no requirement in this plan. Absence is not a product backlog or a reason to add infrastructure. |
 
 At the historical inspection, the accessible normative baseline established the documentation foundations, and no missing authoritative text blocked the proposal. That assessment is bounded to the inspected baseline. For subsequent maintenance, check the current accepted consolidation under §10.
 
@@ -386,31 +652,36 @@ Apply checks appropriate to what actually exists. Before a build exists, perform
 | Check | Minimum evidence |
 | --- | --- |
 | Structure agreement | Every created public Markdown page has one inventory responsibility; tree, inventory, and active navigation agree. The target inventory may contain pending pages, but active navigation contains no nonexistent targets. Example-data and image directories are assets, not phantom pages. |
-| Authority and traceability | Consulted baseline revision is identified; every E01–E15 obligation has its planned explanation when the corresponding material is delivered. Relevant §7.2 topics are covered or explicitly pending. Changes preserve the governing rule's conditions and strength. |
-| Links and anchors | Check internal links, planned stable anchors, example downloads, image paths, and API cross-references. Inspect links under the actual Pages base path when available. Check normative-source notes and README/P24 links against §8.1's consolidated-date, commit-SHA, source-path, and direct-link convention. |
-| Content boundaries | No duplicate canonical tables/algorithms; no inferred feature, blanket compatibility promise, unknown package/API name, fabricated diagnostic schema, or invented vocabulary identity. Specified and verified implementation behavior are distinguishable. |
-| Examples | Complete JSON examples satisfy the supported structure and internal references; Turtle examples parse and express the intended accepted graph. Validate against the implementation only when claimed. Comparison respects blank-node renaming, list order, and provenance variability instead of assuming byte equality. |
-| Framework/API feasibility | With real dependencies/source available, build the actual Zensical project, resolve all curated mkdocstrings targets, and inspect representative guide, mapping, API, code-block, and download rendering. Use the configured tool's link/navigation checks; do not assume that a successful build validates transformation semantics. |
-| Publication boundary | When publication is authorized and implemented, confirm automated delivery through GitHub Pages, correct base-path links/assets, and exclusion of internal specifications/prompts and build caches. Verify that Pages is configured to publish through GitHub Actions and that the uploaded artifact directory matches the configured `site_dir` (`site/` in this layout). [T4] Configuration text alone is not deployment evidence. |
+| Authority and traceability | Consulted normative baseline revision and relevant implementation evidence are identified in internal traceability and review records (not as public footers); every E01–E16 obligation has its planned explanation when the corresponding material is delivered. Relevant §7.2 topics are covered or explicitly pending. Technical accuracy against authoritative requirements and implementation evidence is verified, preserving each governing rule's conditions and strength. |
+| Writing conventions and public boundaries | New and modified public documentation complies with §8: American English, Oxford comma, and approved date conventions (§8.1); canonical terminology and component qualification (§8.2); reader-oriented tone and public/internal content separation—excluding internal AI-agent orchestration, prompts, architectural decision histories, reviewer verdicts, historical test counts, and commit-specific narratives while preserving concise AI-assistance disclosure, authorship, attribution, and licensing (§8.3); sentence-case headings and content-specific organization (§8.4); purpose-driven Markdown formatting (§8.5); and selective native Zensical admonitions with accurate limitation distinctions (§8.7). |
+| Links and anchors | Check internal relative `.md` links, planned stable anchors, retained example downloads, image paths, and API cross-references. Inspect links under the actual Pages base path when available. Check external and repository links against §8.8's context-sensitive PID and `main`-branch link conventions, confirming that user-facing documentation contains no commit-pinned links, Git commit numbers, or routine consulted-revision footers and does not link to unavailable resources as though already published. |
+| Content boundaries | No duplicate canonical tables/algorithms; no inferred feature, blanket compatibility promise, unknown package/API name, fabricated diagnostic schema, or invented vocabulary identity. Specified and verified implementation behavior remain distinguishable. |
+| Examples | Inline illustrative fragments conform to accepted transformation rules without inventing interfaces, controls, vocabulary terms, or results, and are distinguished from actual captured output where necessary (§8.6). Where complete downloadable or runnable examples are retained (Getting started and complete real-world evaluations such as issue #36), complete JSON examples satisfy the supported structure and internal references, Turtle examples parse and express the intended accepted graph, implementation validation is claimed only when performed (with exact source and execution revisions preserved internally), and comparison respects blank-node renaming, RDF-list order, and provenance variability instead of assuming byte equality. |
+| Framework/API feasibility | With real dependencies and source available, run a strict Zensical build, resolve all curated mkdocstrings targets, and inspect representative guide, mapping, API, code-block, admonition, and download rendering. Use the configured tool's link and navigation checks; do not assume that a successful build validates transformation semantics. |
+| Publication boundary | When publication is authorized and implemented, confirm automated delivery through GitHub Pages, correct base-path links and assets, and exclusion of internal specifications, prompts, internal traceability records, and build caches. Verify that Pages is configured to publish through GitHub Actions and that the uploaded artifact directory matches the configured `site_dir` (`site/` in this layout). [T4] Configuration text alone is not deployment evidence. |
+| Review and synchronized metadata | Obtain independent Documentation Reviewer acceptance for the submitted revision, retain existing release-tooling checks for synchronized metadata where applicable, and preserve the explicit distinction between applicable checks, actual results, and checks not performed. |
 
 Completion of this structure specification does not require creating a website, implementation, test suite, API reference, or publication workflow. Those are later authorized tasks governed by the accepted project requirements and this approved organization.
 
 ## Source register
 
-Historical repository sources below are pinned to `7870042a02e094dca772d6fdd6570ad7b2d02578` unless noted. [N1] is the current adopted normative baseline; [R3] records the C2 applicability check. Tooling pages were checked on 21 October 2026; later implementation should verify compatibility with its actual selected versions.
+Historical repository sources below are pinned to `7870042a02e094dca772d6fdd6570ad7b2d02578` unless noted. [N2] is the current adopted normative baseline; [R4] records the Stage A coordination baseline check; [N1] and [R3] preserve the historical C2 adoption and inspection; [I9] records the owner-approved Stage A documentation conventions and clarifications. Tooling pages were checked on 21 October 2026; later implementation should verify compatibility with its actual selected versions.
 
 - **[R1]** [Complete inspected repository tree](https://github.com/pedropaulofb/ontouml-directkg/tree/7870042a02e094dca772d6fdd6570ad7b2d02578), retrieved through GitHub's recursive Git-tree API with `truncated: false`.
 - **[R2]** [Repository metadata](https://api.github.com/repos/pedropaulofb/ontouml-directkg), inspected 21 October 2026; default branch, homepage, and Pages state are time-specific metadata rather than immutable commit content.
-- **[R3]** [C2 applicability inspection tree](https://github.com/pedropaulofb/ontouml-directkg/tree/1a956c5f23dc3008017c02a55f410c9318df92ba), verified `main` on 26 November 2026; governing baseline bytes match [N1].
+- **[R3]** [C2 applicability inspection tree](https://github.com/pedropaulofb/ontouml-directkg/tree/1a956c5f23dc3008017c02a55f410c9318df92ba), verified `main` on 26 November 2026; governing baseline bytes at that revision matched [N1].
+- **[R4]** [Stage A coordination inspection tree](https://github.com/pedropaulofb/ontouml-directkg/tree/12e351b6166096eb8969d061d798e248de573b9f), verified `main` on 2026-12-07; governing baseline bytes match [N2].
 - **[N0]** [Historical normative specification](https://github.com/pedropaulofb/ontouml-directkg/blob/7870042a02e094dca772d6fdd6570ad7b2d02578/documentation/specification/2026-10-21%20-%20specification%20handoff.md), consulted in the original 21 October 2026 inspection.
-- **[N1]** [Current adopted normative specification](https://github.com/pedropaulofb/ontouml-directkg/blob/3156ff81731a7ee5b4720245380bc2ccb72dcaf1/documentation/specification/transformation-specification.md), Consolidated 2026-11-26, especially §§1–3, rule sections 5–14, §15, and §16.
+- **[N1]** [Historical C2 adopted normative specification](https://github.com/pedropaulofb/ontouml-directkg/blob/3156ff81731a7ee5b4720245380bc2ccb72dcaf1/documentation/specification/transformation-specification.md), Consolidated 2026-11-26, adopted during C2 maintenance on 26 November 2026.
+- **[N2]** [Current adopted normative specification](https://github.com/pedropaulofb/ontouml-directkg/blob/80d792ee8e1022087f6b1943e9bc372dd327ff6b/documentation/specification/transformation-specification.md), Consolidated 2026-12-02, especially §§1–3, rule sections 5–14, §15 (including issue #28 first-release input-file preservation caller responsibility), and §16.
+- **[I9]** [Issue #9 Stage A execution assignment and documentation conventions register](https://github.com/pedropaulofb/ontouml-directkg/issues/9#issuecomment-7484410925), 2026-12-07, indexing owner-approved conventions DC01–DC11 and clarifications (`#issuecomment-7480944758`, `#issuecomment-7480973765`, `#issuecomment-7482685329`, `#issuecomment-7482752280`, `#issuecomment-7482938197`, `#issuecomment-7483018326`, `#issuecomment-7483412918`, `#issuecomment-7483527356`, `#issuecomment-7483902636`, `#issuecomment-7484076103`, `#issuecomment-7484213258`, and linked `#36#issuecomment-7480359131` and `#27#issuecomment-7483015098`).
 - **[W1]** [Current Architect registration workflow](../prompts/architect/architect.md).
 - **[W2]** [Current independent Architect Reviewer](../prompts/architect/architect-reviewer.md).
 - **[P1]** [Historical retired Documenter initialization/operation](https://github.com/pedropaulofb/ontouml-directkg/blob/7870042a02e094dca772d6fdd6570ad7b2d02578/documentation/specification/prompts/documenter-01-initialize-and-operate.md), source authority and integration responsibilities.
 - **[P2]** [Historical retired Documenter consolidation handoff](https://github.com/pedropaulofb/ontouml-directkg/blob/7870042a02e094dca772d6fdd6570ad7b2d02578/documentation/specification/prompts/documenter-99-session-consolidated-specification.md), consolidated-baseline and incomplete-consolidation conventions.
 - **[H1]** [Remaining-decisions handoff](https://github.com/pedropaulofb/ontouml-directkg/blob/7870042a02e094dca772d6fdd6570ad7b2d02578/documentation/specification/2026-10-21%20-%20remaining%20decisions%20handoff.md), opening authority/incomplete-reconciliation statement only; not accepted-requirement authority.
 - **[H2]** [Test-suite structure proposal](https://github.com/pedropaulofb/ontouml-directkg/blob/7870042a02e094dca772d6fdd6570ad7b2d02578/documentation/specification/2026-10-21%20-%20test%20suite%20structure.md), separate structural scope, status, and earlier inspection baseline.
-- **[V1]** [Existing DKGM vocabulary artifact](https://github.com/pedropaulofb/ontouml-directkg/blob/7870042a02e094dca772d6fdd6570ad7b2d02578/dkgm-vocabulary-v0.1.0.ttl), historical pre-migration artifact identity/namespace; does not supersede [N1] or the 2026-10-24 identity correction.
+- **[V1]** [Existing DKGM vocabulary artifact](https://github.com/pedropaulofb/ontouml-directkg/blob/7870042a02e094dca772d6fdd6570ad7b2d02578/dkgm-vocabulary-v0.1.0.ttl), historical pre-migration artifact identity/namespace; does not supersede [N2], historical [N1], or the 2026-10-24 identity correction.
 - **[T1]** [Zensical basics](https://zensical.org/docs/setup/basics/), configuration scope and source/output directory settings.
 - **[T2]** [Zensical navigation](https://zensical.org/docs/setup/navigation/), explicit nested navigation and source-relative paths.
 - **[T3]** [Zensical MkDocs-plugin compatibility](https://zensical.org/docs/compatibility/mkdocs/plugins/), documented mkdocstrings integration; [mkdocstrings Python usage](https://mkdocstrings.github.io/python/usage/), object directives and source discovery.
@@ -419,8 +690,11 @@ Historical repository sources below are pinned to `7870042a02e094dca772d6fdd6570
 [R1]: https://github.com/pedropaulofb/ontouml-directkg/tree/7870042a02e094dca772d6fdd6570ad7b2d02578
 [R2]: https://api.github.com/repos/pedropaulofb/ontouml-directkg
 [R3]: https://github.com/pedropaulofb/ontouml-directkg/tree/1a956c5f23dc3008017c02a55f410c9318df92ba
+[R4]: https://github.com/pedropaulofb/ontouml-directkg/tree/12e351b6166096eb8969d061d798e248de573b9f
 [N0]: https://github.com/pedropaulofb/ontouml-directkg/blob/7870042a02e094dca772d6fdd6570ad7b2d02578/documentation/specification/2026-10-21%20-%20specification%20handoff.md
 [N1]: https://github.com/pedropaulofb/ontouml-directkg/blob/3156ff81731a7ee5b4720245380bc2ccb72dcaf1/documentation/specification/transformation-specification.md
+[N2]: https://github.com/pedropaulofb/ontouml-directkg/blob/80d792ee8e1022087f6b1943e9bc372dd327ff6b/documentation/specification/transformation-specification.md
+[I9]: https://github.com/pedropaulofb/ontouml-directkg/issues/9#issuecomment-7484410925
 [W1]: ../prompts/architect/architect.md
 [W2]: ../prompts/architect/architect-reviewer.md
 [P1]: https://github.com/pedropaulofb/ontouml-directkg/blob/7870042a02e094dca772d6fdd6570ad7b2d02578/documentation/specification/prompts/documenter-01-initialize-and-operate.md
