@@ -92,6 +92,7 @@ def git_output(root: Path, *args: str) -> str:
 
 
 def check_source_identity(root: Path, tag: str | None, *, tagged: bool, allow_dev: bool) -> dict:
+    root = root.resolve()
     pyproject_path = root / "pyproject.toml"
     require(pyproject_path.is_file(), "pyproject.toml not found in source root")
     config = tomllib.loads(pyproject_path.read_text(encoding="utf-8"))
@@ -120,7 +121,7 @@ def check_source_identity(root: Path, tag: str | None, *, tagged: bool, allow_de
     commit_sha = None
     tag_object_sha = None
     tag_object_type = None
-    if (root / ".git").exists():
+    if tagged or (root / ".git").exists():
         toplevel = Path(git_output(root, "rev-parse", "--show-toplevel")).resolve()
         require(toplevel == root, f"Source root {root} is not git checkout root {toplevel}")
         commit_sha = git_output(root, "rev-parse", "HEAD")
