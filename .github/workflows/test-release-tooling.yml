@@ -1,0 +1,347 @@
+name: Release tooling tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/**'
+      - '.github/release-notes/**'
+      - 'scripts/**'
+      - 'pyproject.toml'
+      - 'CITATION.cff'
+      - 'LICENSE'
+      - 'README.md'
+      - 'zensical.toml'
+      - 'documentation/site/**'
+      - 'src/**'
+      - 'vocabulary/**'
+      - 'tests/**'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/**'
+      - '.github/release-notes/**'
+      - 'scripts/**'
+      - 'pyproject.toml'
+      - 'CITATION.cff'
+      - 'LICENSE'
+      - 'README.md'
+      - 'zensical.toml'
+      - 'documentation/site/**'
+      - 'src/**'
+      - 'vocabulary/**'
+      - 'tests/**'
+  workflow_dispatch:
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+jobs:
+  release-tooling:
+    name: Release tooling regression (Python 3.12 on ubuntu-24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.12'
+
+      - name: Record Python, platform and Git
+        run: |
+          python -c "import platform, sys; print(sys.version); print(platform.platform(), platform.machine())"
+          git --version
+
+      - name: Install DirectKG, test and release-tooling dependencies
+        run: python -m pip install --disable-pip-version-check . -r tests/requirements.txt -r scripts/requirements-release.txt
+
+      - name: Check installed dependencies
+        run: python -m pip check
+
+      - name: List resolved dependencies
+        run: python -m pip list
+
+      - name: Check the installed CLI entry point
+        run: ontouml-directkg --version
+
+      - name: Verify approved dependency pins and required modules
+        run: |
+          python - <<'PY'
+          import importlib
+          import importlib.metadata as metadata
+          from pathlib import Path
+          import shutil
+          import sys
+          import tomllib
+
+          from packaging.requirements import Requirement
+          from packaging.version import Version
+
+          errors: list[str] = []
+
+          if shutil.which("git") is None:
+              errors.append("Required executable 'git' is not available on PATH.")
+
+          pyproject = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
+          project = pyproject["project"]
+          pkg_name = project["name"]
+          expected_pkg_version = project["version"]
+          try:
+              installed_pkg_version = metadata.version(pkg_name)
+              if installed_pkg_version != expected_pkg_version:
+                  errors.append(
+                      f"{pkg_name}: installed {installed_pkg_version} != pyproject.toml {expected_pkg_version}"
+                  )
+              else:
+                  print(f"Verified project package: {pkg_name}=={installed_pkg_version}")
+          except metadata.PackageNotFoundError:
+              errors.append(f"Project package {pkg_name!r} is not installed.")
+
+          def check_requirement(raw: str, source: str) -> None:
+              req = Requirement(raw)
+              if req.marker and not req.marker.evaluate():
+                  return
+              try:
+                  installed = metadata.version(req.name)
+              except metadata.PackageNotFoundError:
+                  errors.append(f"{source}: required package {req.name!r} ({raw}) is not installed.")
+                  return
+              if req.specifier and not req.specifier.contains(Version(installed), prereleases=True):
+                  errors.append(f"{source}: {req.name}=={installed} does not satisfy {raw!r}.")
+              else:
+                  print(f"Verified pin ({source}): {req.name}=={installed} satisfies {raw}")
+              for extra in sorted(req.extras):
+                  extra_checked = 0
+                  for dep_str in metadata.requires(req.name) or ():
+                      dep_req = Requirement(dep_str)
+                      if dep_req.marker is None or not dep_req.marker.evaluate({"extra": extra}):
+                          continue
+                      extra_checked += 1
+                      try:
+                          dep_installed = metadata.version(dep_req.name)
+                      except metadata.PackageNotFoundError:
+                          errors.append(
+                              f"{source}: extra {req.name}[{extra}] dependency {dep_req.name!r} is not installed."
+                          )
+                          continue
+                      if dep_req.specifier and not dep_req.specifier.contains(
+                          Version(dep_installed), prereleases=True
+                      ):
+                          errors.append(
+                              f"{source}: extra {req.name}[{extra}] dependency "
+                              f"{dep_req.name}=={dep_installed} does not satisfy {dep_str!r}."
+                          )
+                      else:
+                          print(
+                              f"Verified extra ({source}, {req.name}[{extra}]): "
+                              f"{dep_req.name}=={dep_installed} satisfies {dep_req.specifier}"
+                          )
+                  if extra_checked == 0:
+                      errors.append(f"{source}: extra {req.name}[{extra}] resolved zero extra dependencies.")
+
+          project_deps = project.get("dependencies", [])
+          if not project_deps:
+              errors.append("pyproject.toml: expected non-empty [project].dependencies.")
+          for dep in project_deps:
+              check_requirement(dep, "pyproject.toml")
+
+          for manifest in ("tests/requirements.txt", "scripts/requirements-release.txt"):
+              manifest_count = 0
+              for lineno, raw_line in enumerate(
+                  Path(manifest).read_text(encoding="utf-8").splitlines(), start=1
+              ):
+                  cleaned = raw_line.split("#", 1)[0].strip()
+                  if not cleaned:
+                      continue
+                  manifest_count += 1
+                  check_requirement(cleaned, f"{manifest}:{lineno}")
+              if manifest_count == 0:
+                  errors.append(f"{manifest}: no requirements found.")
+
+          required_modules = (
+              "ontouml_directkg",
+              "pytest",
+              "rdflib",
+              "yaml",
+              "build",
+              "cffconvert",
+              "comrak",
+              "jsonschema",
+              "packaging",
+              "readme_renderer",
+              "readme_renderer.markdown",
+              "requests",
+              "ruamel.yaml",
+              "twine",
+          )
+          for mod_name in required_modules:
+              try:
+                  importlib.import_module(mod_name)
+              except Exception as exc:
+                  errors.append(f"Required module {mod_name!r} failed to import: {exc}")
+
+          if errors:
+              for err in errors:
+                  print(f"::error::{err}", file=sys.stderr)
+              sys.exit(1)
+
+          print(f"All approved dependency pins and {len(required_modules)} required modules verified.")
+          PY
+
+      - name: Prepare JUnit result verification helper
+        run: |
+          cat <<'PY' > "$RUNNER_TEMP/verify_junit.py"
+          from pathlib import Path
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+
+
+          def inspect_report(xml_path: Path, label: str) -> dict[str, int]:
+              if not xml_path.is_file():
+                  print(f"::error::{label}: missing JUnit XML report at {xml_path}", file=sys.stderr)
+                  sys.exit(1)
+              root = ET.parse(xml_path).getroot()
+              suites = [root] if root.tag == "testsuite" else list(root.findall("testsuite"))
+              if not suites:
+                  print(f"::error::{label}: JUnit XML report contains no testsuite element.", file=sys.stderr)
+                  sys.exit(1)
+              tests = sum(int(s.attrib.get("tests", 0)) for s in suites)
+              failures = sum(int(s.attrib.get("failures", 0)) for s in suites)
+              errors = sum(int(s.attrib.get("errors", 0)) for s in suites)
+              skipped = sum(int(s.attrib.get("skipped", 0)) for s in suites)
+              passed = tests - failures - errors - skipped
+              print(
+                  f"{label}: {passed} passed, {failures} failed, {errors} errors, "
+                  f"{skipped} skipped (total {tests})"
+              )
+              if tests <= 0 or passed <= 0 or failures > 0 or errors > 0 or skipped > 0:
+                  for tc in root.findall(".//testcase"):
+                      sk = tc.find("skipped")
+                      if sk is not None:
+                          msg = (sk.attrib.get("message") or sk.text or "").strip()
+                          print(
+                              f"::error::{label}: skipped {tc.attrib.get('classname', '')}"
+                              f"::{tc.attrib.get('name', '')}: {msg}",
+                              file=sys.stderr,
+                          )
+                  print(
+                      f"::error::{label}: expected executed passing tests with zero skips "
+                      f"(passed={passed}, failures={failures}, errors={errors}, "
+                      f"skipped={skipped}, total={tests}).",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+              return {
+                  "tests": tests,
+                  "passed": passed,
+                  "failures": failures,
+                  "errors": errors,
+                  "skipped": skipped,
+              }
+
+
+          def main(argv: list[str]) -> int:
+              if len(argv) >= 2 and argv[1] == "--summary":
+                  entries = []
+                  for spec in argv[2:]:
+                      label, path_str = spec.split("=", 1)
+                      stats = inspect_report(Path(path_str), label)
+                      entries.append((label, stats))
+                  if not entries:
+                      print("::error::No JUnit XML reports provided for summary.", file=sys.stderr)
+                      return 1
+                  total_tests = sum(e[1]["tests"] for e in entries)
+                  total_passed = sum(e[1]["passed"] for e in entries)
+                  total_failures = sum(e[1]["failures"] for e in entries)
+                  total_errors = sum(e[1]["errors"] for e in entries)
+                  total_skipped = sum(e[1]["skipped"] for e in entries)
+                  print(
+                      f"Combined release-tooling regression total: {total_passed} passed, "
+                      f"{total_failures} failed, {total_errors} errors, {total_skipped} skipped "
+                      f"(total {total_tests})"
+                  )
+                  summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
+                  if summary_file:
+                      lines = [
+                          "## Release Tooling Regression Results",
+                          "",
+                          "| Test group | Passed | Failed | Errors | Skipped | Total |",
+                          "| --- | ---: | ---: | ---: | ---: | ---: |",
+                      ]
+                      for label, stats in entries:
+                          lines.append(
+                              f"| {label} | {stats['passed']} | {stats['failures']} | "
+                              f"{stats['errors']} | {stats['skipped']} | {stats['tests']} |"
+                          )
+                      lines.append(
+                          f"| **Combined total** | **{total_passed}** | **{total_failures}** | "
+                          f"**{total_errors}** | **{total_skipped}** | **{total_tests}** |"
+                      )
+                      lines.append("")
+                      with Path(summary_file).open("a", encoding="utf-8") as fh:
+                          fh.write("\n".join(lines))
+                  return 0
+
+              if len(argv) != 3:
+                  print("Usage: verify_junit.py <xml_path> <label>", file=sys.stderr)
+                  return 2
+              inspect_report(Path(argv[1]), argv[2])
+              return 0
+
+
+          if __name__ == "__main__":
+              sys.exit(main(sys.argv))
+          PY
+
+      - name: Run metadata regression tests (deterministic)
+        run: |
+          XML_PATH="$RUNNER_TEMP/junit-release-metadata.xml"
+          rm -f "$XML_PATH"
+          python -m pytest --rootdir=. -q tests/transformation/test_release_metadata.py --tb=short --junitxml="$XML_PATH"
+          python "$RUNNER_TEMP/verify_junit.py" "$XML_PATH" "Metadata regression (test_release_metadata.py)"
+
+      - name: Run publication and recovery regression tests (deterministic)
+        run: |
+          XML_PATH="$RUNNER_TEMP/junit-release-publish.xml"
+          rm -f "$XML_PATH"
+          python -m pytest --rootdir=. -q tests/transformation/test_release_publish.py --tb=short --junitxml="$XML_PATH"
+          python "$RUNNER_TEMP/verify_junit.py" "$XML_PATH" "Publication and recovery regression (test_release_publish.py)"
+
+      - name: Run distribution verification regression tests (deterministic)
+        run: |
+          XML_PATH="$RUNNER_TEMP/junit-release-verify-deterministic.xml"
+          rm -f "$XML_PATH"
+          python -m pytest --rootdir=. -q tests/transformation/test_release_verify.py -k 'not e2e' --tb=short --junitxml="$XML_PATH"
+          python "$RUNNER_TEMP/verify_junit.py" "$XML_PATH" "Distribution verification deterministic (test_release_verify.py -k 'not e2e')"
+
+      - name: Run distribution verification end-to-end test
+        run: |
+          XML_PATH="$RUNNER_TEMP/junit-release-verify-e2e.xml"
+          rm -f "$XML_PATH"
+          python -m pytest --rootdir=. -q tests/transformation/test_release_verify.py -k 'e2e' --tb=short --junitxml="$XML_PATH"
+          python "$RUNNER_TEMP/verify_junit.py" "$XML_PATH" "Distribution verification E2E (test_release_verify.py -k 'e2e')"
+
+      - name: Verify clean checkout and record execution summary
+        run: |
+          test -z "$(git status --porcelain --untracked-files=normal)" || {
+            echo "::error::Repository checkout became dirty during release-tooling test execution."
+            git status --short --untracked-files=normal
+            exit 1
+          }
+          python "$RUNNER_TEMP/verify_junit.py" --summary \
+            "Metadata regression (test_release_metadata.py)=$RUNNER_TEMP/junit-release-metadata.xml" \
+            "Publication and recovery regression (test_release_publish.py)=$RUNNER_TEMP/junit-release-publish.xml" \
+            "Distribution verification deterministic (test_release_verify.py -k 'not e2e')=$RUNNER_TEMP/junit-release-verify-deterministic.xml" \
+            "Distribution verification E2E (test_release_verify.py -k 'e2e')=$RUNNER_TEMP/junit-release-verify-e2e.xml"
