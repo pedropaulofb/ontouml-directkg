@@ -135,10 +135,6 @@ All [required provenance records](#required-provenance-representation) remain in
 
 Because the effective configuration record can include a caller-supplied metadata path, `sidecar` provenance retains the concrete ontology output filename, and caller-supplied descriptive metadata or source-model text is preserved under its own rules, this omission applies only to automatically generated local filesystem artifact locations in provenance and **does not guarantee path-free RDF output**.
 
-!!! note "Implementation status"
-
-    Omitting automatically generated `prov:atLocation` statements is accepted intended behavior. In the current development implementation (`0.0.0.dev1`), provenance construction still emits `prov:atLocation` `file://` IRIs for the source JSON file, an explicitly supplied `metadata.yaml` file when read, and the concrete ontology output file in `sidecar` mode until the corresponding implementation update is completed.
-
 ## Failure boundaries
 
 ### Metadata input
