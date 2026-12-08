@@ -1,7 +1,7 @@
 # OntoUML DirectKG Current Specification
 
 **Status:** Consolidated normative baseline
-**Consolidated:** 2026-12-02
+**Consolidated:** 2026-12-08
 **Repository:** https://github.com/pedropaulofb/ontouml-directkg
 
 ## 1. Document purpose and authority
@@ -551,6 +551,12 @@ The configuration entity MUST contain a deterministically serialized YAML string
 
 The descriptive `source` field MUST remain distinct from execution inputs: cited resources use `dcterms:source`; artifacts actually processed use `prov:used`.
 
+#### Local filesystem locations
+
+In `embedded` and `sidecar` provenance, through both the CLI and the Python API, DirectKG MUST NOT generate `prov:atLocation` statements for local filesystem locations of the source JSON, the explicitly supplied metadata file, or the concrete ontology output artifact. The omission applies to relative and absolute local paths. DirectKG MUST NOT emit alternative representations of those artifact locations in place of the omitted statements.
+
+The required representation above applies in full, including the concrete ontology output filename in sidecar mode and the effective configuration record. Caller-supplied descriptive metadata follows DK-GEN-08–09. User-facing documentation MUST explain the scope of the omission and the retention of required artifact information.
+
 #### Digest boundaries
 
 For file inputs, SHA-256 MUST be calculated over the exact bytes read. Source JSON checksums required under this rule MUST use the exact bytes read from the source file used for the transformation; a serialization of parsed data MUST NOT substitute for those bytes. In sidecar mode, the output-file digest MUST be calculated over the final serialized ontology bytes. The serialized-presentation freedom in §3.3 does not change these digest boundaries.
@@ -601,7 +607,7 @@ DK-GEN-09's seven-field whitelist MUST limit only ingestion from external `metad
 
 DirectKG MAY generate additional metadata or provenance when it can be determined reliably from the transformation context, source artifact, generated ontology, software execution, or output process, and it meaningfully improves description, traceability, reproducibility, or usability.
 
-This permission remains subject to the selected provenance mode, the sidecar-only output-file boundary, and existing explicit omission rules, including DK-LBL-01's prohibition on RDF markers, annotations, or auxiliary resources solely to distinguish primary-relation fallback labels from source-authored labels, and DK-REL-01's omission of additional annotations solely recording the `historicalDependence`, `participation`, `creation`, `termination`, `participational`, `manifestation`, `mediation`, `characterization`, `externalDependence`, `bringsAbout`, or `triggers` stereotype declarations. It MUST NOT be used to ingest excluded external metadata fields indirectly.
+This permission remains subject to the selected provenance mode, the sidecar-only output-file boundary, and explicit omission rules, including DK-GEN-10's omission of automatically generated local filesystem artifact locations, DK-LBL-01's prohibition on RDF markers, annotations, or auxiliary resources solely to distinguish primary-relation fallback labels from source-authored labels, and DK-REL-01's omission of additional annotations solely recording the `historicalDependence`, `participation`, `creation`, `termination`, `participational`, `manifestation`, `mediation`, `characterization`, `externalDependence`, `bringsAbout`, or `triggers` stereotype declarations. It MUST NOT be used to ingest excluded external metadata fields indirectly.
 
 All metadata and provenance MUST use appropriate established external vocabulary terms. DirectKG MUST NOT define or emit DirectKG-specific metadata or provenance predicates. Where no appropriate standard representation has been identified, the concept MUST remain unsupported pending identification of such a representation or a separate explicit design decision.
 
