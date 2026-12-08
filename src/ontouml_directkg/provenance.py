@@ -24,19 +24,6 @@ class ProvenanceRecord:
     ontology: URIRef
 
 
-def _artifact_location(path: Path, replace_final: bool) -> URIRef:
-    resolved = path.parent.resolve() / path.name if replace_final else path.resolve()
-    return URIRef(resolved.as_uri())
-
-
-def _optional_location(graph: Graph, artifact: BNode, path: Path, *, replace_final: bool = False) -> None:
-    """Unavailable optional location metadata cannot invalidate required provenance."""
-    try:
-        graph.add((artifact, PROV.atLocation, _artifact_location(path, replace_final)))
-    except Exception:
-        return
-
-
 def _checksum(graph: Graph, artifact: BNode, content: bytes) -> None:
     node = BNode()
     graph.add((artifact, SPDX.checksum, node))
@@ -45,16 +32,15 @@ def _checksum(graph: Graph, artifact: BNode, content: bytes) -> None:
     graph.add((node, SPDX.checksumValue, Literal(sha256(content).hexdigest(), datatype=XSD.hexBinary)))
 
 
-def _input(graph: Graph, activity: URIRef, path: Path, content: bytes, format_: str) -> None:
+def _input(graph: Graph, activity: URIRef, content: bytes, format_: str) -> None:
     artifact = BNode()
     graph.add((artifact, RDF.type, PROV.Entity))
-    _optional_location(graph, artifact, path)
     graph.add((artifact, DCTERMS.format, Literal(format_)))
     graph.add((activity, PROV.used, artifact))
     _checksum(graph, artifact, content)
 
 
-def construct_provenance(ontology: URIRef, source: Path, content: bytes,
+def construct_provenance(ontology: URIRef, content: bytes,
                          metadata: MetadataInput, configuration: dict,
                          base: str) -> ProvenanceRecord:
     """Construct required records without reading input files again or writing output."""
@@ -71,9 +57,9 @@ def construct_provenance(ontology: URIRef, source: Path, content: bytes,
     graph.add((software, SCHEMA.name, Literal("OntoUML DirectKG")))
     graph.add((software, SCHEMA.softwareVersion, Literal(SOFTWARE_VERSION)))
     graph.add((ontology, PROV.wasGeneratedBy, activity))
-    _input(graph, activity, source, content, "application/json")
+    _input(graph, activity, content, "application/json")
     if metadata.content is not None:
-        _input(graph, activity, metadata.path, metadata.content, "application/yaml")
+        _input(graph, activity, metadata.content, "application/yaml")
     settings = BNode()
     graph.add((settings, RDF.type, PROV.Entity))
     graph.add((activity, PROV.used, settings))
@@ -95,7 +81,6 @@ def output_provenance(record: ProvenanceRecord, destination: Path, content: byte
     graph.add((artifact, RDF.type, PROV.Entity))
     graph.add((artifact, DCTERMS.isFormatOf, record.ontology))
     graph.add((artifact, PROV.wasGeneratedBy, record.activity))
-    _optional_location(graph, artifact, destination, replace_final=True)
     graph.add((artifact, SCHEMA.name, Literal(destination.name)))
     graph.add((artifact, DCTERMS.format, Literal("text/turtle")))
     _checksum(graph, artifact, content)

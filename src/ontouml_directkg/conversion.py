@@ -272,7 +272,7 @@ def convert(source: str | os.PathLike[str], *, base_iri: str | None = None, iri_
             }
             try:
                 record = execution_provenance.construct_provenance(
-                    ontology, source_path, captured[0], metadata, configuration, base)
+                    ontology, captured[0], metadata, configuration, base)
                 if provenance == "embedded":
                     for prefix, namespace in record.graph.namespaces():
                         graph.bind(prefix, namespace)
