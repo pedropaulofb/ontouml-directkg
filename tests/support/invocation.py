@@ -692,11 +692,8 @@ class _SerializationFaultCLIObservation(_BoundFieldsOnly, Observation):
 
 
 class _PythonDeliveryObservation(_InputObservedMetadataPython):
-    _available_fields = _InputObservedMetadataPython._available_fields | {
-        "delivery_failures", "operations", "valid_artifacts", "pre_delivery_ontology",
-        "provenance_roles", "configuration_controls", "configuration_literal",
-        "output_artifact_output", "output_artifact_evidence", "output_filename",
-        "output_format", "embedded_output_configuration", "provenance_mode",
+    _available_fields = _InputObservedMetadataPython._available_fields | _PROVENANCE_FIELDS | {
+        "delivery_failures", "operations", "valid_artifacts", "pre_delivery_ontology", "provenance_mode",
     }
 
 
@@ -1182,32 +1179,6 @@ def _fail_required_provenance(trace):
         raise error
 
     return patch.object(provenance, "construct_provenance", fail)
-
-
-def _fail_optional_enrichment(trace):
-    """Inject a failure at the real optional provenance-location enrichment boundary."""
-    import inspect
-    from unittest.mock import patch
-    from ontouml_directkg import provenance
-
-    locate = provenance._artifact_location
-    signature = inspect.signature(locate)
-    trace["optional_enrichment_probe"] = {
-        "module": locate.__module__,
-        "name": locate.__qualname__,
-        "calls": [],
-    }
-
-    def fail(*args, **kwargs):
-        bound = signature.bind(*args, **kwargs)
-        path = bound.arguments.get("path")
-        error = OSError("DKGEN11-OPTIONAL-LOCATION")
-        trace["optional_enrichment_probe"]["calls"].append(
-            {"path": path, "cause": str(error), "operation": "enrich"}
-        )
-        raise error
-
-    return patch.object(provenance, "_artifact_location", fail)
 
 
 def _metadata_read_fault(faults):
@@ -5267,9 +5238,8 @@ class _DirectKGInvocation(_UnboundInvocation):
             raise ImplementationUnavailable("Native-only Python observation is bound for unfaulted calls")
         transformation_fault = _transformation_fault(faults)
         provenance_fault = faults == (Fault("provenance", "construct"),)
-        optional_enrichment_fault = faults == (Fault("optional_enrichment", "enrich"),)
         metadata_fault = _metadata_read_fault(faults)
-        if faults and not (transformation_fault or provenance_fault or optional_enrichment_fault or metadata_fault):
+        if faults and not (transformation_fault or provenance_fault or metadata_fault):
             self._unavailable()
         try:
             from ontouml_directkg import ConfigurationError, convert
@@ -5292,7 +5262,6 @@ class _DirectKGInvocation(_UnboundInvocation):
                          _fail_result_construction(trace) if transformation_fault == "result_construction" else
                          _force_escaped_id_collision(transformation_fault, trace) if transformation_fault else
                          _fail_required_provenance(trace) if provenance_fault else
-                         _fail_optional_enrichment(trace) if optional_enrichment_fault else
                          _fail_metadata_read(metadata_fault.path, trace) if metadata_fault else nullcontext())
             try:
                 with injection:
@@ -5326,17 +5295,12 @@ class _DirectKGInvocation(_UnboundInvocation):
                 ))
                 extra["sidecar_writes"] = tuple(trace["sidecar_writes"])
             cls = _ProvenanceResultObservation if has_graphs else _InputObservedMetadataPython if extra else _InputObservedPython
-            if (provenance_fault or optional_enrichment_fault or metadata_fault) and observed.native is not None:
+            if (provenance_fault or metadata_fault) and observed.native is not None:
                 cls = _ProvenanceResultObservedPython if has_graphs else _ProvenanceObservedPython
                 if provenance_fault:
                     extra["operations"] = tuple(
                         Operation("provenance", "construct", None, True, call)
                         for call in trace["provenance_probe"]["calls"]
-                    )
-                elif optional_enrichment_fault:
-                    extra["operations"] = tuple(
-                        Operation("optional_enrichment", "enrich", call["path"], True, call)
-                        for call in trace["optional_enrichment_probe"]["calls"]
                     )
                 else:
                     extra["operations"] = tuple(
@@ -5918,14 +5882,8 @@ class _DirectKGInvocation(_UnboundInvocation):
                 fields.setdefault("delivery_failures", ())
                 fields.setdefault("valid_artifacts", ())
                 fields.setdefault("pre_delivery_ontology", None)
-                fields.setdefault("provenance_roles", None)
-                fields.setdefault("configuration_controls", None)
-                fields.setdefault("configuration_literal", None)
-                fields.setdefault("output_artifact_output", None)
-                fields.setdefault("output_artifact_evidence", None)
-                fields.setdefault("output_filename", None)
-                fields.setdefault("output_format", None)
-                fields.setdefault("embedded_output_configuration", None)
+                for field_name in _PROVENANCE_FIELDS:
+                    fields.setdefault(field_name, None)
                 fields.setdefault("provenance_mode", None)
                 return DeliveryObservation(_PythonDeliveryObservation(**fields),
                                            DeliveryFailure("diagnostics", target, str(exc), exc))
@@ -6050,32 +6008,40 @@ class _DirectKGInvocation(_UnboundInvocation):
                 serialization_fault = ont_ser[0] if ont_ser else None
                 new_cli_faults = rest
                 all_new_handled = True
-        sidecar_path = (Path(output_path).with_name(Path(output_path).stem + ".provenance.ttl")
-                        if output_path is not None else None)
+        def resolve_in_workdir(path):
+            if path is None:
+                return None
+            candidate = Path(path)
+            return candidate if candidate.is_absolute() else Path(workdir) / candidate
+
+        resolved_output = resolve_in_workdir(output_path)
+        resolved_diagnostics = resolve_in_workdir(diagnostics_path)
+        sidecar_path = (resolved_output.with_name(resolved_output.stem + ".provenance.ttl")
+                        if resolved_output is not None else None)
         def shared_identity(artifact):
-            if artifact is None or diagnostics_path is None:
+            if artifact is None or resolved_diagnostics is None:
                 return False
             try:
-                return Path(diagnostics_path).samefile(artifact)
+                return resolved_diagnostics.samefile(artifact)
             except OSError:
                 return False
 
-        shared_output = shared_identity(output_path)
+        shared_output = shared_identity(resolved_output)
         shared_sidecar = options.get("provenance") == "sidecar" and shared_identity(sidecar_path)
         allow_existing_output = bool(faults and any(f.kind in {"ontology", "sidecar", "provenance", "diagnostics"} for f in faults)) or (
-            output_path is not None and Path(output_path).is_symlink()
+            resolved_output is not None and resolved_output.is_symlink()
         ) or shared_output
         allow_existing_diag = bool(faults and any(f.kind == "diagnostics" for f in faults)) or (
-            diagnostics_path is not None and (
-                Path(diagnostics_path).is_symlink()
-                or (output_path is not None and Path(output_path).is_symlink())
+            resolved_diagnostics is not None and (
+                resolved_diagnostics.is_symlink()
+                or (resolved_output is not None and resolved_output.is_symlink())
                 or (sidecar_path is not None and sidecar_path.is_symlink())
             )
         ) or shared_output or shared_sidecar
         if ((faults and not (serialization_fault or transformation_fault or provenance_fault or all_new_handled))
                 or any(not isinstance(arg, str) for arg in extra_args)
-                or (output_path is not None and not allow_existing_output and Path(output_path).exists())
-                or (diagnostics_path is not None and not allow_existing_diag and Path(diagnostics_path).exists())):
+                or (resolved_output is not None and not allow_existing_output and resolved_output.exists())
+                or (resolved_diagnostics is not None and not allow_existing_diag and resolved_diagnostics.exists())):
             self._unavailable()
         command = [sys.executable, "-m", "ontouml_directkg"]
         if source is not None:
@@ -6127,9 +6093,9 @@ class _DirectKGInvocation(_UnboundInvocation):
             return _ReportProcess(tuple(command), completed.returncode, completed.stdout, completed.stderr,
                                   None, _observed_console(completed.stdout, completed.stderr),
                                   conversion_started=started, execution_trace=trace)
-        if (diagnostics_path is None or provenance_fault or has_late_prov_fault or has_diag_fault
+        if (resolved_diagnostics is None or provenance_fault or has_late_prov_fault or has_diag_fault
                 or has_delivery_fault or trace.get("report_io_errors") or trace.get("report_export_errors")
-                or has_runtime_fault or (has_console_fault and not Path(diagnostics_path).is_file())
+                or has_runtime_fault or (has_console_fault and not resolved_diagnostics.is_file())
                 or completed.returncode == 4):
             from ontouml_directkg import Diagnostic as NativeDiagnostic, SourceLocation
 
@@ -6153,9 +6119,9 @@ class _DirectKGInvocation(_UnboundInvocation):
                     native=native, diagnostics_exports=exports)
             else:
                 graph = (
-                    Graph().parse(output_path, format="turtle")
-                    if output_path is not None and Path(output_path).is_file()
-                    and not Path(output_path).is_symlink()
+                    Graph().parse(resolved_output, format="turtle")
+                    if resolved_output is not None and resolved_output.is_file()
+                    and not resolved_output.is_symlink()
                     and native["outcome"] != "aborted"
                     and not has_delivery_fault
                     else None
@@ -6192,12 +6158,12 @@ class _DirectKGInvocation(_UnboundInvocation):
         # Missing reports are a visible failure, never reconstructed by running
         # Python again, guessing an outcome or creating a hidden report.
         try:
-            report = self.read_report(diagnostics_path)
+            report = self.read_report(resolved_diagnostics)
         except FileNotFoundError as exc:
             exc.add_note(f"Real CLI status {completed.returncode}; processing started={started}; "
                          f"stderr={completed.stderr.decode('utf-8', errors='replace')}")
             raise
-        graph = Graph().parse(output_path, format="turtle") if output_path is not None and Path(output_path).is_file() else None
+        graph = Graph().parse(resolved_output, format="turtle") if resolved_output is not None and resolved_output.is_file() else None
         sidecar_graph = (
             Graph().parse(active_sidecar_path, format="turtle")
             if active_sidecar_path is not None and active_sidecar_path.is_file()

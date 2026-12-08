@@ -6,6 +6,7 @@ import io
 import json
 import socket
 from collections import Counter
+from datetime import datetime
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
 from types import SimpleNamespace
@@ -28,7 +29,7 @@ from tests.support.invocation import (DKGM_CHAIN_WARNING_FACTS, Fault, Implement
                                       read_dkgm_mode_setting, read_rdf_provenance,
                                       reports_older_ontology_retained, reports_older_sidecar_retained,
                                       transformation_failure_diagnostic)
-from tests.support.rdf import assert_graph_equal, load_graph, one_object, property_chains, rdf_list, rooted_graph
+from tests.support.rdf import assert_contains, assert_graph_equal, load_graph, one_object, property_chains, rdf_list, rooted_graph
 
 BASE=Namespace('https://example.test/model#')
 ONTOLOGY=URIRef('https://example.test/model')
@@ -2776,6 +2777,8 @@ def test_cli_sidecar_names_and_final_ontology_byte_digest_are_observed(invoke,tm
         digests=[node for node in graph.objects(entity,spdx.checksum) if (node,spdx.algorithm,spdx.checksumAlgorithm_sha256) in graph]
         assert digests
         for node in digests:assert {str(value).lower() for value in graph.objects(node,spdx.checksumValue)}=={hashlib.sha256(path.read_bytes()).hexdigest()}
+    assert not list(graph.triples((None,PROV.atLocation,None)))
+    assert not list(result.ontology.triples((None,PROV.atLocation,None)))
 
 
 @pytest.mark.parametrize('failure',['missing','permission','malformed','invalid_date','root_list'])
@@ -2858,6 +2861,7 @@ def test_cli_metadata_file_failures_follow_policy_and_report_delivery_precedence
         expected_sha=sha256(source.read_bytes()).hexdigest()
         for node in checksums:
             assert {str(val).lower() for val in delivered.objects(node,SPDX.checksumValue)}=={expected_sha}
+        assert not list(delivered.triples((None,PROV.atLocation,None)))
         if failure in {'missing','permission','malformed','invalid_date'}:
             assert not roles.get('metadata',()) and not delivered_roles.get('metadata',())
     else:
@@ -2967,6 +2971,8 @@ def test_cli_metadata_invalid_date_preserves_sidecar_eligibility_and_delivery_pr
         for node in output_checksums:
             assert {str(val).lower() for val in sidecar_graph.objects(node, SPDX.checksumValue)} == {
                 sha256(destination.read_bytes()).hexdigest()}
+        assert not list(delivered.triples((None, PROV.atLocation, None)))
+        assert not list(sidecar_graph.triples((None, PROV.atLocation, None)))
     else:
         assert process.observation.ontology is None
         assert not destination.exists() and not sidecar.exists()
@@ -3163,6 +3169,8 @@ def test_cli_ontology_version_iri_sidecar_records_setting_and_final_byte_digest(
         assert observed.configuration_controls is not None
         assert observed.configuration_controls.get('ontology_version_iri') == version
         assert evidence['configuration_controls'].get('ontology_version_iri') == version
+        assert not list(sidecar.triples((None, PROV.atLocation, None)))
+        assert not list(ontology.triples((None, PROV.atLocation, None)))
 
 
 
@@ -4513,10 +4521,9 @@ def _normalize_sidecar_for_comparison(graph, ontology_path):
     }
     assert len(outputs) == 1, outputs
     output = next(iter(outputs))
-    expected_loc = URIRef(ontology_path.resolve().as_uri())
-    locations = set(graph.objects(output, PROV.atLocation))
-    if locations:
-        assert locations == {expected_loc}, (locations, expected_loc)
+    assert not list(graph.triples((None, PROV.atLocation, None))), (
+        list(graph.triples((None, PROV.atLocation, None)))
+    )
     checksum_nodes = [
         node for node in graph.objects(output, SPDX.checksum)
         if (node, SPDX.algorithm, SPDX.checksumAlgorithm_sha256) in graph
@@ -4527,15 +4534,12 @@ def _normalize_sidecar_for_comparison(graph, ontology_path):
 
     norm_activity = URIRef("urn:DirectKG:test:activity")
     norm_ts = Literal("1970-01-01T00:00:00Z", datatype=XSD.dateTime)
-    norm_loc = URIRef("urn:DirectKG:test:output-location")
     norm_digest = Literal("0" * 64, datatype=XSD.hexBinary)
     checksum_set = set(checksum_nodes)
     normalized = Graph()
     for subject, predicate, obj in graph:
         if subject == activity and predicate == PROV.endedAtTime:
             obj = norm_ts
-        if subject == output and predicate == PROV.atLocation:
-            obj = norm_loc
         if subject in checksum_set and predicate == SPDX.checksumValue:
             obj = norm_digest
         if subject == activity:
@@ -5502,3 +5506,284 @@ def test_cli_malformed_enumeration_value_type_report_and_recovery_parity(invoke,
         ]
         assert matching, payload["diagnostics"]
         assert all(source_loc["element_type"] is None for source_loc in matching)
+
+
+_CLI_SCHEMA_NAME_PREDICATES = frozenset({URIRef("https://schema.org/name"), URIRef("http://schema.org/name")})
+_CLI_FORBIDDEN_LOCATION_PREDICATES = frozenset({
+    PROV.atLocation,
+    URIRef("https://schema.org/url"), URIRef("http://schema.org/url"),
+    URIRef("https://schema.org/contentUrl"), URIRef("http://schema.org/contentUrl"),
+    RDFS.seeAlso, OWL.sameAs, DCTERMS.identifier, PROV.hadPrimarySource,
+})
+
+
+def _assert_cli_sha256(graph, entity, expected_bytes):
+    checksums = [
+        node for node in graph.objects(entity, SPDX.checksum)
+        if (node, SPDX.algorithm, SPDX.checksumAlgorithm_sha256) in graph
+    ]
+    assert checksums, f"Missing SHA-256 SPDX checksum on {entity!r}"
+    expected_hex = sha256(expected_bytes).hexdigest()
+    for node in checksums:
+        values = {str(val).lower() for val in graph.objects(node, SPDX.checksumValue)}
+        assert values == {expected_hex}, (values, expected_hex)
+
+
+def _assert_cli_no_generated_artifact_locations(
+    graph,
+    *,
+    provenance_roles,
+    configuration_literal,
+    artifact_paths,
+    sentinel_tokens,
+    allowed_output_filename=None,
+    expected_metadata_config=None,
+    allowed_external_triples=(),
+):
+    assert not list(graph.triples((None, PROV.atLocation, None))), (
+        f"Unexpected prov:atLocation triples: {list(graph.triples((None, PROV.atLocation, None)))!r}"
+    )
+    assert not list(graph.subjects(RDF.type, PROV.Location))
+    assert not list(graph.subjects(RDF.type, DCTERMS.Location))
+
+    for role in ("source", "metadata", "output"):
+        for entity in provenance_roles.get(role, ()):
+            for pred in _CLI_FORBIDDEN_LOCATION_PREDICATES:
+                assert not list(graph.objects(entity, pred)), (role, pred, list(graph.objects(entity, pred)))
+
+    config_entities = set(provenance_roles.get("configuration", ()))
+    output_entities = set(provenance_roles.get("output", ()))
+    allowed_external = set(allowed_external_triples)
+
+    if allowed_output_filename is not None:
+        assert "/" not in allowed_output_filename and "\\" not in allowed_output_filename
+        assert output_entities
+        found_names = [
+            obj for entity in output_entities
+            for pred in _CLI_SCHEMA_NAME_PREDICATES
+            for obj in graph.objects(entity, pred)
+        ]
+        assert found_names == [Literal(allowed_output_filename)], found_names
+
+    forbidden_tokens = {token.casefold() for token in sentinel_tokens if token}
+    for raw_path, resolved_path in artifact_paths:
+        for candidate in (
+            str(raw_path),
+            Path(raw_path).as_posix(),
+            str(resolved_path),
+            resolved_path.as_posix(),
+            resolved_path.as_uri(),
+            str(resolved_path.parent),
+            resolved_path.parent.as_posix(),
+            resolved_path.parent.as_uri(),
+        ):
+            if candidate:
+                forbidden_tokens.add(candidate.casefold())
+
+    for subject, predicate, obj in graph:
+        if (subject, predicate, obj) in allowed_external:
+            continue
+        if subject in config_entities and predicate == PROV.value and obj == configuration_literal:
+            continue
+        if (
+            allowed_output_filename is not None
+            and subject in output_entities
+            and predicate in _CLI_SCHEMA_NAME_PREDICATES
+            and obj == Literal(allowed_output_filename)
+        ):
+            continue
+        for term in (subject, predicate, obj):
+            text = str(term).casefold()
+            assert "file:" not in text, ("Unexpected file URI in CLI provenance triple", (subject, predicate, obj))
+            for token in forbidden_tokens:
+                assert token not in text, (
+                    "Unexpected artifact location token in CLI provenance triple", token, (subject, predicate, obj)
+                )
+
+    if configuration_literal is not None:
+        settings = yaml.safe_load(str(configuration_literal))
+        assert isinstance(settings, dict)
+        assert settings.get("metadata_file") == expected_metadata_config
+        for key, value in settings.items():
+            key_text = str(key).casefold()
+            assert "file:" not in key_text
+            if key == "metadata_file":
+                if value is not None:
+                    assert "file:" not in str(value).casefold()
+                continue
+            val_text = "" if value is None else str(value).casefold()
+            assert "file:" not in val_text, (key, value)
+            for token in forbidden_tokens:
+                assert token not in key_text and token not in val_text, (key, value, token)
+
+
+@pytest.mark.parametrize("mode", [None, "none", "embedded", "sidecar"], ids=["default_embedded", "none", "embedded", "sidecar"])
+@pytest.mark.parametrize("path_form", ["relative", "absolute"])
+@pytest.mark.parametrize("with_metadata", [False, True], ids=["without_metadata", "with_metadata"])
+def test_cli_provenance_omits_local_filesystem_locations_and_keeps_required_records(
+        invoke, tmp_path, mode, path_form, with_metadata):
+    """Rules: DK-GEN-08, DK-GEN-09, DK-GEN-10, DK-GEN-11, DK-DIAG-04, DK-DIAG-05; §15.
+
+    #54 (f115dbe04ace1bb5e9d550886fb564e52c234a4f): CLI embedded and sidecar
+    provenance (parsed from delivered Turtle files) must omit automatically
+    generated local filesystem prov:atLocation statements and substitute
+    representations for source JSON, supplied metadata.yaml, and concrete
+    ontology output artifacts across relative and absolute local paths, while
+    preserving required provenance records, output filename, exact-byte
+    checksums, effective configuration, caller metadata, and mode boundaries.
+    """
+    run_root = tmp_path / "run_root"
+    src_dir = run_root / "src_loc_sentinel"
+    meta_dir = run_root / "meta_loc_sentinel"
+    out_dir = run_root / "out_loc_sentinel"
+    for directory in (src_dir, meta_dir, out_dir):
+        directory.mkdir(parents=True)
+
+    document = load_json("shared/base_iri")
+    document.update(name="CLI Caller Project", description="CLI Caller Description")
+    assert not fixture_issues(document)
+    abs_source = write_input(src_dir, document, "model_src_sentinel.json")
+    source_bytes = abs_source.read_bytes()
+
+    abs_metadata = None
+    expected_external = load_graph(fixture_path("ontology/external_metadata", "expected.ttl"))
+    if with_metadata:
+        abs_metadata = meta_dir / "metadata.yaml"
+        abs_metadata.write_bytes(fixture_path(METADATA, "metadata.yaml").read_bytes())
+
+    abs_destination = out_dir / "result_out_sentinel.ttl"
+    abs_report = out_dir / "report.json"
+    if path_form == "relative":
+        source_arg = Path("src_loc_sentinel") / "model_src_sentinel.json"
+        metadata_arg = Path("meta_loc_sentinel") / "metadata.yaml" if with_metadata else None
+        dest_arg = Path("out_loc_sentinel") / "result_out_sentinel.ttl"
+        report_arg = Path("out_loc_sentinel") / "report.json"
+    else:
+        source_arg = abs_source
+        metadata_arg = abs_metadata
+        dest_arg = abs_destination
+        report_arg = abs_report
+
+    options = {"base_iri": str(BASE)}
+    if mode is not None:
+        options["provenance"] = mode
+    if metadata_arg is not None:
+        options["metadata_file"] = metadata_arg
+
+    process = invoke.cli(
+        source_arg, options=options, workdir=run_root,
+        output_path=dest_arg, diagnostics_path=report_arg,
+    )
+    _assert_process(process)
+    assert str(source_arg) in process.command
+    assert str(dest_arg) in process.command
+    if metadata_arg is not None:
+        assert str(metadata_arg) in process.command
+    if path_form == "relative":
+        assert not Path(source_arg).is_absolute() and not Path(dest_arg).is_absolute()
+
+    assert process.returncode == 0, (process.stdout, process.stderr)
+    assert process.observation.outcome == "completed"
+    assert not any(event.severity == "ERROR" for event in process.observation.diagnostics)
+    assert abs_destination.is_file() and abs_report.is_file()
+    _report(invoke, abs_report, process.observation)
+
+    delivered_ontology = Graph().parse(abs_destination, format="turtle")
+    assert_graph_equal(delivered_ontology, process.observation.ontology)
+    assert (BASE.Person, RDF.type, OWL.Class) in delivered_ontology
+    assert (ONTOLOGY, RDFS.label, Literal("CLI Caller Project")) in delivered_ontology
+    assert (ONTOLOGY, RDFS.comment, Literal("CLI Caller Description")) in delivered_ontology
+    if with_metadata:
+        assert_contains(delivered_ontology, expected_external)
+
+    sidecar_path = abs_destination.with_name(abs_destination.stem + ".provenance.ttl")
+    artifact_paths = [(source_arg, abs_source.resolve()), (dest_arg, abs_destination.resolve())]
+    sentinel_tokens = [
+        "src_loc_sentinel", "model_src_sentinel", "out_loc_sentinel", "result_out_sentinel",
+        "meta_loc_sentinel", "metadata.yaml",
+    ]
+    if metadata_arg is not None:
+        artifact_paths.append((metadata_arg, abs_metadata.resolve()))
+
+    actual_mode = mode or "embedded"
+    if actual_mode == "none":
+        assert not sidecar_path.exists()
+        assert process.observation.transformation_provenance_output == ()
+        assert not list(delivered_ontology.triples((None, PROV.atLocation, None)))
+        assert not list(delivered_ontology.subjects(RDF.type, PROV.Activity))
+        assert not list(delivered_ontology.triples((None, PROV.used, None)))
+        assert not list(delivered_ontology.objects(ONTOLOGY, PROV.wasGeneratedBy))
+        return
+
+    expected_metadata_config = str(metadata_arg) if metadata_arg is not None else None
+    software_version = invoke.inspect_controls().software_version
+    assert software_version
+
+    if actual_mode == "embedded":
+        assert not sidecar_path.exists()
+        evidence = read_rdf_provenance(delivered_ontology, None, "embedded")
+        prov_graph = delivered_ontology
+        assert evidence["output_artifact_output"] == ()
+        assert evidence["embedded_output_configuration"] == ()
+        assert evidence["provenance_roles"]["output"] == ()
+        allowed_output_filename = None
+        allowed_external_triples = process.observation.external_metadata_output
+    else:
+        assert sidecar_path.is_file()
+        assert not list(delivered_ontology.objects(ONTOLOGY, PROV.wasGeneratedBy))
+        assert not list(delivered_ontology.subjects(RDF.type, PROV.Activity))
+        assert not list(delivered_ontology.triples((None, PROV.atLocation, None)))
+        prov_graph = Graph().parse(sidecar_path, format="turtle")
+        evidence = read_rdf_provenance(delivered_ontology, prov_graph, "sidecar")
+        assert evidence["output_filename"] == abs_destination.name
+        assert evidence["output_format"] == "turtle"
+        assert evidence["provenance_roles"]["output"]
+        output_entity = evidence["provenance_roles"]["output"][0]
+        assert (output_entity, RDF.type, PROV.Entity) in prov_graph
+        assert (output_entity, DCTERMS.isFormatOf, ONTOLOGY) in prov_graph
+        assert (output_entity, PROV.wasGeneratedBy, evidence["provenance_roles"]["activity"][0]) in prov_graph
+        _assert_cli_sha256(prov_graph, output_entity, abs_destination.read_bytes())
+        allowed_output_filename = abs_destination.name
+        allowed_external_triples = ()
+
+    roles = evidence["provenance_roles"]
+    assert evidence["directkg_metadata_predicates"] == ()
+    assert evidence["software_version"] == software_version
+    assert roles["activity"] and roles["software"] and roles["source"] and roles["configuration"]
+    activity = roles["activity"][0]
+    assert (ONTOLOGY, PROV.wasGeneratedBy, activity) in prov_graph
+    assert (activity, RDF.type, PROV.Activity) in prov_graph
+    timestamps = list(prov_graph.objects(activity, PROV.endedAtTime))
+    assert timestamps and all(
+        isinstance(ts, Literal) and datetime.fromisoformat(str(ts).replace("Z", "+00:00")).utcoffset().total_seconds() == 0
+        for ts in timestamps
+    )
+    source_entity = roles["source"][0]
+    config_entity = roles["configuration"][0]
+    assert source_entity != config_entity
+    assert (source_entity, RDF.type, PROV.Entity) in prov_graph and (activity, PROV.used, source_entity) in prov_graph
+    assert (config_entity, RDF.type, PROV.Entity) in prov_graph and (activity, PROV.used, config_entity) in prov_graph
+    assert evidence["configuration_format"] == "yaml"
+    assert (config_entity, PROV.value, evidence["configuration_literal"]) in prov_graph
+    assert evidence["configuration_controls"]["provenance"] == actual_mode
+    assert evidence["configuration_controls"]["base_iri"] == str(BASE)
+    _assert_cli_sha256(prov_graph, source_entity, source_bytes)
+    if with_metadata:
+        assert roles["metadata"]
+        meta_entity = roles["metadata"][0]
+        assert meta_entity not in {source_entity, config_entity}
+        assert (meta_entity, RDF.type, PROV.Entity) in prov_graph and (activity, PROV.used, meta_entity) in prov_graph
+        _assert_cli_sha256(prov_graph, meta_entity, abs_metadata.read_bytes())
+    else:
+        assert roles["metadata"] == ()
+
+    _assert_cli_no_generated_artifact_locations(
+        prov_graph,
+        provenance_roles=roles,
+        configuration_literal=evidence["configuration_literal"],
+        artifact_paths=artifact_paths,
+        sentinel_tokens=sentinel_tokens,
+        allowed_output_filename=allowed_output_filename,
+        expected_metadata_config=expected_metadata_config,
+        allowed_external_triples=allowed_external_triples,
+    )

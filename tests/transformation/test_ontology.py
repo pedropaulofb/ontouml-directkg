@@ -18,8 +18,9 @@ from rdflib.namespace import DCTERMS, OWL, RDF, RDFS, XSD
 
 from tests.support.invocation import (Diagnostic, ImplementationUnavailable, Operation, diagnostic_signatures,
                                      metadata_file_failure_diagnostic, ontology_serialization_error,
-                                     relabel_native_diagnostic_for_harness, reports_older_ontology_retained,
-                                     reports_ontology_delivery_cause, transformation_failure_diagnostic)
+                                     read_rdf_provenance, relabel_native_diagnostic_for_harness,
+                                     reports_older_ontology_retained, reports_ontology_delivery_cause,
+                                     transformation_failure_diagnostic)
 from tests.support.data import write_input, fixture_issues, source_element
 from tests.support.dkgm import assert_dkgm_vocabulary
 from tests.support.rdf import assert_contains, assert_graph_equal, assert_selected_equal, load_graph, property_chains
@@ -485,7 +486,108 @@ def _provenance(result, mode, source_bytes=None, metadata=None):
         assert entity not in {source,configuration}
         assert (entity,RDF.type,PROV.Entity) in graph and (activity,PROV.used,entity) in graph
         _checksum(graph,entity,metadata.read_bytes())
+    assert not list(graph.triples((None,PROV.atLocation,None))), (
+        f'Unexpected prov:atLocation triples: {list(graph.triples((None, PROV.atLocation, None)))!r}'
+    )
     return graph,activity,str(text)
+
+
+SCHEMA_NAME_PREDICATES = frozenset({URIRef('https://schema.org/name'), URIRef('http://schema.org/name')})
+FORBIDDEN_LOCATION_PREDICATES = frozenset({
+    PROV.atLocation,
+    URIRef('https://schema.org/url'), URIRef('http://schema.org/url'),
+    URIRef('https://schema.org/contentUrl'), URIRef('http://schema.org/contentUrl'),
+    RDFS.seeAlso, OWL.sameAs, DCTERMS.identifier, PROV.hadPrimarySource,
+})
+
+
+def _assert_no_generated_artifact_locations(
+    graph,
+    *,
+    provenance_roles,
+    configuration_literal,
+    artifact_paths,
+    sentinel_tokens,
+    allowed_output_filename=None,
+    expected_metadata_config=None,
+    allowed_external_triples=(),
+):
+    """Assert DK-GEN-10/DK-GEN-11 omission of local filesystem artifact locations and substitutes."""
+    assert not list(graph.triples((None, PROV.atLocation, None))), (
+        f'Unexpected prov:atLocation triples: {list(graph.triples((None, PROV.atLocation, None)))!r}'
+    )
+    assert not list(graph.subjects(RDF.type, PROV.Location))
+    assert not list(graph.subjects(RDF.type, DCTERMS.Location))
+
+    for role in ('source', 'metadata', 'output'):
+        for entity in provenance_roles.get(role, ()):
+            for pred in FORBIDDEN_LOCATION_PREDICATES:
+                assert not list(graph.objects(entity, pred)), (role, pred, list(graph.objects(entity, pred)))
+
+    config_entities = set(provenance_roles.get('configuration', ()))
+    output_entities = set(provenance_roles.get('output', ()))
+    allowed_external = set(allowed_external_triples)
+
+    if allowed_output_filename is not None:
+        assert '/' not in allowed_output_filename and '\\' not in allowed_output_filename
+        assert output_entities, 'Expected concrete output entity in sidecar provenance'
+        found_names = [
+            obj for entity in output_entities
+            for pred in SCHEMA_NAME_PREDICATES
+            for obj in graph.objects(entity, pred)
+        ]
+        assert found_names == [Literal(allowed_output_filename)], found_names
+
+    forbidden_tokens = {token.casefold() for token in sentinel_tokens if token}
+    for raw_path, resolved_path in artifact_paths:
+        for candidate in (
+            str(raw_path),
+            Path(raw_path).as_posix(),
+            str(resolved_path),
+            resolved_path.as_posix(),
+            resolved_path.as_uri(),
+            str(resolved_path.parent),
+            resolved_path.parent.as_posix(),
+            resolved_path.parent.as_uri(),
+        ):
+            if candidate:
+                forbidden_tokens.add(candidate.casefold())
+
+    for subject, predicate, obj in graph:
+        if (subject, predicate, obj) in allowed_external:
+            continue
+        if subject in config_entities and predicate == PROV.value and obj == configuration_literal:
+            continue
+        if (
+            allowed_output_filename is not None
+            and subject in output_entities
+            and predicate in SCHEMA_NAME_PREDICATES
+            and obj == Literal(allowed_output_filename)
+        ):
+            continue
+        for term in (subject, predicate, obj):
+            text = str(term).casefold()
+            assert 'file:' not in text, ('Unexpected file URI in provenance triple', (subject, predicate, obj))
+            for token in forbidden_tokens:
+                assert token not in text, (
+                    'Unexpected artifact location token in provenance triple', token, (subject, predicate, obj)
+                )
+
+    if configuration_literal is not None:
+        settings = yaml.safe_load(str(configuration_literal))
+        assert isinstance(settings, dict)
+        assert settings.get('metadata_file') == expected_metadata_config
+        for key, value in settings.items():
+            key_text = str(key).casefold()
+            assert 'file:' not in key_text
+            if key == 'metadata_file':
+                if value is not None:
+                    assert 'file:' not in str(value).casefold()
+                continue
+            val_text = '' if value is None else str(value).casefold()
+            assert 'file:' not in val_text, (key, value)
+            for token in forbidden_tokens:
+                assert token not in key_text and token not in val_text, (key, value, token)
 
 
 @pytest.mark.parametrize('mode',['none','embedded','sidecar'])
@@ -910,25 +1012,263 @@ def test_required_provenance_failure_aborts_independently_of_input_policy(invoke
     assert diagnostic_signatures(invoke.read_diagnostics(result))==diagnostic_signatures(result.diagnostics)
 
 
-@pytest.mark.parametrize('fault_kind',['provenance','optional_enrichment'])
+@pytest.mark.parametrize('fault_kind',['provenance'])
 def test_none_avoids_provenance_only_operations_and_optional_enrichment_failure_is_nonfatal(invoke,source_path,tmp_path,fault_kind):
-    """Rules: DK-GEN-10, DK-GEN-11."""
-    operation='construct' if fault_kind=='provenance' else 'enrich'
-    result=invoke.convert(source_path('shared/base_iri'),options={'base_iri':str(BASE),'provenance':'none'},workdir=tmp_path,faults=(Fault(fault_kind,operation),))
+    """Rules: DK-GEN-10.
+
+    The former optional_enrichment parameter row targeted the removed local
+    filesystem location helper and is retired under #54; the provenance row
+    preserves none-mode avoidance of provenance-only construction.
+    """
+    result=invoke.convert(source_path('shared/base_iri'),options={'base_iri':str(BASE),'provenance':'none'},workdir=tmp_path,faults=(Fault(fault_kind,'construct'),))
     assert result.outcome in {'completed','completed-with-errors'} and result.ontology is not None
     assert result.operations is not None
-    if fault_kind=='provenance':assert not any(op.kind=='provenance' for op in result.operations)
+    assert not any(op.kind=='provenance' for op in result.operations)
     assert result.transformation_provenance_output==()
 
 
-@pytest.mark.parametrize('mode',['embedded','sidecar'])
-def test_optional_enrichment_failure_keeps_required_provenance(invoke,source_path,tmp_path,mode):
-    """Rules: DK-GEN-10, DK-GEN-11."""
-    result=invoke.convert(source_path('shared/base_iri'),options={'base_iri':str(BASE),'provenance':mode},workdir=tmp_path,faults=(Fault('optional_enrichment','enrich'),))
-    assert result.outcome in {'completed','completed-with-errors'} and result.ontology is not None
-    assert any(op.kind=='optional_enrichment' and op.failed and op.raw is not None for op in result.operations or ())
-    graph,_,_=_provenance(result,mode,source_path('shared/base_iri').read_bytes())
-    assert not list(graph.objects(_role(result,'source'),PROV.atLocation))
+@pytest.mark.parametrize('mode',[None,'none','embedded','sidecar'],ids=['default_embedded','none','embedded','sidecar'])
+@pytest.mark.parametrize('path_form',['relative','absolute'])
+@pytest.mark.parametrize('with_metadata',[False,True],ids=['without_metadata','with_metadata'])
+def test_provenance_omits_local_filesystem_locations_and_keeps_required_records(
+        invoke, source_json, tmp_path, monkeypatch, mode, path_form, with_metadata):
+    """Rules: DK-GEN-08, DK-GEN-09, DK-GEN-10, DK-GEN-11, DK-DIAG-04, DK-DIAG-05; §15.
+
+    #54 (f115dbe04ace1bb5e9d550886fb564e52c234a4f): automatically generated
+    local filesystem prov:atLocation statements and substitute representations
+    must be omitted for source JSON, supplied metadata.yaml, and concrete
+    sidecar output artifacts across relative and absolute paths, while
+    retaining all required provenance records, sidecar filename, exact-byte
+    digests, effective configuration, caller metadata, and mode boundaries.
+    """
+    run_root = tmp_path / 'run_root'
+    src_dir = run_root / 'src_loc_sentinel'
+    meta_dir = run_root / 'meta_loc_sentinel'
+    out_dir = run_root / 'out_loc_sentinel'
+    for directory in (src_dir, meta_dir, out_dir):
+        directory.mkdir(parents=True)
+
+    document = source_json('shared/base_iri')
+    document.update(name='Caller Project Name', description='Caller Project Description')
+    assert not fixture_issues(document)
+    abs_source = write_input(src_dir, document, 'model_src_sentinel.json')
+    source_bytes = abs_source.read_bytes()
+
+    abs_metadata = None
+    expected_external = load_graph(fixture_path('ontology/external_metadata', 'expected.ttl'))
+    if with_metadata:
+        abs_metadata = meta_dir / 'metadata.yaml'
+        abs_metadata.write_bytes(fixture_path(METADATA, 'metadata.yaml').read_bytes())
+
+    abs_destination = out_dir / 'result_out_sentinel.ttl'
+    if path_form == 'relative':
+        monkeypatch.chdir(run_root)
+        source_arg = Path('src_loc_sentinel') / 'model_src_sentinel.json'
+        metadata_arg = Path('meta_loc_sentinel') / 'metadata.yaml' if with_metadata else None
+        dest_arg = Path('out_loc_sentinel') / 'result_out_sentinel.ttl'
+        assert not source_arg.is_absolute() and not dest_arg.is_absolute()
+        if metadata_arg is not None:
+            assert not metadata_arg.is_absolute()
+    else:
+        source_arg = abs_source
+        metadata_arg = abs_metadata
+        dest_arg = abs_destination
+
+    options = {'base_iri': str(BASE)}
+    if mode is not None:
+        options['provenance'] = mode
+    if metadata_arg is not None:
+        options['metadata_file'] = metadata_arg
+
+    result = invoke.convert(source_arg, options=options, workdir=run_root)
+    assert result.outcome == 'completed'
+    assert not any(event.severity == 'ERROR' for event in result.diagnostics)
+    assert result.directkg_metadata_predicates == ()
+    assert (BASE.Person, RDF.type, OWL.Class) in result.ontology
+    assert (ONTOLOGY, RDFS.label, Literal('Caller Project Name')) in result.ontology
+    assert (ONTOLOGY, RDFS.comment, Literal('Caller Project Description')) in result.ontology
+    if with_metadata:
+        assert_contains(result.ontology, expected_external)
+        assert_graph_equal(_external_graph(result), expected_external)
+
+    sidecar_path = abs_destination.with_name(abs_destination.stem + '.provenance.ttl')
+    artifact_paths = [(source_arg, abs_source.resolve()), (dest_arg, abs_destination.resolve())]
+    sentinel_tokens = [
+        'src_loc_sentinel', 'model_src_sentinel', 'out_loc_sentinel', 'result_out_sentinel',
+        'meta_loc_sentinel', 'metadata.yaml',
+    ]
+    if metadata_arg is not None:
+        artifact_paths.append((metadata_arg, abs_metadata.resolve()))
+
+    actual_mode = mode or 'embedded'
+    expected_metadata_config = str(metadata_arg) if metadata_arg is not None else None
+    if actual_mode == 'sidecar':
+        # Check pre-delivery programmatic provenance before explicit delivery adds the output artifact.
+        pre_graph, _, _ = _provenance(result, 'sidecar', source_bytes, abs_metadata)
+        serialized_pre = invoke.serialize(result, target='provenance')
+        assert serialized_pre.failure is None and serialized_pre.data is not None
+        parsed_pre = _parse_turtle_exact(monkeypatch, data=serialized_pre.data)
+        assert_graph_equal(parsed_pre, pre_graph)
+        pre_evidence = read_rdf_provenance(result.ontology, parsed_pre, 'sidecar')
+        assert pre_evidence['provenance_roles']['output'] == ()
+        _assert_no_generated_artifact_locations(
+            parsed_pre,
+            provenance_roles=pre_evidence['provenance_roles'],
+            configuration_literal=pre_evidence['configuration_literal'],
+            artifact_paths=artifact_paths,
+            sentinel_tokens=sentinel_tokens,
+            allowed_output_filename=None,
+            expected_metadata_config=expected_metadata_config,
+        )
+
+    delivered = invoke.deliver(result, output_path=dest_arg)
+    assert delivered.failure is None and not delivered.observation.delivery_failures
+    assert abs_destination.is_file()
+    parsed_ontology = _parse_turtle_exact(monkeypatch, abs_destination)
+    assert_graph_equal(parsed_ontology, delivered.observation.ontology)
+    assert (ONTOLOGY, RDFS.label, Literal('Caller Project Name')) in parsed_ontology
+    assert (ONTOLOGY, RDFS.comment, Literal('Caller Project Description')) in parsed_ontology
+    if with_metadata:
+        assert_contains(parsed_ontology, expected_external)
+
+    if actual_mode == 'none':
+        assert result.provenance is None
+        assert result.transformation_provenance_output == ()
+        assert not sidecar_path.exists()
+        assert not list(parsed_ontology.triples((None, PROV.atLocation, None)))
+        assert not list(parsed_ontology.subjects(RDF.type, PROV.Activity))
+        assert not list(parsed_ontology.triples((None, PROV.used, None)))
+        assert not list(parsed_ontology.objects(ONTOLOGY, PROV.wasGeneratedBy))
+        return
+
+    if actual_mode == 'embedded':
+        assert not sidecar_path.exists()
+        assert result.provenance is None
+        assert result.output_artifact_output == () and result.embedded_output_configuration == ()
+        assert delivered.observation.output_artifact_output == ()
+        assert delivered.observation.embedded_output_configuration == ()
+        _provenance(result, 'embedded', source_bytes, abs_metadata)
+        parsed_evidence = read_rdf_provenance(parsed_ontology, None, 'embedded')
+        assert parsed_evidence['directkg_metadata_predicates'] == ()
+        assert parsed_evidence['output_artifact_output'] == ()
+        assert parsed_evidence['embedded_output_configuration'] == ()
+        assert parsed_evidence['provenance_roles']['output'] == ()
+        if not with_metadata:
+            assert parsed_evidence['provenance_roles']['metadata'] == ()
+        _assert_no_generated_artifact_locations(
+            parsed_ontology,
+            provenance_roles=parsed_evidence['provenance_roles'],
+            configuration_literal=parsed_evidence['configuration_literal'],
+            artifact_paths=artifact_paths,
+            sentinel_tokens=sentinel_tokens,
+            allowed_output_filename=None,
+            expected_metadata_config=expected_metadata_config,
+            allowed_external_triples=result.external_metadata_output,
+        )
+        return
+
+    assert sidecar_path.is_file()
+    assert not list(parsed_ontology.objects(ONTOLOGY, PROV.wasGeneratedBy))
+    assert not list(parsed_ontology.subjects(RDF.type, PROV.Activity))
+    assert not list(parsed_ontology.triples((None, PROV.atLocation, None)))
+    parsed_sidecar = _parse_turtle_exact(monkeypatch, sidecar_path)
+    assert delivered.observation.provenance is not None
+    assert_graph_equal(parsed_sidecar, delivered.observation.provenance)
+    _provenance(delivered.observation, 'sidecar', source_bytes, abs_metadata)
+    post_evidence = read_rdf_provenance(parsed_ontology, parsed_sidecar, 'sidecar')
+    assert post_evidence['directkg_metadata_predicates'] == ()
+    assert post_evidence['output_filename'] == abs_destination.name
+    assert post_evidence['output_format'] == 'turtle'
+    assert post_evidence['provenance_roles']['output']
+    output_entity = post_evidence['provenance_roles']['output'][0]
+    activity = post_evidence['provenance_roles']['activity'][0]
+    assert (output_entity, RDF.type, PROV.Entity) in parsed_sidecar
+    assert (output_entity, DCTERMS.isFormatOf, ONTOLOGY) in parsed_sidecar
+    assert (output_entity, PROV.wasGeneratedBy, activity) in parsed_sidecar
+    _checksum(parsed_sidecar, output_entity, abs_destination.read_bytes())
+    if not with_metadata:
+        assert post_evidence['provenance_roles']['metadata'] == ()
+    _assert_no_generated_artifact_locations(
+        parsed_sidecar,
+        provenance_roles=post_evidence['provenance_roles'],
+        configuration_literal=post_evidence['configuration_literal'],
+        artifact_paths=artifact_paths,
+        sentinel_tokens=sentinel_tokens,
+        allowed_output_filename=abs_destination.name,
+        expected_metadata_config=expected_metadata_config,
+    )
+
+
+def test_rdf_helper_location_omission_rejects_at_location_and_substitutes(tmp_path):
+    """Harness only: verifies _assert_no_generated_artifact_locations catches atLocation and substitutes."""
+    ns = Namespace('urn:evidence:')
+    schema = Namespace('https://schema.org/')
+    src_path = tmp_path / 'src_loc_sentinel' / 'model_src_sentinel.json'
+    meta_path = tmp_path / 'meta_loc_sentinel' / 'metadata.yaml'
+    out_path = tmp_path / 'out_loc_sentinel' / 'result_out_sentinel.ttl'
+    cfg_literal = Literal(f'base_iri: https://example.test/model#\nmetadata_file: {meta_path}\nprovenance: sidecar\n')
+
+    def base_graph():
+        g = Graph()
+        g.add((ONTOLOGY, PROV.wasGeneratedBy, ns.run))
+        g.add((ns.run, RDF.type, PROV.Activity))
+        g.add((ns.run, PROV.used, ns.source))
+        g.add((ns.run, PROV.used, ns.meta))
+        g.add((ns.run, PROV.used, ns.cfg))
+        g.add((ns.source, RDF.type, PROV.Entity))
+        g.add((ns.source, DCTERMS.format, Literal('application/json')))
+        g.add((ns.meta, RDF.type, PROV.Entity))
+        g.add((ns.meta, DCTERMS.format, Literal('application/yaml')))
+        g.add((ns.cfg, RDF.type, PROV.Entity))
+        g.add((ns.cfg, DCTERMS.format, Literal('application/yaml')))
+        g.add((ns.cfg, PROV.value, cfg_literal))
+        g.add((ns.output, RDF.type, PROV.Entity))
+        g.add((ns.output, DCTERMS.isFormatOf, ONTOLOGY))
+        g.add((ns.output, PROV.wasGeneratedBy, ns.run))
+        g.add((ns.output, schema.name, Literal('result_out_sentinel.ttl')))
+        g.add((ns.output, DCTERMS.format, Literal('text/turtle')))
+        return g
+
+    roles = {'activity': (ns.run,), 'source': (ns.source,), 'metadata': (ns.meta,),
+             'configuration': (ns.cfg,), 'output': (ns.output,)}
+    paths = [(src_path, src_path), (meta_path, meta_path), (out_path, out_path)]
+    tokens = ('src_loc_sentinel', 'model_src_sentinel', 'meta_loc_sentinel', 'metadata.yaml',
+              'out_loc_sentinel', 'result_out_sentinel')
+
+    clean = base_graph()
+    _assert_no_generated_artifact_locations(
+        clean, provenance_roles=roles, configuration_literal=cfg_literal,
+        artifact_paths=paths, sentinel_tokens=tokens,
+        allowed_output_filename='result_out_sentinel.ttl',
+        expected_metadata_config=str(meta_path),
+    )
+
+    for bad_triple in (
+        (ns.source, PROV.atLocation, URIRef(src_path.as_uri())),
+        (ns.meta, PROV.atLocation, URIRef(meta_path.as_uri())),
+        (ns.output, PROV.atLocation, URIRef(out_path.as_uri())),
+        (ns.source, RDFS.seeAlso, Literal(str(src_path))),
+        (ns.output, schema.url, URIRef(out_path.as_uri())),
+        (ns.source, DCTERMS.spatial, BNode()),
+        (ns.loc, RDF.type, PROV.Location),
+        (ns.loc, RDF.type, DCTERMS.Location),
+        (ns.output, schema.name, Literal('out_loc_sentinel/result_out_sentinel.ttl')),
+    ):
+        mutated = base_graph()
+        if bad_triple[1] == DCTERMS.spatial:
+            mutated.add((ns.source, DCTERMS.spatial, ns.loc))
+            mutated.add((ns.loc, RDFS.label, Literal(str(src_path))))
+        elif bad_triple[1] == schema.name:
+            mutated.set(bad_triple)
+        else:
+            mutated.add(bad_triple)
+        with pytest.raises(AssertionError):
+            _assert_no_generated_artifact_locations(
+                mutated, provenance_roles=roles, configuration_literal=cfg_literal,
+                artifact_paths=paths, sentinel_tokens=tokens,
+                allowed_output_filename='result_out_sentinel.ttl',
+                expected_metadata_config=str(meta_path),
+            )
 
 
 def _parse_turtle_exact(monkeypatch, source=None, *, data=None):
@@ -993,6 +1333,8 @@ def test_python_explicit_delivery_places_sidecar_and_checks_final_ontology_bytes
     assert delivered.observation.output_format=='turtle'
     assert delivered.observation.output_artifact_evidence
     assert all(triple in graph for triple in delivered.observation.output_artifact_evidence)
+    assert not list(graph.triples((None, PROV.atLocation, None)))
+    assert not list(delivered.observation.ontology.triples((None, PROV.atLocation, None)))
     _checksum(graph,output,destination.read_bytes())
 
 
@@ -1289,6 +1631,9 @@ def test_rdf_helper_provenance_accepts_additional_activity_and_agent_but_rejects
         'source':(ns.source,),'configuration':(ns.configuration,)},configuration_literal=Literal('iri_strategy: id'),
         configuration_controls={'iri_strategy':'id'},configuration_format='yaml')
     _provenance(sample,'embedded',artifact)
+    graph.add((ns.source, PROV.atLocation, URIRef('file:///tmp/input.json')))
+    with pytest.raises(AssertionError):_provenance(sample,'embedded',artifact)
+    graph.remove((ns.source, PROV.atLocation, URIRef('file:///tmp/input.json')))
     graph.set((ns.checksum,SPDX.checksumValue,Literal('0'*64)))
     with pytest.raises(AssertionError):_provenance(sample,'embedded',artifact)
 
@@ -1556,6 +1901,8 @@ def test_ontology_version_iri_sidecar_hashes_final_delivered_bytes(invoke, sourc
         assert isinstance(yaml.safe_load(str(observed.configuration_literal)), dict)
         assert observed.configuration_controls is not None
         assert observed.configuration_controls.get('ontology_version_iri') == version
+        assert not list(sidecar.triples((None, PROV.atLocation, None)))
+        assert not list(ontology.triples((None, PROV.atLocation, None)))
 
 
 def test_os_pathlike_source_and_metadata_file_are_accepted(invoke, source_path, tmp_path):
