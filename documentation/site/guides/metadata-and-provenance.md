@@ -94,7 +94,7 @@ Descriptive citations through `dcterms:source` differ from execution inputs actu
 
 ### Optional automatic enrichment
 
-The seven-field whitelist limits only external-file ingestion. Additional metadata/provenance may be generated when reliably determined from source, ontology, execution, or output context and meaningfully useful. It remains subject to the selected mode, output-file boundary, and explicit omission rules. It cannot indirectly ingest ignored fields or add RDF origin markers solely to distinguish generated relation labels.
+The seven-field whitelist limits only external-file ingestion. Additional metadata or provenance may be generated when reliably determined from the transformation context, source artifact, generated ontology, software execution, or output process and meaningfully useful. This permission remains subject to the selected provenance mode, the sidecar-only output-file boundary, and explicit omission rules: it cannot generate [local filesystem artifact locations](#local-filesystem-locations), indirectly ingest ignored external metadata fields, or add RDF origin markers solely to distinguish generated relation labels.
 
 This permission does not authorize additional annotations solely recording the `participation`, `creation`, `termination`, `participational`, or `manifestation` stereotype declarations. Their [ordinary-mapping](../mapping/relations.md#participation-creation-and-termination) and [partial-mapping](../mapping/relations.md#participational-and-manifestation) boundaries still preserve independently required source descriptions, labels, applicable source-ID annotations, and association-end annotations under their own rules.
 
@@ -115,6 +115,29 @@ For file inputs, SHA-256 covers the **exact bytes read**. For the [required sour
 The final ontology bytes used for that sidecar checksum include the `owl:versionIRI` statement when present. Version identification does not exempt that statement from the existing digest scope.
 
 Do not compute a self-referential digest of embedded provenance. Accepted provenance exclusions remain valid and are not, by themselves, provenance-construction failures. The current version must not introduce canonicalized in-memory source checksums, additional checksum controls, or failure handling for such an extension. Existing input, provenance, and output failure policies remain unchanged.
+
+### Local filesystem locations
+
+In both `embedded` and `sidecar` provenance modes, and through both the CLI and the Python API, DirectKG does not automatically generate `prov:atLocation` statements for local filesystem locations of:
+
+- the source OntoUML JSON file,
+- an explicitly supplied `metadata.yaml` file, or
+- the concrete ontology output artifact in `sidecar` mode.
+
+This omission applies to both relative and absolute local filesystem paths. DirectKG also does not emit substitute or alternative representations of those omitted artifact locations in place of `prov:atLocation`, and [optional automatic enrichment](#optional-automatic-enrichment) cannot reintroduce them. Omitting these location statements is an accepted exclusion, not a provenance-construction failure.
+
+All [required provenance records](#required-provenance-representation) remain in full and differ from this location omission:
+
+- **Artifact entities, links, formats, and checksums:** Provenance retains the execution `prov:Activity`, software identity and version, UTC completion timestamp, ontology generation link (`prov:wasGeneratedBy`), applicable artifact `prov:Entity` nodes and `prov:used` links, serialization formats (`dcterms:format`), and exact-byte SHA-256 SPDX checksums.
+- **Sidecar output filename:** In `sidecar` mode, the concrete ontology output entity retains the ontology output filename, its serialization format, its exact-byte checksum over the final serialized ontology bytes, its `dcterms:isFormatOf` link to the ontology, and its `prov:wasGeneratedBy` relationship to the activity, without adding a local filesystem location.
+- **Effective configuration:** The effective configuration entity still records effective transformation settings in its deterministically serialized YAML literal, which can include a caller-supplied metadata-file path (`--metadata-file` in the CLI or the equivalent Python control) when external metadata was requested. Embedded provenance still excludes concrete output-file information from both the graph and the effective configuration record.
+- **Caller-supplied descriptive metadata:** Source-project annotations and values ingested from an explicitly supplied `metadata.yaml` remain governed by [Descriptive metadata](#descriptive-metadata) and are not filtered or modified by this provenance omission.
+
+Because the effective configuration record can include a caller-supplied metadata path, `sidecar` provenance retains the concrete ontology output filename, and caller-supplied descriptive metadata or source-model text is preserved under its own rules, this omission applies only to automatically generated local filesystem artifact locations in provenance and **does not guarantee path-free RDF output**.
+
+!!! note "Implementation status"
+
+    Omitting automatically generated `prov:atLocation` statements is accepted intended behavior. In the current development implementation (`0.0.0.dev1`), provenance construction still emits `prov:atLocation` `file://` IRIs for the source JSON file, an explicitly supplied `metadata.yaml` file when read, and the concrete ontology output file in `sidecar` mode until the corresponding implementation update is completed.
 
 ## Failure boundaries
 
