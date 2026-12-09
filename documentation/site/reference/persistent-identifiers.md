@@ -21,11 +21,22 @@ W3ID provides HTTP redirects, not the hosted documents or ontology content. Regi
 | Project issue tracker | `https://w3id.org/directkg/issues` |
 | PyPI distribution page (when available) | `https://w3id.org/directkg/pypi` |
 | Latest GitHub release (when available) | `https://w3id.org/directkg/releases/latest` |
+| Specific GitHub release (when available) | `https://w3id.org/directkg/releases/vX.Y.Z` |
 | Current DKGM ontology identity | `https://w3id.org/directkg/vocab/dkgm` |
 | Explicit current Turtle document | `https://w3id.org/directkg/vocab/dkgm/ttl` |
 | Version 0.1.0 DKGM ontology identity | `https://w3id.org/directkg/vocab/dkgm/0.1.0` |
 
 These are **project and vocabulary PIDs**. They are different from the ontology and entity IRIs DirectKG generates for a particular OntoUML model. For the latter, consult [Identifiers and naming](identifiers.md#base-and-ontology-iris).
+
+### Software project and release identifiers
+
+The registered software PIDs serve three distinct roles:
+
+- **Software project PID (`https://w3id.org/directkg/`):** Identifies the OntoUML DirectKG software project as a whole across versions, matching the project identifier in [`CITATION.cff`](https://github.com/pedropaulofb/ontouml-directkg/blob/main/CITATION.cff). Use it to refer to the software project generally rather than to a specific release.
+- **Version-specific release PID pattern (`https://w3id.org/directkg/releases/vX.Y.Z`):** Configured to redirect to the corresponding GitHub release tag (`https://github.com/pedropaulofb/ontouml-directkg/releases/tag/vX.Y.Z`) for a published numeric `X.Y.Z` release. Use the version-specific release PID when citing a specific published software release for reproducibility. Because this is a registered URL pattern rather than evidence of publication, do not present an unpublished release identifier as an available artifact. While OntoUML DirectKG is under development and no numbered software release has been published yet, record the exact development version and Git revision (commit hash) used, as instructed in `CITATION.cff`.
+- **Mutable latest-release PID (`https://w3id.org/directkg/releases/latest`):** Configured to redirect to the latest published GitHub release. Because its target changes whenever a newer release is published, use it for general navigation once a release is available rather than as a version-specific software citation or reproducibility reference.
+
+These software PIDs are distinct from the independently versioned DKGM Vocabulary PIDs (`https://w3id.org/directkg/vocab/dkgm` for the current ontology identity and `https://w3id.org/directkg/vocab/dkgm/X.Y.Z`, without a `v` prefix, for a specific vocabulary release). See [Citing OntoUML DirectKG](../index.md#citing-ontouml-directkg) for software citation guidance and [Mereology and DKGM](../mapping/mereology.md#canonical-vocabulary-and-import) for independent DKGM Vocabulary citation guidance.
 
 ## Registered identifiers
 
@@ -42,13 +53,13 @@ PID paths in these tables are relative to `https://w3id.org/directkg`. Destinati
 
 | PID path / pattern | Resource or purpose | Configured redirect destination | HTTP | Qualification |
 | --- | --- | --- | --- | --- |
-| `/` | Project homepage | `SITE/` | 302 | Same destination as `/docs` |
+| `/` | Project homepage | `SITE/` | 302 | Project PID; same destination as `/docs` |
 | `/docs` | Documentation website | `SITE/` | 302 | Documentation entry point |
 | `/git` | Source repository | `REPO` | 302 | Project source |
 | `/issues` | Project issue tracker | `REPO/issues` | 302 | GitHub issue tracker |
 | `/pypi` | Python distribution page | `https://pypi.org/project/ontouml-directkg/` | 302 | Package availability not guaranteed |
-| `/releases/latest` | Latest GitHub release | `REPO/releases/latest` | 302 | Requires a published release |
-| `/releases/vX.Y.Z` | Specific GitHub release | `REPO/releases/tag/vX.Y.Z` | 302 | Matching tag may not exist |
+| `/releases/latest` | Latest GitHub release | `REPO/releases/latest` | 302 | Mutable target; requires a published release |
+| `/releases/vX.Y.Z` | Specific GitHub release | `REPO/releases/tag/vX.Y.Z` | 302 | Version-specific pattern; matching tag may not exist |
 
 ### Vocabulary and representation identifiers
 
