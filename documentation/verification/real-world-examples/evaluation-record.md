@@ -13,13 +13,20 @@
 - [Approved final model selection and D01 completeness clarification](https://github.com/pedropaulofb/ontouml-directkg/issues/36#issuecomment-7516239786)
 - [Publication pause pending #54 local-path provenance correction](https://github.com/pedropaulofb/ontouml-directkg/issues/36#issuecomment-7519163103)
 - [Resumption authorization following #54 closure](https://github.com/pedropaulofb/ontouml-directkg/issues/36#issuecomment-7546155513)
+- [Coordinator completion assessment — two targeted follow-ups (C1, C2)](https://github.com/pedropaulofb/ontouml-directkg/issues/36#issuecomment-7546934611)
 
 **Public documentation targets:**
 - Website overview (P23): `documentation/site/examples/index.md`
 - Canonical public result packages: `examples/` (`examples/README.md` and per-model directories under `examples/<model>/`)
 - Bounded D06 structural reconciliation: `documentation/specification/documentation-structure.md`
 
-This internal evaluation record resides outside `documentation/site/` so that exact source and execution revisions, model-selection evidence, the pre-#54 historical run record, the 131-case empirical coverage matrix, SHA-256 digests, and review traceability remain preserved internally without cluttering user-facing documentation (DC03, DC07, DC08, DC10, D06). Canonical downloadable artifacts are stored once under `examples/` and referenced rather than duplicated here.
+**Durable internal verification artifacts in this directory:**
+- [`eligible-model-coverage-matrix.csv`](eligible-model-coverage-matrix.csv) — Static potential coverage matrix (`8 eligible models × 131 cases = 1,048 rows`) for the approved final-scenario candidate pool (pre-execution model-selection evidence).
+- [`targeted-solver-results.json`](targeted-solver-results.json) — Minimum-set selection solver outputs comparing the 6-model confirmed baseline, the approved 8-model final scenario (`including_both_health_ri_extracts`), and conditional alternatives.
+- [`targeted-coverage-summary.json`](targeted-coverage-summary.json) — Independent enumeration verifying the confirmed optimum and the verified marginal case gains of the five targeted candidates.
+- [`coverage-matrix.csv`](coverage-matrix.csv) — Empirically verified 131-row execution coverage matrix across the four selected models and nine post-#54 CLI runs.
+
+This internal evaluation record resides outside `documentation/site/` so that exact source and execution revisions, static model-selection evidence, the pre-#54 historical run record, the 131-case empirical coverage matrix, SHA-256 digests, and review traceability remain preserved internally without cluttering user-facing documentation (DC03, DC07, DC08, DC10, D06). Canonical downloadable artifacts are stored once under `examples/` and referenced rather than duplicated here.
 
 ---
 
@@ -83,6 +90,45 @@ Every input file stored under `examples/<model>/input/` was verified byte-for-by
    - **Pre-existing extraction and adaptation history (D01 clarification & D02):** Author-contributed standalone extract from HRIO v2.1.0 containing all 627 non-package declarations of the named Sex and Gender package plus supporting declarations (788 compared non-package declarations total). Pre-existing extract adaptations relative to parent HRIO v2.1.0 consist of 46 generalization list-order differences, description and synonym edits on two classes inside the named package, and scoped supporting-element adjustments outside the named package (three cleared attribute type references, reduced living-status generalization-set membership, and trimmed `Person` property list). Explicitly admitted by the owner (`#issuecomment-7516239786`). Unmodified for this evaluation.
    - **Source declarations:** 1 Project (`Health-RI Ontology`), 14 Packages, 151 Classes (including 2 registered primitive datatypes), 85 Relations, 178 Properties, 293 Generalizations, 81 GeneralizationSets, 45 Diagrams.
    - **Input-contract assessment:** Cleanly passes baseline and supplementary conversions (`completed`, exit code `0`, 0 errors). Historical exporter version unverified.
+
+### 2.3 Eligible-model coverage matrix and minimum-set selection evidence (static potential coverage)
+
+To preserve durable model-selection traceability inside the repository without repeating the Adviser's investigation or duplicating unnecessary archive files (D06, `#issuecomment-7546934611`), the relevant final-scenario selection artifacts from the approved Adviser investigation package `issue36-adviser-investigation-part1-current.zip` (SHA-256 `dd891a8d5de40b479b5870bbccdafd3c1c18a4844a56bb6817b826f7e614a475`) are preserved directly in this directory:
+
+| File | Bytes | SHA-256 | Source in approved Adviser package | Role |
+| --- | ---: | --- | --- | --- |
+| [`eligible-model-coverage-matrix.csv`](eligible-model-coverage-matrix.csv) | 107,296 | `5f2405877c9172012fe1bc7799e862cd541c8450d6ad36ce3e0ebcf5108e7a36` | Exact unmodified 8-model slice (`1,048` rows = `8 × 131`) extracted verbatim from `evidence/coverage-matrix.csv` (SHA-256 `1e9e67567d2d7e196c3065a0eb7becbbd4652d61eb226994f51aac663777c2e1`) | Static source-level model-to-case potential coverage matrix for all 8 eligible candidates in the approved final scenario (`including_both_health_ri_extracts`). |
+| [`targeted-solver-results.json`](targeted-solver-results.json) | 160,482 | `86f843f272979356c97646bf7f0bb24306f6f7b431b3a5e48292e2ec2e0aa87d` | Verbatim copy of `evidence/targeted-solver-results.json` | Minimum-set solver results, objective values, per-run case contributions, unique-to-run cases, covered/uncovered case lists, and mathematical-optimality caveats across `confirmed`, `including_both_health_ri_extracts`, and conditional comparison scenarios. |
+| [`targeted-coverage-summary.json`](targeted-coverage-summary.json) | 4,029 | `bf8d984f8834e4eeb0e06e5b98c849be8e2367ea423a7edf55d3ee280327289a` | Verbatim copy of `evidence/targeted-coverage-summary.json` | Independent enumeration confirming the 5-model / 5-supplement 64-case confirmed optimum, the 6-model `recomputed_confirmed_pool`, and verified marginal case gains and eligibility dispositions of the 5 targeted candidates. |
+
+Redundant historical ZIP archives, helper scripts, full 209-model catalog screening dumps (covering 201 excluded or unresolved models), raw witness JSONL logs, and third-party native inputs from the Adviser package are intentionally **not** copied here.
+
+#### Static potential coverage across the 8 final-scenario eligible models
+
+All 8 models in the approved `including_both_health_ri_extracts` scenario enter the finite minimum-set selection problem: the 6 `confirmed_eligible` models plus the 2 Health-RI extracts explicitly admitted by the owner (`#issuecomment-7516239786`; their `eligible_status` column in `eligible-model-coverage-matrix.csv` retains the Adviser's pre-decision label `unresolved_completeness_scope` verbatim):
+
+| Candidate model | Adviser pre-decision status | Static baseline cases | Static total cases (all profiles) | Unique cases in 8-model pool | Cases beyond selected 4 | Final selection disposition |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| `barcelos2024resiliont` | `confirmed_eligible` | 1 | 52 | 3 (`X17.set`, `X18.custom`, `X18.custom-reject`) | 0 | **Selected** (3 runs) |
+| `oliveira2022rose` | `confirmed_eligible` | 1 | 51 | 4 (`R13.null`, `S10`, `X09.informed`, `X17.multiplicity`) | 0 | **Selected** (3 runs) |
+| `barcelos2026person-birth` | `unresolved_completeness_scope` *(admitted by `#issuecomment-7516239786`)* | 43 | 47 | 12 (`A02`, `A03`, `A04`, `A08.bounded`, `A10`, `C11`, `I02`, `I04.collision`, `N03.property`, `N04`, `R17`, `S05`) | 0 | **Selected** (1 run) |
+| `barcelos2026sex-and-gender` | `unresolved_completeness_scope` *(admitted by `#issuecomment-7516239786`)* | 44 | 51 | 3 (`C09`, `H03.base`, `H03.expansion`) | 0 | **Selected** (2 runs) |
+| `duarte2023dblp` | `confirmed_eligible` | 26 | 32 | 0 | 0 | Not selected (dominated by selected 4) |
+| `jochumsson2026hazard` | `confirmed_eligible` | 18 | 23 | 0 | 0 | Not selected (dominated by selected 4) |
+| `oliveira2026mortgage` | `confirmed_eligible` | 24 | 28 | 0 | 0 | Not selected (dominated by selected 4) |
+| `silva2026affective-learning` | `confirmed_eligible` | 25 | 30 | 0 | 0 | Not selected (dominated by selected 4) |
+
+Across all 8 eligible models, the static union is **81 of 131** cases. Each of the 4 selected models contributes strictly unique cases within the 8-model pool (cannot be replaced by any subset of the remaining 7 candidates), while the 4 non-selected eligible models add **0** cases beyond the selected 4.
+
+#### Minimum-set scenario comparison (`targeted-solver-results.json`)
+
+| Solver scenario | Candidate pool size | Static potential cases (/ 131) | Gain vs. confirmed | Selected models | Baseline runs | Supplementary runs | Total runs | Status |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `confirmed` (recomputed baseline) | 6 | 64 | 0 | 5 | 5 | 5 | 10 | Superseded baseline (`barcelos2024resiliont`, `duarte2023dblp`, `oliveira2022rose`, `oliveira2026mortgage`, `silva2026affective-learning`) |
+| `including_both_health_ri_extracts` | 8 | **81** | **+17** | **4** | **4** | **5** | **9** | **Approved final plan** (`#issuecomment-7516239786`): `barcelos2024resiliont`, `oliveira2022rose`, `barcelos2026person-birth`, `barcelos2026sex-and-gender` |
+| `including_all_five_targets` *(counterfactual)* | 11 | 96 | +32 | 7 | 7 | 7 | 14 | Conditional counterfactual only (includes 3 unresolved rights/completeness holds: `lindeberg2022simple-ontorights`, `pinheiro2024api`, `cheng2026rojm`) |
+
+**Static potential coverage vs. empirically verified coverage:** The three Adviser artifacts preserved above (`eligible-model-coverage-matrix.csv`, `targeted-solver-results.json`, and `targeted-coverage-summary.json`) record **read-only static source-level potential coverage** over the finite candidate pool prior to running DirectKG (carrying the Adviser's explicit caveat that mathematical optimality holds only for the supplied reviewed coverage/eligibility data and represents no executed conversion). **Empirically verified execution coverage** from actually running `ontouml-directkg` `0.0.0.dev1` at `5469810e73f31ea7406cf3d97f11df5ef6685c9a` on the 4 selected models across all 9 approved runs is recorded separately in [`coverage-matrix.csv`](coverage-matrix.csv) (§5.2), where all 81 static targets were empirically verified with 0 failures and 50 cases remain unavailable.
 
 ---
 
@@ -175,7 +221,7 @@ Notes:
 
 ### 5.2 Empirical transformation-case coverage matrix (131 selection targets)
 
-The complete 131-row empirical coverage matrix extending the Adviser's selection inventory is recorded in [`coverage-matrix.csv`](coverage-matrix.csv). Every exercised case was verified programmatically against the actual post-#54 delivered RDF graphs and JSON diagnostics reports:
+The complete 131-row **empirical** coverage matrix for the four selected models and nine post-#54 executions is recorded in [`coverage-matrix.csv`](coverage-matrix.csv), distinct from the **static potential** 8-model selection matrix preserved in [`eligible-model-coverage-matrix.csv`](eligible-model-coverage-matrix.csv) (§2.3). Every exercised case was verified programmatically against the actual post-#54 delivered RDF graphs and JSON diagnostics reports:
 
 | D05 Disposition | Count | Share of 131 | Breakdown |
 | --- | ---: | ---: | --- |

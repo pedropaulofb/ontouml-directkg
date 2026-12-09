@@ -4,7 +4,7 @@ This result package documents OntoUML DirectKG (`ontouml-directkg` `0.0.0.dev1`)
 
 ## Source model, attribution, and licensing
 
-- **Source catalog entry:** [OntoUML/UFO Catalog — `oliveira2022rose`](https://github.com/OntoUML/ontouml-models/tree/main/models/oliveira2022rose)
+- **Source catalog entry:** [OntoUML/UFO Catalog — `oliveira2022rose`](https://github.com/OntoUML/ontouml-models/tree/master/models/oliveira2022rose)
 - **Upstream repository:** [unibz-core/security-ontology](https://github.com/unibz-core/security-ontology)
 - **Authors:** Ítalo Oliveira, Tiago Prince Sales, Riccardo Baratella, Mattia Fumagalli, and Giancarlo Guizzardi
 - **Bibliographic reference:** Oliveira, Í., Sales, T. P., Baratella, R., Fumagalli, M., & Guizzardi, G. (2022). *An Ontology of Security from a Risk Treatment Perspective*. In *Proceedings of the 41st International Conference on Conceptual Modeling (ER 2022)* ([DOI: 10.1007/978-3-031-17995-2_26](https://doi.org/10.1007/978-3-031-17995-2_26)).

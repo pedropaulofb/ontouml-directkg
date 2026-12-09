@@ -4,7 +4,7 @@ This result package documents OntoUML DirectKG (`ontouml-directkg` `0.0.0.dev1`)
 
 ## Source model, attribution, and licensing
 
-- **Source catalog entry:** [OntoUML/UFO Catalog — `barcelos2024resiliont`](https://github.com/OntoUML/ontouml-models/tree/main/models/barcelos2024resiliont)
+- **Source catalog entry:** [OntoUML/UFO Catalog — `barcelos2024resiliont`](https://github.com/OntoUML/ontouml-models/tree/master/models/barcelos2024resiliont)
 - **Upstream repository:** [ResiliOnt on GitHub](https://w3id.org/resiliont/git) (OntoUML v0.7.0 archive)
 - **Authors:** Pedro Paulo F. Barcelos, Rodrigo F. Calhau, Ítalo Oliveira, Tiago Prince Sales, Frederik Gailly, Geert Poels, and Giancarlo Guizzardi
 - **Bibliographic reference:** Barcelos, P. P. F., Calhau, R. F., Oliveira, Í., Sales, T. P., Gailly, F., Poels, G., & Guizzardi, G. (2024). *Ontological Foundations of Resilience*. In *Proceedings of the 43rd International Conference on Conceptual Modeling (ER 2024)*.

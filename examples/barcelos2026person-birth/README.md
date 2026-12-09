@@ -4,7 +4,7 @@ This result package documents the OntoUML DirectKG (`ontouml-directkg` `0.0.0.de
 
 ## Source model, attribution, and licensing
 
-- **Source catalog entry:** [OntoUML/UFO Catalog — `barcelos2026person-birth`](https://github.com/OntoUML/ontouml-models/tree/main/models/barcelos2026person-birth)
+- **Source catalog entry:** [OntoUML/UFO Catalog — `barcelos2026person-birth`](https://github.com/OntoUML/ontouml-models/tree/master/models/barcelos2026person-birth)
 - **Parent ontology and initiative:** [Health-RI Semantic Interoperability Initiative](https://w3id.org/health-ri/semantic-interoperability) — Health-RI Ontology (HRIO v2.0.0; archive [DOI: 10.5281/zenodo.20219613](https://doi.org/10.5281/zenodo.20219613))
 - **Contributors:** Health-RI Semantic Interoperability Initiative and catalog-listed contributors: Pedro Paulo F. Barcelos, Niek van Ulzen, Reinier Groeneveld, Ana Konrad, Qasim Khalid, Shuxin Zhang, Annemarie Trompert, and Janet Vos
 - **Bibliographic reference:** Barcelos, P. P. F., van Ulzen, N., Groeneveld, R., Konrad, A., Khalid, Q., Zhang, S., Trompert, A., & Vos, J. (2026). *Enabling Semantic Traceability in Health Data: The Health-RI Semantic Interoperability Initiative*. In *Proceedings of the 17th International Conference on Semantic Web Applications and Tools for Health Care and Life Sciences (SWAT4HCLS 2026)*.

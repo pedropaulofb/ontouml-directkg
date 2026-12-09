@@ -1,0 +1,166 @@
+{
+  "confirmed_enumeration": {
+    "case_union_size": 64,
+    "minimum_models": 5,
+    "minimum_supplements": 5,
+    "minimum_size_covers": [
+      [
+        "barcelos2024resiliont",
+        "duarte2023dblp",
+        "oliveira2022rose",
+        "oliveira2026mortgage",
+        "silva2026affective-learning"
+      ]
+    ]
+  },
+  "recomputed_confirmed_pool": [
+    "barcelos2024resiliont",
+    "duarte2023dblp",
+    "jochumsson2026hazard",
+    "oliveira2022rose",
+    "oliveira2026mortgage",
+    "silva2026affective-learning"
+  ],
+  "targeted_candidates": {
+    "lindeberg2022simple-ontorights": {
+      "catalog_json_blob": "9c3ddda8429960feb946767cb09b53528137173e",
+      "compatibility": "bounded_style_static_pass",
+      "counts": {
+        "Project": 1,
+        "Package": 11,
+        "Class": 61,
+        "Property": 344,
+        "Literal": 55,
+        "Generalization": 11,
+        "Relation": 68
+      },
+      "case_count_over_all_profiles": 59,
+      "marginal_case_count": 16,
+      "marginal_cases": [
+        "A02",
+        "A03",
+        "A08.minimum",
+        "A10",
+        "A14",
+        "C11",
+        "C12.empty",
+        "I02",
+        "I04.collision",
+        "N03.property",
+        "N04",
+        "R08",
+        "R09",
+        "S04",
+        "S13",
+        "X04"
+      ],
+      "eligibility": "unresolved_original_grant_scope"
+    },
+    "barcelos2026person-birth": {
+      "catalog_json_blob": "d93b019d642e3026bce075cf9feea90c7c0aafca",
+      "compatibility": "bounded_style_static_pass",
+      "counts": {
+        "Project": 1,
+        "Package": 5,
+        "Class": 20,
+        "Generalization": 9,
+        "Property": 59,
+        "Literal": 12,
+        "Relation": 12,
+        "GeneralizationSet": 3
+      },
+      "case_count_over_all_profiles": 47,
+      "marginal_case_count": 14,
+      "marginal_cases": [
+        "A02",
+        "A03",
+        "A04",
+        "A08.bounded",
+        "A08.exact",
+        "A10",
+        "C11",
+        "G06",
+        "I02",
+        "I04.collision",
+        "N03.property",
+        "N04",
+        "R17",
+        "S05"
+      ],
+      "eligibility": "unresolved_completeness_scope"
+    },
+    "pinheiro2024api": {
+      "catalog_json_blob": "1dc4fb402f760bbacb812e5957cad25dd26c1cf9",
+      "compatibility": "best_effort_required",
+      "counts": {
+        "Project": 1,
+        "Package": 5,
+        "Class": 28,
+        "Property": 93,
+        "Generalization": 7,
+        "Relation": 34
+      },
+      "case_count_over_all_profiles": 53,
+      "marginal_case_count": 12,
+      "marginal_cases": [
+        "A02",
+        "A08.exact",
+        "A10",
+        "I02",
+        "N03.property",
+        "R09",
+        "R11",
+        "S13",
+        "X01",
+        "X05",
+        "X06",
+        "X17.endpoint"
+      ],
+      "eligibility": "unresolved_original_grant_scope"
+    },
+    "barcelos2026sex-and-gender": {
+      "catalog_json_blob": "8a055da54d0b150f125726b2a5e3fef269ba90be",
+      "compatibility": "bounded_style_static_pass",
+      "counts": {
+        "Project": 1,
+        "Package": 14,
+        "Class": 151,
+        "Generalization": 293,
+        "GeneralizationSet": 81,
+        "Relation": 85,
+        "Property": 178
+      },
+      "case_count_over_all_profiles": 51,
+      "marginal_case_count": 5,
+      "marginal_cases": [
+        "A08.exact",
+        "C09",
+        "G06",
+        "H03.base",
+        "H03.expansion"
+      ],
+      "eligibility": "unresolved_completeness_scope"
+    },
+    "cheng2026rojm": {
+      "catalog_json_blob": "419c04d020709fedcc3b6115ece5ec11c90cbc19",
+      "compatibility": "bounded_style_static_pass",
+      "counts": {
+        "Project": 1,
+        "Package": 4,
+        "Class": 38,
+        "Property": 59,
+        "Generalization": 31,
+        "Relation": 29,
+        "GeneralizationSet": 1
+      },
+      "case_count_over_all_profiles": 45,
+      "marginal_case_count": 3,
+      "marginal_cases": [
+        "A11",
+        "H02",
+        "S04"
+      ],
+      "eligibility": "unresolved_completeness_scope"
+    }
+  }
+}
