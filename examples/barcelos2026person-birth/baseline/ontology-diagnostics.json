@@ -1,0 +1,771 @@
+{
+  "outcome": "completed",
+  "diagnostics": [
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[0]",
+          "identifier": "tH1usemAUygeIx7d",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[1]",
+          "identifier": "KIdusemAUygeIx74",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[0]",
+          "identifier": "F8JTHJmAUygeKycT",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[1]",
+          "identifier": "sujbHJmAUygeKynN",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[2]",
+          "identifier": "X4jkZFmGAqAEHA_Z",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[3]",
+          "identifier": "Zw9yWTmAUygefikD",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[4]",
+          "identifier": "PloKWTmAUygefikm",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[0]",
+          "identifier": "G9JsEemAUygeIxAG",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[0]",
+          "identifier": "6RcBHJmAUygeKxim",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[1]",
+          "identifier": "V8iRHJmAUygeKxqh",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[2]",
+          "identifier": "sbGxHJmAUygeKxu9",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[3]",
+          "identifier": "UlmxHJmAUygeKxvI",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[4]",
+          "identifier": "tVntmTmAUygefhRS",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[5]",
+          "identifier": "AsiCWTmAUygefiio",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[6]",
+          "identifier": "4j7RWTmAUygefix_",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[7]",
+          "identifier": "rWXRWTmAUygefiyK",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[8]",
+          "identifier": "EiY5WTmAUygefi52",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[9]",
+          "identifier": "c9k5WTmAUygefi6B",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "DERIVED_STATUS_ANNOTATION",
+      "message": "isDerived=true is preserved as an annotation; the annotation itself supplies no derivation rule.",
+      "effect": "Attribute and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[0].properties[0]",
+          "identifier": "GyDpKTmGAqAEHBv.",
+          "element_type": "Property"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "DERIVED_STATUS_ANNOTATION",
+      "message": "isDerived=true is preserved as an annotation; the annotation itself supplies no derivation rule.",
+      "effect": "Attribute and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[0].properties[1]",
+          "identifier": "8KBbHJmAUygeKymZ",
+          "element_type": "Property"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "DERIVED_STATUS_ANNOTATION",
+      "message": "isDerived=true is preserved as an annotation; the annotation itself supplies no derivation rule.",
+      "effect": "Attribute and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[0].properties[2]",
+          "identifier": "E9X5KTmGAqAEHCNE",
+          "element_type": "Property"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "DERIVED_STATUS_ANNOTATION",
+      "message": "isDerived=true is preserved as an annotation; the annotation itself supplies no derivation rule.",
+      "effect": "Attribute and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[0].properties[3]",
+          "identifier": "JDcnKTmGAqAEHCRe",
+          "element_type": "Property"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "DERIVED_STATUS_ANNOTATION",
+      "message": "isDerived=true is preserved as an annotation; the annotation itself supplies no derivation rule.",
+      "effect": "Attribute and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[0].properties[4]",
+          "identifier": "NOglWTmAUygefi9q",
+          "element_type": "Property"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "DERIVED_STATUS_ANNOTATION",
+      "message": "isDerived=true is preserved as an annotation; the annotation itself supplies no derivation rule.",
+      "effect": "Attribute and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[0].properties[5]",
+          "identifier": "7HylWTmAUygefi.B",
+          "element_type": "Property"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "DERIVED_STATUS_ANNOTATION",
+      "message": "isDerived=true is preserved as an annotation; the annotation itself supplies no derivation rule.",
+      "effect": "Attribute and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[0].properties[6]",
+          "identifier": "FtGlWTmAUygefi.G",
+          "element_type": "Property"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "DERIVED_STATUS_ANNOTATION",
+      "message": "isDerived=true is preserved as an annotation; the annotation itself supplies no derivation rule.",
+      "effect": "Attribute and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[7].properties[0]",
+          "identifier": "AAsJWTmAUygefi1o",
+          "element_type": "Property"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "DERIVED_STATUS_ANNOTATION",
+      "message": "isDerived=true is preserved as an annotation; the annotation itself supplies no derivation rule.",
+      "effect": "Attribute and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[7].properties[1]",
+          "identifier": "LniJWTmAUygefi1s",
+          "element_type": "Property"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "DERIVED_STATUS_ANNOTATION",
+      "message": "isDerived=true is preserved as an annotation; the annotation itself supplies no derivation rule.",
+      "effect": "Attribute and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[9].properties[0]",
+          "identifier": "BAR5WTmAUygefi66",
+          "element_type": "Property"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Primary property and comment retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[6]",
+          "identifier": "48EaWTmAUygefimR",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "UNMAPPED_RELATION_STEREOTYPE",
+      "message": "The characterization relation semantics are only partially translated.",
+      "effect": "Ordinary relation mappings and applicable axioms are retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[6]",
+          "identifier": "48EaWTmAUygefimR",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": "https://example.org/directkg/examples/barcelos2026person-birth#is_address_of"
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Primary property and comment retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[1]",
+          "identifier": "npU9HJmAUygeKyVj",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "UNMAPPED_RELATION_STEREOTYPE",
+      "message": "Creation semantics are only partially translated.",
+      "effect": "Ordinary relation mappings are retained; no additional axioms or stereotype-declaration annotations are supplied solely by this stereotype.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[1]",
+          "identifier": "npU9HJmAUygeKyVj",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": "https://example.org/directkg/examples/barcelos2026person-birth#is_born_in_Person"
+    },
+    {
+      "severity": "INFO",
+      "code": "DERIVED_STATUS_ANNOTATION",
+      "message": "isDerived=true is preserved as an annotation; the annotation itself supplies no derivation rule.",
+      "effect": "Primary property and comment retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[2]",
+          "identifier": "C4E2eTmGAqAEHBp3",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Primary property and comment retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[2]",
+          "identifier": "C4E2eTmGAqAEHBp3",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "UNMAPPED_RELATION_STEREOTYPE",
+      "message": "Creation semantics are only partially translated.",
+      "effect": "Ordinary relation mappings are retained; no additional axioms or stereotype-declaration annotations are supplied solely by this stereotype.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[2]",
+          "identifier": "C4E2eTmGAqAEHBp3",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": "https://example.org/directkg/examples/barcelos2026person-birth#is_born_in_Birth"
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Primary property and comment retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[17]",
+          "identifier": "Dsk5HJmAUygeKx9H",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "UNMAPPED_RELATION_STEREOTYPE",
+      "message": "The mediation relation semantics are only partially translated.",
+      "effect": "Ordinary relation mappings and applicable axioms are retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[17]",
+          "identifier": "Dsk5HJmAUygeKx9H",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": "https://example.org/directkg/examples/barcelos2026person-birth#has_genetic_mother"
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Primary property and comment retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[18]",
+          "identifier": "aZk5HJmAUygeKx9R",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "UNMAPPED_RELATION_STEREOTYPE",
+      "message": "The mediation relation semantics are only partially translated.",
+      "effect": "Ordinary relation mappings and applicable axioms are retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[18]",
+          "identifier": "aZk5HJmAUygeKx9R",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": "https://example.org/directkg/examples/barcelos2026person-birth#has_genetic_father"
+    },
+    {
+      "severity": "INFO",
+      "code": "DERIVED_STATUS_ANNOTATION",
+      "message": "isDerived=true is preserved as an annotation; the annotation itself supplies no derivation rule.",
+      "effect": "Primary property and comment retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[19]",
+          "identifier": "__sFHJmAUygeKyGI",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Primary property and comment retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[19]",
+          "identifier": "__sFHJmAUygeKyGI",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "DERIVED_STATUS_ANNOTATION",
+      "message": "isDerived=true is preserved as an annotation; the annotation itself supplies no derivation rule.",
+      "effect": "Primary property and comment retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[20]",
+          "identifier": "iqGFHJmAUygeKyGo",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Primary property and comment retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[20]",
+          "identifier": "iqGFHJmAUygeKyGo",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Primary property and comment retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[21]",
+          "identifier": "byi9mTmAUygefhUo",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "UNMAPPED_RELATION_STEREOTYPE",
+      "message": "The mediation relation semantics are only partially translated.",
+      "effect": "Ordinary relation mappings and applicable axioms are retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[21]",
+          "identifier": "byi9mTmAUygefhUo",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": "https://example.org/directkg/examples/barcelos2026person-birth#has_gestational_carrier"
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Primary property and comment retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[22]",
+          "identifier": "lY3jmTmAUygefh8W",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "UNMAPPED_RELATION_STEREOTYPE",
+      "message": "Participation semantics are only partially translated.",
+      "effect": "Ordinary relation mappings are retained; no additional axioms or stereotype-declaration annotations are supplied solely by this stereotype.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[22]",
+          "identifier": "lY3jmTmAUygefh8W",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": "https://example.org/directkg/examples/barcelos2026person-birth#participates_in"
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Primary property and comment retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[23]",
+          "identifier": "pMiTmTmAUygefh.E",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "UNMAPPED_RELATION_STEREOTYPE",
+      "message": "The mediation relation semantics are only partially translated.",
+      "effect": "Ordinary relation mappings and applicable axioms are retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[23]",
+          "identifier": "pMiTmTmAUygefh.E",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": "https://example.org/directkg/examples/barcelos2026person-birth#has_subject_person"
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Primary property and comment retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[24]",
+          "identifier": "XrBGWTmAUygefiu1",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "UNMAPPED_RELATION_STEREOTYPE",
+      "message": "The characterization relation semantics are only partially translated.",
+      "effect": "Ordinary relation mappings and applicable axioms are retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[24]",
+          "identifier": "XrBGWTmAUygefiu1",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": "https://example.org/directkg/examples/barcelos2026person-birth#happened_in"
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Primary property and comment retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[25]",
+          "identifier": "3gxxWTmAUygefizt",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "UNMAPPED_RELATION_STEREOTYPE",
+      "message": "Participational semantics are only partially translated.",
+      "effect": "Ordinary relation mappings and the accepted asymmetry compatibility gate remain applicable; no further stereotype-only axioms or declaration annotations are supplied.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[25]",
+          "identifier": "3gxxWTmAUygefizt",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": "https://example.org/directkg/examples/barcelos2026person-birth#is_component_of"
+    },
+    {
+      "severity": "INFO",
+      "code": "SINGLETON_COMPLETENESS",
+      "message": "Singleton completeness makes the general and specific relation extensions equivalent while their identifiers remain distinct.",
+      "effect": "Reverse subproperty inclusion emitted; forward inclusion retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[16]",
+          "identifier": "rO1FeTmGAqAEHBVa",
+          "element_type": "GeneralizationSet"
+        },
+        {
+          "path": "$.model.contents[2].contents[2]",
+          "identifier": "C4E2eTmGAqAEHBp3",
+          "element_type": "Relation"
+        },
+        {
+          "path": "$.model.contents[2].contents[1]",
+          "identifier": "npU9HJmAUygeKyVj",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "outcome": "aborted",
+  "diagnostics": [
+    {
+      "severity": "ERROR",
+      "code": "MISSING_STEREOTYPE",
+      "message": "Missing stereotype on Relation.",
+      "effect": "Conversion aborted by the stereotype policy.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[46]",
+          "identifier": "MN6.ne6GAqAC6glL",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    }
+  ]
+}

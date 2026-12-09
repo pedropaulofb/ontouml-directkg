@@ -1,0 +1,999 @@
+@prefix : <https://example.org/directkg/examples/barcelos2026person-birth#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/directkg/examples/barcelos2026person-birth> a owl:Ontology ;
+    rdfs:label "Health-RI Ontology" ;
+    owl:imports <https://w3id.org/directkg/vocab/dkgm> .
+
+:end_Multiple_Birth a owl:ObjectProperty ;
+    rdfs:label "end" ;
+    dcterms:identifier "LniJWTmAUygefi1s" ;
+    rdfs:comment "OntoUML attribute isDerived: true."@en ;
+    rdfs:domain :Multiple_Birth ;
+    rdfs:range :OffsetDateTime .
+
+:start_Multiple_Birth a owl:ObjectProperty ;
+    rdfs:label "start" ;
+    dcterms:identifier "AAsJWTmAUygefi1o" ;
+    rdfs:comment "OntoUML attribute isDerived: true."@en ;
+    rdfs:domain :Multiple_Birth ;
+    rdfs:range :OffsetDateTime .
+
+:birth_city_or_location a owl:DatatypeProperty ;
+    rdfs:label "birth city or location" ;
+    dcterms:identifier "FtGlWTmAUygefi.G" ;
+    rdfs:comment "OntoUML attribute isDerived: true."@en ;
+    rdfs:domain :Person ;
+    rdfs:range xsd:string .
+
+:birth_country a owl:DatatypeProperty ;
+    rdfs:label "birth country" ;
+    dcterms:identifier "7HylWTmAUygefi.B" ;
+    rdfs:comment "OntoUML attribute isDerived: true."@en ;
+    rdfs:domain :Person ;
+    rdfs:range xsd:string .
+
+:birth_date a owl:ObjectProperty ;
+    rdfs:label "birth date" ;
+    dcterms:identifier "8KBbHJmAUygeKymZ" ;
+    rdfs:comment "OntoUML attribute isDerived: true."@en ;
+    rdfs:domain :Person ;
+    rdfs:range :Date .
+
+:birth_date_time a owl:ObjectProperty ;
+    rdfs:label "birth date-time" ;
+    dcterms:identifier "GyDpKTmGAqAEHBv." ;
+    rdfs:comment "OntoUML attribute isDerived: true."@en ;
+    rdfs:domain :Person ;
+    rdfs:range :OffsetDateTime .
+
+:birth_place_address a owl:ObjectProperty ;
+    rdfs:label "birth place address" ;
+    dcterms:identifier "NOglWTmAUygefi9q" ;
+    rdfs:comment "OntoUML attribute isDerived: true."@en ;
+    rdfs:domain :Person ;
+    rdfs:range :Address .
+
+:birth_position a owl:DatatypeProperty ;
+    rdfs:label "birth position" ;
+    dcterms:identifier "BAR5WTmAUygefi66" ;
+    rdfs:comment "OntoUML attribute isDerived: true."@en ;
+    rdfs:domain :Multiple_Birth_Component ;
+    rdfs:range xsd:int .
+
+:birth_year a owl:DatatypeProperty ;
+    rdfs:label "birth year" ;
+    dcterms:identifier "E9X5KTmGAqAEHCNE" ;
+    rdfs:comment "OntoUML attribute isDerived: true."@en ;
+    rdfs:domain :Person ;
+    rdfs:range xsd:int .
+
+:building_name a owl:DatatypeProperty ;
+    rdfs:label "building name" ;
+    dcterms:identifier ".KuaWTmAUygefinp" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :Address ;
+    rdfs:range xsd:string .
+
+:care_of a owl:DatatypeProperty ;
+    rdfs:label "care of" ;
+    dcterms:identifier "nHpaWTmAUygefioB" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :Address ;
+    rdfs:range xsd:string .
+
+:city_or_location a owl:DatatypeProperty ;
+    rdfs:label "city or location" ;
+    dcterms:identifier "FoFaWTmAUygefioN" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :Address ;
+    rdfs:range xsd:string .
+
+:country a owl:DatatypeProperty ;
+    rdfs:label "country" ;
+    dcterms:identifier "9JDaWTmAUygefioj" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :Address ;
+    rdfs:range xsd:string .
+
+:country_code a owl:DatatypeProperty ;
+    rdfs:label "country code" ;
+    dcterms:identifier "yGJ6WTmAUygefirw" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :Address ;
+    rdfs:range xsd:string .
+
+:current_age a owl:DatatypeProperty ;
+    rdfs:label "current age" ;
+    dcterms:identifier "JDcnKTmGAqAEHCRe" ;
+    rdfs:comment "OntoUML attribute isDerived: true."@en ;
+    rdfs:domain :Person ;
+    rdfs:range xsd:int .
+
+:date a owl:ObjectProperty ;
+    rdfs:label "date" ;
+    dcterms:identifier "wl4EZFmGAqAEHA.K" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :OffsetDateTime ;
+    rdfs:range :Date .
+
+:day a owl:DatatypeProperty ;
+    rdfs:label "day" ;
+    dcterms:identifier "BwHbHJmAUygeKyno" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :Date ;
+    rdfs:range xsd:int .
+
+:district_or_neighborhood a owl:DatatypeProperty ;
+    rdfs:label "district or neighborhood" ;
+    dcterms:identifier "pQNaWTmAUygefiob" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :Address ;
+    rdfs:range xsd:string .
+
+:end_Single_Birth a owl:ObjectProperty ;
+    rdfs:label "end" ;
+    dcterms:identifier "W3fxWTmAUygefi09" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :Single_Birth ;
+    rdfs:range :OffsetDateTime .
+
+:floor a owl:DatatypeProperty ;
+    rdfs:label "floor" ;
+    dcterms:identifier "nARaWTmAUygefinx" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :Address ;
+    rdfs:range xsd:string .
+
+:hour a owl:DatatypeProperty ;
+    rdfs:label "hour" ;
+    dcterms:identifier "JHVTHJmAUygeKyci" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :OffsetDateTime ;
+    rdfs:range xsd:int .
+
+:house_number a owl:DatatypeProperty ;
+    rdfs:label "house number" ;
+    dcterms:identifier "nF2aWTmAUygefinh" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :Address ;
+    rdfs:range xsd:string .
+
+:house_number_extension a owl:DatatypeProperty ;
+    rdfs:label "house number extension" ;
+    dcterms:identifier "BGOaWTmAUygefinl" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :Address ;
+    rdfs:range xsd:string .
+
+:inverseOfHappened_in a owl:ObjectProperty ;
+    dcterms:identifier "XrBGWTmAUygefiu2" ;
+    rdfs:domain :Birth_Place ;
+    rdfs:range :Birth ;
+    owl:inverseOf :happened_in .
+
+:inverseOfHas_genetic_father a owl:ObjectProperty ;
+    dcterms:identifier "aZk5HJmAUygeKx9S" ;
+    rdfs:domain :Birth_Biological_Provenance ;
+    rdfs:range :Genetic_Father ;
+    owl:inverseOf :has_genetic_father .
+
+:inverseOfHas_genetic_mother a owl:ObjectProperty ;
+    dcterms:identifier "Dsk5HJmAUygeKx9I" ;
+    rdfs:domain :Birth_Biological_Provenance ;
+    rdfs:range :Genetic_Mother ;
+    owl:inverseOf :has_genetic_mother .
+
+:inverseOfHas_gestational_carrier a owl:ObjectProperty ;
+    dcterms:identifier "byi9mTmAUygefhUp" ;
+    rdfs:domain :Birth_Biological_Provenance ;
+    rdfs:range :Gestational_Carrier ;
+    owl:inverseOf :has_gestational_carrier .
+
+:inverseOfHas_subject_person a owl:ObjectProperty ;
+    dcterms:identifier "pMiTmTmAUygefh.F" ;
+    rdfs:domain :Person ;
+    rdfs:range :Birth_Biological_Provenance ;
+    owl:inverseOf :has_subject_person .
+
+:inverseOfIs_address_of a owl:ObjectProperty ;
+    dcterms:identifier "48EaWTmAUygefimS" ;
+    rdfs:domain :Addressable_Place ;
+    rdfs:range :Address ;
+    owl:inverseOf :is_address_of .
+
+:inverseOfIs_component_of a owl:ObjectProperty ;
+    dcterms:identifier "3gxxWTmAUygefizu" ;
+    rdfs:domain :Single_Birth ;
+    rdfs:range :Multiple_Birth_Component ;
+    owl:inverseOf :is_component_of .
+
+:inverseOfIs_genetic_father_of a owl:ObjectProperty ;
+    dcterms:identifier "iqGFHJmAUygeKyGp" ;
+    rdfs:domain :Person ;
+    rdfs:range :Genetic_Father ;
+    owl:inverseOf :is_genetic_father_of .
+
+:inverseOfIs_genetic_mother_of a owl:ObjectProperty ;
+    dcterms:identifier "__sFHJmAUygeKyGJ" ;
+    rdfs:domain :Person ;
+    rdfs:range :Genetic_Mother ;
+    owl:inverseOf :is_genetic_mother_of .
+
+:inverseOfParticipates_in a owl:ObjectProperty ;
+    dcterms:identifier "lY3jmTmAUygefh8X" ;
+    rdfs:domain :Birth ;
+    rdfs:range :Gestational_Carrier ;
+    owl:inverseOf :participates_in .
+
+:minute a owl:DatatypeProperty ;
+    rdfs:label "minute" ;
+    dcterms:identifier "BNDTHJmAUygeKyc0" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :OffsetDateTime ;
+    rdfs:range xsd:int .
+
+:month a owl:ObjectProperty ;
+    rdfs:label "month" ;
+    dcterms:identifier "y87bHJmAUygeKynl" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :Date ;
+    rdfs:range :Month .
+
+:nanosecond a owl:DatatypeProperty ;
+    rdfs:label "nanosecond" ;
+    dcterms:identifier "I73THJmAUygeKydC" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :OffsetDateTime ;
+    rdfs:range xsd:int .
+
+:post_office_box a owl:DatatypeProperty ;
+    rdfs:label "post office box" ;
+    dcterms:identifier "x.ZaWTmAUygefioF" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :Address ;
+    rdfs:range xsd:string .
+
+:postal_code a owl:DatatypeProperty ;
+    rdfs:label "postal code" ;
+    dcterms:identifier ".W5aWTmAUygefioJ" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :Address ;
+    rdfs:range xsd:string .
+
+:region_or_state a owl:DatatypeProperty ;
+    rdfs:label "region or state" ;
+    dcterms:identifier "nG9aWTmAUygefiof" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :Address ;
+    rdfs:range xsd:string .
+
+:second a owl:DatatypeProperty ;
+    rdfs:label "second" ;
+    dcterms:identifier "DsjTHJmAUygeKyc3" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :OffsetDateTime ;
+    rdfs:range xsd:int .
+
+:start_Single_Birth a owl:ObjectProperty ;
+    rdfs:label "start" ;
+    dcterms:identifier "_SvxWTmAUygefi04" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :Single_Birth ;
+    rdfs:range :OffsetDateTime .
+
+:street_name a owl:DatatypeProperty ;
+    rdfs:label "street name" ;
+    dcterms:identifier "DnWaWTmAUygefind" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :Address ;
+    rdfs:range xsd:string .
+
+:unit_designator a owl:DatatypeProperty ;
+    rdfs:label "unit designator" ;
+    dcterms:identifier "lmeaWTmAUygefint" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :Address ;
+    rdfs:range xsd:string .
+
+:utcOffsetMinutes a owl:DatatypeProperty ;
+    rdfs:label "utcOffsetMinutes" ;
+    dcterms:identifier "awvTHJmAUygeKydF" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :OffsetDateTime ;
+    rdfs:range xsd:int .
+
+:year a owl:DatatypeProperty ;
+    rdfs:label "year" ;
+    dcterms:identifier "hvrbHJmAUygeKyna" ;
+    rdfs:comment "OntoUML attribute isDerived: false."@en ;
+    rdfs:domain :Date ;
+    rdfs:range xsd:int .
+
+:Month_April a owl:NamedIndividual,
+        :Month ;
+    rdfs:label "April" ;
+    dcterms:identifier "4MQUZFmGAqAEHBAO" .
+
+:Month_August a owl:NamedIndividual,
+        :Month ;
+    rdfs:label "August" ;
+    dcterms:identifier "aoEUZFmGAqAEHBAY" .
+
+:Month_December a owl:NamedIndividual,
+        :Month ;
+    rdfs:label "December" ;
+    dcterms:identifier "sssUZFmGAqAEHBAg" .
+
+:Month_February a owl:NamedIndividual,
+        :Month ;
+    rdfs:label "February" ;
+    dcterms:identifier "AmfkZFmGAqAEHBAK" .
+
+:Month_January a owl:NamedIndividual,
+        :Month ;
+    rdfs:label "January" ;
+    dcterms:identifier "0XzkZFmGAqAEHA_s" .
+
+:Month_July a owl:NamedIndividual,
+        :Month ;
+    rdfs:label "July" ;
+    dcterms:identifier "oToUZFmGAqAEHBAU" .
+
+:Month_June a owl:NamedIndividual,
+        :Month ;
+    rdfs:label "June" ;
+    dcterms:identifier "UjIUZFmGAqAEHBAS" .
+
+:Month_March a owl:NamedIndividual,
+        :Month ;
+    rdfs:label "March" ;
+    dcterms:identifier "6rAUZFmGAqAEHBAM" .
+
+:Month_May a owl:NamedIndividual,
+        :Month ;
+    rdfs:label "May" ;
+    dcterms:identifier "RBwUZFmGAqAEHBAQ" .
+
+:Month_November a owl:NamedIndividual,
+        :Month ;
+    rdfs:label "November" ;
+    dcterms:identifier "cv0UZFmGAqAEHBAe" .
+
+:Month_October a owl:NamedIndividual,
+        :Month ;
+    rdfs:label "October" ;
+    dcterms:identifier "knUUZFmGAqAEHBAc" .
+
+:Month_September a owl:NamedIndividual,
+        :Month ;
+    rdfs:label "September" ;
+    dcterms:identifier "PikUZFmGAqAEHBAa" .
+
+:Singleton_Birth a owl:Class ;
+    rdfs:label "Singleton Birth" ;
+    dcterms:identifier "EiY5WTmAUygefi52" ;
+    rdfs:comment """Scope: definition of Singleton Birth and its distinction from Multiple Birth Component.
+
+Singleton Birth is a Single Birth that is not a component of any Multiple Birth (i.e., a standalone delivery of exactly one offspring). Singleton Birth and Multiple Birth Component form a Disjoint and Covering partition of Single Birth (“single birth type”), so every Single Birth is exactly one of these two specializations.""",
+        "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf :Single_Birth ;
+    owl:disjointWith :Address,
+        :Addressable_Place,
+        :Birth_Biological_Provenance,
+        :Date,
+        :Genetic_Father,
+        :Genetic_Mother,
+        :Gestational_Carrier,
+        :Karyotypic_Female_sex_Person,
+        :Karyotypic_Male_sex_Person,
+        :Month,
+        :Multiple_Birth_Component,
+        :OffsetDateTime,
+        :Person .
+
+:happened_in a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "happened in" ;
+    dcterms:identifier "XrBGWTmAUygefiu4" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Birth ;
+    rdfs:range :Birth_Place .
+
+:has_genetic_father a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "has genetic father" ;
+    dcterms:identifier "aZk5HJmAUygeKx9U" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Genetic_Father ;
+    rdfs:range :Birth_Biological_Provenance .
+
+:has_genetic_mother a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "has genetic mother" ;
+    dcterms:identifier "Dsk5HJmAUygeKx9K" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Genetic_Mother ;
+    rdfs:range :Birth_Biological_Provenance .
+
+:has_gestational_carrier a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "has gestational carrier" ;
+    dcterms:identifier "byi9mTmAUygefhUr" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Gestational_Carrier ;
+    rdfs:range :Birth_Biological_Provenance .
+
+:has_subject_person a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "has subject person" ;
+    dcterms:identifier "pMiTmTmAUygefh.H" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Birth_Biological_Provenance ;
+    rdfs:range :Person .
+
+:inverseOfIs_born_in_Birth a owl:ObjectProperty ;
+    rdfs:label "offspring" ;
+    dcterms:identifier "C4E2eTmGAqAEHBp4" ;
+    rdfs:domain :Person ;
+    rdfs:range :Birth ;
+    rdfs:subPropertyOf :inverseOfIs_born_in_Person ;
+    owl:inverseOf :is_born_in_Birth .
+
+:inverseOfIs_born_in_Person a owl:ObjectProperty ;
+    rdfs:label "offspring" ;
+    dcterms:identifier "npU9HJmAUygeKyVk" ;
+    rdfs:domain :Single_Birth ;
+    rdfs:range :Person ;
+    rdfs:subPropertyOf :inverseOfIs_born_in_Birth ;
+    owl:inverseOf :is_born_in_Person .
+
+:is_address_of a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "is address of" ;
+    dcterms:identifier "48EaWTmAUygefimU" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Address ;
+    rdfs:range :Addressable_Place .
+
+:is_component_of a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "is component of" ;
+    dcterms:identifier "vgxxWTmAUygefizw" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML source metadata: the target association end has composite aggregation."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Multiple_Birth_Component ;
+    rdfs:range :Single_Birth .
+
+:is_genetic_father_of a owl:ObjectProperty ;
+    rdfs:label "is genetic father of" ;
+    dcterms:identifier "iqGFHJmAUygeKyGr" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Genetic_Father ;
+    rdfs:range :Person .
+
+:is_genetic_mother_of a owl:ObjectProperty ;
+    rdfs:label "is genetic mother of" ;
+    dcterms:identifier "__sFHJmAUygeKyGL" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Genetic_Mother ;
+    rdfs:range :Person .
+
+:participates_in a owl:ObjectProperty ;
+    rdfs:label "participates in" ;
+    dcterms:identifier "lY3jmTmAUygefh8Z" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Gestational_Carrier ;
+    rdfs:range :Birth .
+
+:is_born_in_Birth a owl:ObjectProperty ;
+    rdfs:label "is born in" ;
+    dcterms:identifier "C4E2eTmGAqAEHBp6" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Birth ;
+    rdfs:range :Person ;
+    rdfs:subPropertyOf :is_born_in_Person .
+
+:is_born_in_Person a owl:ObjectProperty ;
+    rdfs:label "is born in" ;
+    dcterms:identifier "npU9HJmAUygeKyVm" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Person ;
+    rdfs:range :Single_Birth ;
+    rdfs:subPropertyOf :is_born_in_Birth .
+
+:Birth_Place a owl:Class ;
+    rdfs:label "Birth Place" ;
+    dcterms:identifier "AsiCWTmAUygefiio" ;
+    rdfs:comment """Birth Place is a historical role played by an Addressable Place when it is the location of a Birth event. It classifies a place according to its participation as the site where a Birth occurs.
+
+In this model, each Birth is characterized by exactly one Birth Place, while an Addressable Place may play the Birth Place role for one or more Births (potentially across different times).""",
+        "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inverseOfHappened_in ],
+        :Addressable_Place ;
+    owl:disjointWith :Date,
+        :Month,
+        :Multiple_Birth,
+        :Multiple_Birth_Component,
+        :OffsetDateTime,
+        :Singleton_Birth .
+
+:Karyotypic_Female_sex_Person a owl:Class ;
+    rdfs:label "Karyotypic Female-sex Person" ;
+    dcterms:identifier "KIdusemAUygeIx74" ;
+    rdfs:comment """A person whose karyotypical sex is female, determined by the sex chromosome complement. This class classifies persons by karyotype only and does not depend on phenotypic traits or on any sex assigned or assessed at birth or later.
+
+Karyotypic Female-sex Person subsumes both Regular Karyotypical Female Person and Variant Karyotypical Female Person, which are categorized as female in the model. It is exclusive with Karyotypic Male-sex Person within the karyotypical-sex classification of persons.""",
+        "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    owl:disjointWith :Date,
+        :Month,
+        :Multiple_Birth,
+        :Multiple_Birth_Component .
+
+:Addressable_Place a owl:Class ;
+    rdfs:label "Addressable Place" ;
+    dcterms:identifier "Zw9yWTmAUygefikD" ;
+    rdfs:comment """Addressable Place is a place considered specifically under the aspect of being addressable, that is, being the target of an Address used to refer to it in a stable and communicable way.
+
+Each Addressable Place is characterized by one or more Addresses, and an Address may characterize one or more Addressable Places, reflecting that the same address information can be applied to multiple places when they are treated as addressable within the same addressing context.""",
+        "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inverseOfIs_address_of ] ;
+    owl:disjointWith :Date,
+        :Multiple_Birth,
+        :Multiple_Birth_Component .
+
+:Birth a owl:Class ;
+    rdfs:label "Birth" ;
+    dcterms:identifier "6RcBHJmAUygeKxim" ;
+    rdfs:comment """Birth is an event in which one or more Persons come into existence (i.e., are created by the birth occurrence). It is specialized into Single Birth and Multiple Birth while preserving the same modeling patterns for participants and location. Each Birth occurs at exactly one Birth Place and involves exactly one Gestational Carrier, while a Birth Place or Gestational Carrier may be related to one or more Births.
+
+A Multiple Birth aggregates at least two Multiple Birth Components. Each Multiple Birth Component belongs to exactly one Multiple Birth and is modeled as a kind of Single Birth, recording a required birth position and supporting start/end timestamps for the component occurrence.""",
+        "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Class ;
+            owl:unionOf ( :Single_Birth :Multiple_Birth ) ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inverseOfParticipates_in ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :happened_in ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :is_born_in_Birth ] ;
+    owl:disjointWith :Address,
+        :Addressable_Place,
+        :Birth_Biological_Provenance,
+        :Birth_Place,
+        :Date,
+        :Genetic_Father,
+        :Genetic_Mother,
+        :Gestational_Carrier,
+        :Karyotypic_Female_sex_Person,
+        :Karyotypic_Male_sex_Person,
+        :Month,
+        :OffsetDateTime,
+        :Person .
+
+:Genetic_Mother a owl:Class ;
+    rdfs:label "Genetic Mother" ;
+    dcterms:identifier "UlmxHJmAUygeKxvI" ;
+    rdfs:comment """Genetic Mother is a role played by a Person who is the genetic (maternal) parent of another Person (the offspring). In this model, each Person is related to exactly one Genetic Mother, while the same Genetic Mother may be related to one or more Persons, typically via Birth Biological Provenance.
+
+Genetic Motherhood captures biological/genetic parentage (not legal or social parentage) and is distinct from the Gestational Carrier role, which concerns gestation. Modeling constraint: Genetic Mother is specialized from Karyotypic Female-sex Person, reflecting an explicit restriction adopted in this model.""",
+        "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :has_genetic_mother ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :is_genetic_mother_of ],
+        :Karyotypic_Female_sex_Person ;
+    owl:disjointWith :Date,
+        :Month,
+        :Multiple_Birth,
+        :Multiple_Birth_Component .
+
+:Karyotypic_Male_sex_Person a owl:Class ;
+    rdfs:label "Karyotypic Male-sex Person" ;
+    dcterms:identifier "tH1usemAUygeIx7d" ;
+    rdfs:comment """A person whose karyotypical sex is male, determined by the sex chromosome complement. This class classifies persons by karyotype only and does not depend on phenotypic traits or on any sex assigned or assessed at birth or later.
+
+Karyotypic Male-sex Person subsumes both Regular Karyotypical Male Person and Variant Karyotypical Male Person, which are categorized as male in the model. It is exclusive with Karyotypic Female-sex Person within the karyotypical-sex classification of persons.""",
+        "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en .
+
+:Single_Birth a owl:Class ;
+    rdfs:label "Single Birth" ;
+    dcterms:identifier "4j7RWTmAUygefix_" ;
+    rdfs:comment """Scope: definition of Single Birth, temporal attributes, and offspring linkage.
+
+Single Birth is a Birth event that results in the delivery of exactly one offspring (Person). It has start and end attributes typed as OffsetDateTime (multiplicity 1 each).
+
+A Single Birth is associated with exactly one Person via offspring (1), and each Person is linked to exactly one Single Birth (1). Single Birth is partitioned into:
+- Singleton Birth (standalone single birth), and
+- Multiple Birth Component (single birth occurring as part of a Multiple Birth).""",
+        "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :end_Single_Birth ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inverseOfIs_born_in_Person ],
+        [ a owl:Class ;
+            owl:unionOf ( :Singleton_Birth :Multiple_Birth_Component ) ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :start_Single_Birth ],
+        [ a owl:Restriction ;
+            owl:minCardinality "2"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inverseOfIs_component_of ],
+        :Birth ;
+    owl:disjointWith :Address,
+        :Addressable_Place,
+        :Birth_Biological_Provenance,
+        :Birth_Place,
+        :Date,
+        :Genetic_Father,
+        :Genetic_Mother,
+        :Gestational_Carrier,
+        :Karyotypic_Female_sex_Person,
+        :Karyotypic_Male_sex_Person,
+        :Month,
+        :Multiple_Birth,
+        :OffsetDateTime,
+        :Person .
+
+:Genetic_Father a owl:Class ;
+    rdfs:label "Genetic Father" ;
+    dcterms:identifier "sbGxHJmAUygeKxu9" ;
+    rdfs:comment """Genetic Father is a role played by a Person who is the genetic (paternal) parent of another Person (the offspring). In this model, each Person is related to exactly one Genetic Father, while the same Genetic Father may be related to one or more Persons, typically via Birth Biological Provenance.
+
+Genetic Fatherhood captures biological/genetic parentage (not legal or social parentage). Modeling constraint: Genetic Father is specialized from Karyotypic Male-sex Person, reflecting an explicit restriction adopted in this model.""",
+        "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :is_genetic_father_of ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :has_genetic_father ],
+        :Karyotypic_Male_sex_Person ;
+    owl:disjointWith :Date .
+
+:Gestational_Carrier a owl:Class ;
+    rdfs:label "Gestational Carrier" ;
+    dcterms:identifier "tVntmTmAUygefhRS" ;
+    rdfs:comment """Gestational Carrier (historical role) is the role played by a Person who carried the pregnancy/gestation that culminated in a Birth.
+
+In this model, each Birth is associated with exactly one Gestational Carrier, and each Gestational Carrier is associated with one or more Births. Gestational Carrier is linked to Birth Biological Provenance via participation in that relator (each provenance is associated with exactly one Gestational Carrier, and each Gestational Carrier is linked to one or more provenances).
+
+Model assumption: only karyotypic female-sex persons can instantiate Gestational Carrier.""",
+        "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :has_gestational_carrier ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :participates_in ],
+        :Karyotypic_Female_sex_Person .
+
+:Multiple_Birth a owl:Class ;
+    rdfs:label "Multiple Birth" ;
+    dcterms:identifier "rWXRWTmAUygefiyK" ;
+    rdfs:comment """Scope: definition of Multiple Birth, its component structure, and temporal bounds.
+
+Multiple Birth is a Birth event that comprises two or more Single Birth component events (Multiple Birth Components), each corresponding to the delivery of one offspring within the overall multiple-birth event. Each Multiple Birth has two or more components (2..*), and each Multiple Birth Component belongs to exactly one Multiple Birth (1).
+
+Multiple Birth.start and Multiple Birth.end are derived temporal bounds (e.g., start = earliest component start; end = latest component end).""",
+        "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf :Birth ;
+    owl:disjointWith :Date,
+        :Genetic_Father,
+        :Gestational_Carrier,
+        :Karyotypic_Male_sex_Person .
+
+:Birth_Biological_Provenance a owl:Class ;
+    rdfs:label "Birth Biological Provenance" ;
+    dcterms:identifier "V8iRHJmAUygeKxqh" ;
+    rdfs:comment """Birth Biological Provenance is a relator that reifies a Person’s biological origin by mediating the Person to the biological and gestational participants relevant to that origin. In this model, it links the Person to exactly one Genetic Mother, exactly one Genetic Father, and exactly one Gestational Carrier, and it is in 1–1 correspondence with the Person it describes.
+
+The same Genetic Mother, Genetic Father, or Gestational Carrier may be related to multiple Persons via distinct Birth Biological Provenance instances. This construct concerns biological/gestational provenance and is distinct from legal or social parentage.""",
+        "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inverseOfHas_gestational_carrier ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :has_subject_person ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inverseOfHas_genetic_father ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inverseOfHas_genetic_mother ] ;
+    owl:disjointWith :Date,
+        :Month,
+        :Multiple_Birth,
+        :Multiple_Birth_Component .
+
+:Multiple_Birth_Component a owl:Class ;
+    rdfs:label "Multiple Birth Component" ;
+    dcterms:identifier "c9k5WTmAUygefi6B" ;
+    rdfs:comment """Scope: definition of Multiple Birth Component, its relation to Multiple Birth, and ordering.
+
+Multiple Birth Component is a Single Birth event that represents the delivery of one offspring as part of a Multiple Birth. Each Multiple Birth has two or more components (2..*), and each component belongs to exactly one Multiple Birth (1).
+
+birth position (int, derived, multiplicity 1) records the ordinal delivery position of the component within its Multiple Birth (e.g., 1 = first delivered, 2 = second, ...), derived from the ordering of components (or from recorded clinical sequence).""",
+        "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :is_component_of ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :birth_position ],
+        :Single_Birth ;
+    owl:disjointWith :Date,
+        :Genetic_Father,
+        :Gestational_Carrier,
+        :Karyotypic_Male_sex_Person .
+
+:OffsetDateTime a owl:Class ;
+    rdfs:label "OffsetDateTime" ;
+    dcterms:identifier "F8JTHJmAUygeKycT" ;
+    rdfs:comment """A civil date-time with explicit UTC offset and nanosecond precision. It consists of a Date plus hour, minute, second, optional nanosecond, and utcOffsetMinutes. Hour is 0..23. Minute is 0..59. Second is 0..59; leap seconds (value 60) are out of scope and inputs with second equal to 60 must be rejected. Nanosecond, when present, is an integer in 0..999999999. The value 24:00:00 is not permitted.
+
+The UTC offset is expressed as an integer number of minutes east of UTC in the closed range -840..+840. Any whole-minute offset is allowed, including zones that use 30 or 45 minute increments. The offset qualifies the local date-time but does not imply time-zone rules such as daylight-saving transitions.""",
+        "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :hour ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :second ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :minute ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :nanosecond ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :date ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :utcOffsetMinutes ] ;
+    owl:disjointWith :Address,
+        :Addressable_Place,
+        :Birth_Biological_Provenance,
+        :Genetic_Father,
+        :Genetic_Mother,
+        :Gestational_Carrier,
+        :Karyotypic_Female_sex_Person,
+        :Karyotypic_Male_sex_Person,
+        :Multiple_Birth,
+        :Multiple_Birth_Component,
+        :Person .
+
+:Date a owl:Class ;
+    rdfs:label "Date" ;
+    dcterms:identifier "sujbHJmAUygeKynN" ;
+    rdfs:comment """A calendar date composed of year, month, and day in the proleptic Gregorian calendar. The year is an integer that may be negative or positive. The month is a Month value. The day is an integer constrained by the month and the leap-year rule. No time-of-day or time-zone semantics are included.
+
+Day ranges follow the usual calendar limits: April, June, September, and November have 30 days; February has 28 days, or 29 only in a leap year; the other months have 31 days. A year is a leap year iff either year mod 400 equals 0, or year mod 4 equals 0 and year mod 100 does not equal 0.""",
+        "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :day ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :month ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :year ] ;
+    owl:disjointWith :Gestational_Carrier,
+        :Karyotypic_Male_sex_Person .
+
+:Person a owl:Class ;
+    rdfs:label "Person" ;
+    dcterms:identifier "G9JsEemAUygeIxAG" ;
+    rdfs:comment """Person is a kind that denotes a single human individual as an agentive biological individual. Within the Agent hierarchy it is treated as an Individual Agent and a biological animal. The class provides the enduring identity of the human across time and contexts and abstracts from specific classifications or statuses.
+
+A Person may bear intrinsic modes such as Sex and Gender, which can be assessed, assigned, or institutionally recognized and give rise to roles including Phenotypic-sex-assessed Person, Sex-at-birth-assigned Person, Legally Recognized Gender Person, and Administratively Recognized Gender Person. A Person may also instantiate phases such as Living Person and Dead Person, and may play social or professional roles such as Offspring, Diagnosing Person, or Healthcare Professional.""",
+        "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :birth_date ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inverseOfIs_genetic_mother_of ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :birth_year ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :birth_date_time ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :birth_country ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inverseOfIs_born_in_Birth ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :current_age ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :is_born_in_Person ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inverseOfIs_genetic_father_of ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :birth_city_or_location ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :birth_place_address ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inverseOfHas_subject_person ] ;
+    owl:disjointWith :Address,
+        :Birth_Biological_Provenance,
+        :Date,
+        :Month,
+        :Multiple_Birth,
+        :Multiple_Birth_Component .
+
+:Address a owl:Class ;
+    rdfs:label "Address" ;
+    dcterms:identifier "PloKWTmAUygefikm" ;
+    rdfs:comment """Address is the quality that specifies a conventional locator for an Addressable Place. It captures the information used to refer to a place for identification and locating purposes in human and system communication.
+
+Each Address is associated with one or more Addressable Places, and each Addressable Place is associated with one or more Addresses, supporting both shared and multiple address assignments where this is required for unambiguous reference.""",
+        "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :is_address_of ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :street_name ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :region_or_state ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :post_office_box ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :care_of ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :unit_designator ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :postal_code ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :house_number_extension ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :city_or_location ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :country_code ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :floor ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :district_or_neighborhood ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :country ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :building_name ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :house_number ] ;
+    owl:disjointWith :Birth_Biological_Provenance,
+        :Date,
+        :Month,
+        :Multiple_Birth,
+        :Multiple_Birth_Component .
+
+:Month a owl:Class ;
+    rdfs:label "Month" ;
+    dcterms:identifier "X4jkZFmGAqAEHA_Z" ;
+    rdfs:comment "An enumeration with exactly twelve values: January, February, March, April, May, June, July, August, September, October, November, and December. These values are used to designate the month component of a calendar date.",
+        "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    owl:disjointWith :Addressable_Place,
+        :Genetic_Father,
+        :Gestational_Carrier,
+        :Karyotypic_Male_sex_Person,
+        :Multiple_Birth,
+        :Multiple_Birth_Component ;
+    owl:oneOf ( :Month_January :Month_April :Month_March :Month_February :Month_September :Month_May :Month_June :Month_August :Month_November :Month_October :Month_July :Month_December ) .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( :Month_January :Month_April :Month_March :Month_February :Month_September :Month_May :Month_June :Month_August :Month_November :Month_October :Month_July :Month_December ) .
+

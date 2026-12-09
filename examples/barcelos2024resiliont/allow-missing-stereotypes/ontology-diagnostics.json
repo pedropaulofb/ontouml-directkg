@@ -1,0 +1,19 @@
+{
+  "outcome": "aborted",
+  "diagnostics": [
+    {
+      "severity": "ERROR",
+      "code": "UNRECOGNIZED_STEREOTYPE",
+      "message": "Unrecognized stereotype 'formal' on Relation.",
+      "effect": "Conversion aborted by the stereotype policy.",
+      "sources": [
+        {
+          "path": "$.model.contents[3].contents[55]",
+          "identifier": "SSNcuYmGAqAECBtq",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    }
+  ]
+}

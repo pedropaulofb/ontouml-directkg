@@ -1,0 +1,2071 @@
+@prefix : <https://example.org/directkg/examples/barcelos2024resiliont#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/directkg/examples/barcelos2024resiliont> a owl:Ontology ;
+    rdfs:label "Resilience Core Ontology" ;
+    owl:imports <https://w3id.org/directkg/vocab/dkgm> .
+
+:causes a owl:ObjectProperty ;
+    rdfs:label "causes" ;
+    dcterms:identifier "fYYkVt6GAqACCiWQ" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Event ;
+    rdfs:range :Event .
+
+:damages a owl:ObjectProperty ;
+    rdfs:label "damages" ;
+    dcterms:identifier "QmTkMomGAqAECBnc" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Active_Threat_Capability ;
+    rdfs:range :Vulnerable_Capability .
+
+:exploits a owl:ObjectProperty ;
+    rdfs:label "exploits" ;
+    dcterms:identifier "pa7KiPGGAqAECBES" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Active_Threat_Capability ;
+    rdfs:range :Active_Object_at_Risk_s_Vulnerability .
+
+:fails_to_damage a owl:ObjectProperty ;
+    rdfs:label "fails to damage" ;
+    dcterms:identifier "no04uYmGAqAECBeX" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Active_Threat_Capability ;
+    rdfs:range :Resilient_Capability .
+
+:fails_to_exploit a owl:ObjectProperty ;
+    rdfs:label "fails to exploit" ;
+    dcterms:identifier "zVVFMPGGAqAECBZ_" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Active_Threat_Capability ;
+    rdfs:range :Disabled_Object_at_Risk_s_Vulnerability .
+
+:harms a owl:ObjectProperty ;
+    rdfs:label "harms" ;
+    dcterms:identifier "InT4uYmGAqAECBh8" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Threat_Object ;
+    rdfs:range :Object_at_Risk .
+
+:hurt_by_los_event a owl:ObjectProperty ;
+    rdfs:label "hurt by los event" ;
+    dcterms:identifier "z3A9Jt6GAqACCiaP" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Intention ;
+    rdfs:range :Loss_Event .
+
+:manifested_in_Active_Object_at_Risk_s_Capability a owl:ObjectProperty ;
+    rdfs:label "manifested in" ;
+    dcterms:identifier ".BKFAYmGAqAECGBR" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Active_Object_at_Risk_s_Capability ;
+    rdfs:range :Threat_Event .
+
+:manifested_in_Active_Object_at_Risk_s_Vulnerability_1 a owl:ObjectProperty ;
+    rdfs:label "manifested in" ;
+    dcterms:identifier "6xyN_omGAqAECC82" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Active_Object_at_Risk_s_Vulnerability ;
+    rdfs:range :Successful_Threat_Event ;
+    rdfs:subPropertyOf :manifested_in_Active_Object_at_Risk_s_Vulnerability_2 .
+
+:manifested_in_Active_Risk_Inhibitor_s_Capability a owl:ObjectProperty ;
+    rdfs:label "manifested in" ;
+    dcterms:identifier "4D6FAYmGAqAECGBl" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Active_Risk_Inhibitor_s_Capability ;
+    rdfs:range :Threat_Event .
+
+:manifested_in_Active_Threat_Capability_2 a owl:ObjectProperty ;
+    rdfs:label "manifested in" ;
+    dcterms:identifier "gnsT_omGAqAECDc." ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Active_Threat_Capability ;
+    rdfs:range :Unsuccessful_Threat_Event ;
+    rdfs:subPropertyOf :manifested_in_Active_Threat_Capability_1 ;
+    owl:propertyDisjointWith :manifested_in_Active_Threat_Capability_3 .
+
+:manifested_in_Resilience_Producer_Capability a owl:ObjectProperty ;
+    rdfs:label "manifested in" ;
+    dcterms:identifier "Wf2bQYmGAqAECBYL" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Resilience_Producer_Capability ;
+    rdfs:range :Unsuccessful_Threat_Event .
+
+:manifested_in_Vulnerability a owl:ObjectProperty ;
+    rdfs:label "manifested in" ;
+    dcterms:identifier "g1OQpt6GAqACCimT" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Vulnerability ;
+    rdfs:range :Risk_Event .
+
+:participated_in_Resilience_Producer_Object a owl:ObjectProperty ;
+    rdfs:label "participated in" ;
+    dcterms:identifier "DS8bQYmGAqAECBXK" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Resilience_Producer_Object ;
+    rdfs:range :Unsuccessful_Threat_Event .
+
+:participated_in_Risk_Inhibitor a owl:ObjectProperty ;
+    rdfs:label "participated in" ;
+    dcterms:identifier "6vGFAYmGAqAECGBv" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Risk_Inhibitor ;
+    rdfs:range :Threat_Event .
+
+:participated_in_Threat_Object a owl:ObjectProperty ;
+    rdfs:label "participated in" ;
+    dcterms:identifier "L1nwpt6GAqACCirW" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Threat_Object ;
+    rdfs:range :Threat_Event .
+
+:Enabling_Disposition a owl:Class ;
+    rdfs:label "Enabling Disposition" ;
+    dcterms:identifier "3Mxt8YmGAqAECA.s" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :enables ],
+        :Disposition ;
+    owl:disjointWith :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Risk_Event,
+        :Risk_Experience,
+        :Situation,
+        :Successful_Threat_Event,
+        :Threat_Event,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Loss_Event_Type a owl:Class ;
+    rdfs:label "Loss Event Type" ;
+    dcterms:identifier "1tYIYPGGAqAECByk" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML classifier order: 2."@en ;
+    owl:disjointWith :Event,
+        :Event_Type,
+        :Loss_Event,
+        :Loss_Situation,
+        :Risk_Event,
+        :Risk_Experience,
+        :Situation,
+        :Situation_Type,
+        :Successful_Threat_Event,
+        :Threat_Event,
+        :Threat_Event_Type,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:bringsAbout_Event a owl:ObjectProperty ;
+    dcterms:identifier "ZDRkVt6GAqACCiYh" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Event ;
+    rdfs:range :Situation .
+
+:can_exploit a owl:ObjectProperty ;
+    rdfs:label "can exploit" ;
+    dcterms:identifier "SSNcuYmGAqAECBtt" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Threat_Capability ;
+    rdfs:range :Object_at_Risk_s_Vulnerability .
+
+:caused_by_Loss_Event a owl:ObjectProperty ;
+    rdfs:label "caused by" ;
+    dcterms:identifier "oE1t4PGGAqAECEO8" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Loss_Event ;
+    rdfs:range :Successful_Threat_Event .
+
+:disables_Disabling_Disposition a owl:ObjectProperty ;
+    rdfs:label "disables" ;
+    dcterms:identifier "qerd8YmGAqAECBII" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Disabling_Disposition ;
+    rdfs:range :Disposition .
+
+:enables a owl:ObjectProperty ;
+    rdfs:label "enables" ;
+    dcterms:identifier "l4Hd8YmGAqAECBIe" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Enabling_Disposition ;
+    rdfs:range :Disposition .
+
+:hazarded a owl:ObjectProperty ;
+    rdfs:label "hazarded" ;
+    dcterms:identifier "qyK_mYmGAqAECBay" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Threat_Event ;
+    rdfs:range :Functional_Object_at_Risk_s_Capability .
+
+:hazards a owl:ObjectProperty ;
+    rdfs:label "hazards" ;
+    dcterms:identifier "vRS_mYmGAqAECBak" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Threat_Event_Type ;
+    rdfs:range :Functional_Object_at_Risk_s_Capability .
+
+:hurt_by_loss_situation a owl:ObjectProperty ;
+    rdfs:label "hurt by loss situation" ;
+    dcterms:identifier "kS_dJt6GAqACCiaF" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Intention ;
+    rdfs:range :Loss_Situation .
+
+:inactively_exposes_Disabled_Object_at_Risk_s_Vulnerability_2 a owl:IrreflexiveProperty,
+        owl:ObjectProperty ;
+    rdfs:label "inactively exposes" ;
+    dcterms:identifier "bLIe_omGAqAECCAI" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Disabled_Object_at_Risk_s_Vulnerability ;
+    rdfs:range :Resilient_Capability ;
+    rdfs:subPropertyOf :inactively_exposes_Disabled_Object_at_Risk_s_Vulnerability_1 .
+
+:inheres_in_Risk_Inhibitor_s_Vulnerability a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "inheres in" ;
+    dcterms:identifier "HJzBfomGAqAECBQf" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Risk_Inhibitor_s_Vulnerability ;
+    rdfs:range :Risk_Inhibitor ;
+    rdfs:subPropertyOf :inheres_in_Vulnerability_2 .
+
+:inheres_in_Vulnerability_1 a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "inheres in" ;
+    dcterms:identifier "Rc9gpt6GAqACCikG" ;
+    rdfs:comment "OntoUML relation isAbstract: true."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Vulnerability ;
+    rdfs:range :Risk_Enabler .
+
+:manifested_in_Active_Object_at_Risk_s_Vulnerability_2 a owl:ObjectProperty ;
+    rdfs:label "manifested in" ;
+    dcterms:identifier "atPvUYmGAqAECDEv" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Active_Object_at_Risk_s_Vulnerability ;
+    rdfs:range :Threat_Event .
+
+:manifested_in_Threat_Capability a owl:ObjectProperty ;
+    rdfs:label "manifested in" ;
+    dcterms:identifier "LDKIpt6GAqACCisr" ;
+    rdfs:comment "OntoUML relation isAbstract: true."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Threat_Capability ;
+    rdfs:range :Threat_Event .
+
+:participated_in_Non_Resilient_Object_at_Risk a owl:ObjectProperty ;
+    rdfs:label "participated in" ;
+    dcterms:identifier "nArvXomGAqAECBPd" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Non_Resilient_Object_at_Risk ;
+    rdfs:range :Successful_Threat_Event ;
+    rdfs:subPropertyOf :participated_in_Object_at_Risk .
+
+:participated_in_Object_at_Risk a owl:ObjectProperty ;
+    rdfs:label "participated in" ;
+    dcterms:identifier "2WVw3omGAqAECBxL" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Object_at_Risk ;
+    rdfs:range :Threat_Event .
+
+:participated_in_Risk_Enabler a owl:ObjectProperty ;
+    rdfs:label "participated in" ;
+    dcterms:identifier "ftNgpt6GAqACCij2" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Risk_Enabler ;
+    rdfs:range :Risk_Event .
+
+:participatesIn_Risk_Enabler a owl:ObjectProperty ;
+    dcterms:identifier "ZWM4Vt6GAqACCiOw" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Risk_Enabler ;
+    rdfs:range :Risk_Experience .
+
+:participatesIn_Threat_Object a owl:ObjectProperty ;
+    dcterms:identifier "NBE4Vt6GAqACCiOi" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Threat_Object ;
+    rdfs:range :Risk_Experience .
+
+:prevents a owl:ObjectProperty ;
+    rdfs:label "prevents" ;
+    dcterms:identifier "8pQ0fvGGAqAECCKY" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Resilience ;
+    rdfs:range :Loss_Event_Type .
+
+:resilient_to a owl:ObjectProperty ;
+    rdfs:label "resilient to" ;
+    dcterms:identifier "u2GdAfGEEWQeCzj1" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Resilient_Object_at_Risk ;
+    rdfs:range :Threat_Event_Type .
+
+:threatened a owl:ObjectProperty ;
+    rdfs:label "threatened" ;
+    dcterms:identifier "wFxo3omGAqAECB4l" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Threat_Event ;
+    rdfs:range :Object_at_Risk .
+
+:triggered a owl:ObjectProperty ;
+    rdfs:label "triggered" ;
+    dcterms:identifier "OvOdJt6GAqACCiYh" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Threatening_Situation ;
+    rdfs:range :Threat_Event .
+
+:triggers a owl:ObjectProperty ;
+    dcterms:identifier "r.mkVt6GAqACCiXo" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Situation ;
+    rdfs:range :Event .
+
+:unsuccessfully_threatened a owl:ObjectProperty ;
+    rdfs:label "unsuccessfully threatened" ;
+    dcterms:identifier "GqMXWPGGAqAECEDp" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Resilient_Object_at_Risk ;
+    rdfs:range :Unsuccessful_Threat_Event .
+
+:Disabling_Disposition a owl:Class ;
+    rdfs:label "Disabling Disposition" ;
+    dcterms:identifier "4WJt8YmGAqAECA.3" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :disables_Disabling_Disposition ],
+        :Disposition ;
+    owl:disjointWith :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Risk_Event,
+        :Risk_Experience,
+        :Situation,
+        :Successful_Threat_Event,
+        :Threat_Event,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Resilience_Producer_Threat_Object a owl:Class ;
+    rdfs:label "Resilience-Producer Threat Object" ;
+    dcterms:identifier "1Or1oPGGAqAECBiz" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Resilience_Producer_Threat_Capability ] ],
+        :Resilience_Producer_Object,
+        :Threat_Object ;
+    owl:disjointWith :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Risk_Event,
+        :Risk_Experience,
+        :Situation,
+        :Successful_Threat_Event,
+        :Threat_Event,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Risk_Subject a owl:Class ;
+    rdfs:label "Risk Subject" ;
+    dcterms:identifier "6cH_Jt6GAqACCieo" ;
+    rdfs:comment "OntoUML class isAbstract: true."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :intention_risk_Subject ] ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :participatesIn_Risk_Subject ] ;
+    owl:disjointWith :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Risk_Event,
+        :Risk_Experience,
+        :Situation,
+        :Successful_Threat_Event,
+        :Threat_Event,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:bringsAbout_Loss_Event a owl:ObjectProperty ;
+    dcterms:identifier "eufdJt6GAqACCiZ7" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Loss_Event ;
+    rdfs:range :Loss_Situation .
+
+:caused_by_Threat_Event a owl:ObjectProperty ;
+    rdfs:label "caused by" ;
+    dcterms:identifier "CrjdJt6GAqACCiZU" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Threat_Event ;
+    rdfs:range :Loss_Event .
+
+:defines a owl:ObjectProperty ;
+    rdfs:label "defines" ;
+    dcterms:identifier "dNNfmYmGAqAECBWZ" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Object_at_Risk_s_Vulnerability ;
+    rdfs:range :Threat_Event_Type .
+
+:disables_Resilience_Producer_Capability a owl:ObjectProperty ;
+    rdfs:label "disables" ;
+    dcterms:identifier "0DymAYmGAqAECEpO" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Resilience_Producer_Capability ;
+    rdfs:range :Disabled_Object_at_Risk_s_Vulnerability .
+
+:inactively_exposes_Disabled_Object_at_Risk_s_Vulnerability_1 a owl:IrreflexiveProperty,
+        owl:ObjectProperty ;
+    rdfs:label "inactively exposes" ;
+    dcterms:identifier "7GpSiPGGAqAECA5J" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Disabled_Object_at_Risk_s_Vulnerability ;
+    rdfs:range :Functional_Object_at_Risk_s_Capability ;
+    rdfs:subPropertyOf :exposes ;
+    owl:propertyDisjointWith :actively_exposes .
+
+:inheres_in_Active_Object_at_Risk_s_Capability a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "inheres in" ;
+    dcterms:identifier "4TNJAYmGAqAECFn7" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Active_Object_at_Risk_s_Capability ;
+    rdfs:range :Object_at_Risk ;
+    rdfs:subPropertyOf :inheres_in_Object_at_Risk_s_Capability .
+
+:inheres_in_Active_Object_at_Risk_s_Vulnerability_1 a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "inheres in" ;
+    dcterms:identifier "N62QqYmGAqAECBBZ" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Active_Object_at_Risk_s_Vulnerability ;
+    rdfs:range :Non_Resilient_Object_at_Risk ;
+    rdfs:subPropertyOf :inheres_in_Active_Object_at_Risk_s_Vulnerability_2 .
+
+:inheres_in_Active_Object_at_Risk_s_Vulnerability_2 a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "inheres in" ;
+    dcterms:identifier "_nZvUYmGAqAECDCj" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Active_Object_at_Risk_s_Vulnerability ;
+    rdfs:range :Object_at_Risk ;
+    rdfs:subPropertyOf :inheres_in_Object_at_Risk_s_Vulnerability ;
+    owl:propertyDisjointWith :inheres_in_Disabled_Object_at_Risk_s_Vulnerability .
+
+:inheres_in_Active_Risk_Inhibitor_s_Capability a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "inheres in" ;
+    dcterms:identifier "lpOZAYmGAqAECF2Y" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Active_Risk_Inhibitor_s_Capability ;
+    rdfs:range :Risk_Inhibitor ;
+    rdfs:subPropertyOf :inheres_in_Risk_Inhibitor_s_Capability .
+
+:inheres_in_Active_Threat_Capability a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "inheres in" ;
+    dcterms:identifier "VBtxAYmGAqAECFix" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Active_Threat_Capability ;
+    rdfs:range :Threat_Object ;
+    rdfs:subPropertyOf :inheres_in_Threat_Capability .
+
+:inheres_in_Resilience a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "inheres in" ;
+    dcterms:identifier "aXZsYPGGAqAECCBs" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Resilience ;
+    rdfs:range :Resilient_Object_at_Risk .
+
+:inheres_in_Resilience_Producer_Object_at_Risk_s_Capability a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "inheres in" ;
+    dcterms:identifier "nsUuAYmGAqAECE_c" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Resilience_Producer_Object_at_Risk_s_Capability ;
+    rdfs:range :Resilience_Producer_Object_at_Risk ;
+    rdfs:subPropertyOf :inheres_in_Active_Object_at_Risk_s_Capability,
+        :inheres_in_Resilience_Producer_Capability .
+
+:inheres_in_Resilience_Producer_Risk_Inhibitor_s_Capability a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "inheres in" ;
+    dcterms:identifier "fVUuAYmGAqAECE_m" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Resilience_Producer_Risk_Inhibitor_s_Capability ;
+    rdfs:range :Resilience_Producer_Risk_Inhibitor ;
+    rdfs:subPropertyOf :inheres_in_Active_Risk_Inhibitor_s_Capability,
+        :inheres_in_Resilience_Producer_Capability .
+
+:inheres_in_Resilience_Producer_Threat_Capability a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "inheres in" ;
+    dcterms:identifier "Zo0uAYmGAqAECE_w" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Resilience_Producer_Threat_Capability ;
+    rdfs:range :Resilience_Producer_Threat_Object ;
+    rdfs:subPropertyOf :inheres_in_Active_Threat_Capability,
+        :inheres_in_Resilience_Producer_Capability .
+
+:inheres_in_Resilient_Capability a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "inheres in" ;
+    dcterms:identifier "a_ksYPGGAqAECB9v" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Resilient_Capability ;
+    rdfs:range :Resilient_Object_at_Risk ;
+    rdfs:subPropertyOf :inheres_in_Object_at_Risk_s_Capability .
+
+:inheres_in_Vulnerability_2 a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "inheres in" ;
+    dcterms:identifier "TBAhfomGAqAECBRw" ;
+    rdfs:comment "OntoUML relation isAbstract: true."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Vulnerability ;
+    rdfs:range :Risk_Inhibitor .
+
+:intention_risk_Subject a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    dcterms:identifier "sCNopt6GAqACCiyW" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Intention ;
+    rdfs:range :Risk_Subject .
+
+:manifested_in_Active_Threat_Capability_1 a owl:ObjectProperty ;
+    rdfs:label "manifested in" ;
+    dcterms:identifier "DqaFAYmGAqAECGBb" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Active_Threat_Capability ;
+    rdfs:range :Threat_Event ;
+    rdfs:subPropertyOf :manifested_in_Threat_Capability .
+
+:manifested_in_Active_Threat_Capability_3 a owl:ObjectProperty ;
+    rdfs:label "manifested in" ;
+    dcterms:identifier "s0KN_omGAqAECC9A" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Active_Threat_Capability ;
+    rdfs:range :Successful_Threat_Event ;
+    rdfs:subPropertyOf :manifested_in_Active_Threat_Capability_1 .
+
+:participatesIn_Object_at_Risk a owl:ObjectProperty ;
+    dcterms:identifier "Lpi4Vt6GAqACCiPC" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Object_at_Risk ;
+    rdfs:range :Risk_Experience .
+
+:participatesIn_Risk_Subject a owl:ObjectProperty ;
+    dcterms:identifier "1kKApt6GAqACCigV" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the source association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Risk_Subject ;
+    rdfs:range :Risk_Experience .
+
+:preserves a owl:ObjectProperty ;
+    rdfs:label "preserves" ;
+    dcterms:identifier "Bp3IoPGGAqAECA9t" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Resilience ;
+    rdfs:range :Resilient_Capability .
+
+:preserves_despite a owl:ObjectProperty ;
+    rdfs:label "preserves despite" ;
+    dcterms:identifier "ZXhx4PGGAqAECD7Y" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Resilience ;
+    rdfs:range :Disabled_Object_at_Risk_s_Vulnerability .
+
+:produces a owl:ObjectProperty ;
+    rdfs:label "produces" ;
+    dcterms:identifier "e59L4omGAqAECBDl" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Resilience_Producer_Object ;
+    rdfs:range :Resilience .
+
+:risk_Event_risk_Experience a owl:ObjectProperty ;
+    dcterms:identifier "mKHApt6GAqACCihe" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end has shared aggregation."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Risk_Event ;
+    rdfs:range :Risk_Experience .
+
+:sustains a owl:IrreflexiveProperty,
+        owl:ObjectProperty ;
+    rdfs:label "sustains" ;
+    dcterms:identifier "9FfIoPGGAqAECA.I" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Resilience_Producer_Capability ;
+    rdfs:range :Resilience .
+
+:threatens a owl:ObjectProperty ;
+    rdfs:label "threatens" ;
+    dcterms:identifier "nzxIWYmGAqAECBkl" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: true."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Threat_Event_Type ;
+    rdfs:range :Object_at_Risk .
+
+:Non_Resilient_Object_at_Risk a owl:Class ;
+    rdfs:label "Non-Resilient Object at Risk" ;
+    dcterms:identifier "7oSQ3omGAqAECBoK" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Active_Object_at_Risk_s_Vulnerability_1 ] ],
+        :Object_at_Risk ;
+    owl:disjointWith :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Risk_Event,
+        :Risk_Experience,
+        :Situation,
+        :Successful_Threat_Event,
+        :Threat_Event,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Risk_Inhibitor_s_Vulnerability a owl:Class ;
+    rdfs:label "Risk Inhibitor's Vulnerability" ;
+    dcterms:identifier "9cgBfomGAqAECBN0" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inheres_in_Risk_Inhibitor_s_Vulnerability ],
+        :Vulnerability ;
+    owl:disjointWith :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Risk_Event,
+        :Situation,
+        :Threat_Event,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Unsuppressible_Disposition a owl:Class ;
+    rdfs:label "Unsuppressible Disposition" ;
+    dcterms:identifier "HSUk_omGAqAECCmw" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf :Active_Disposition,
+        :Disposition ;
+    owl:disjointWith :Enabled_Disposition,
+        :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Risk_Event,
+        :Situation,
+        :Suppressible_Disposition,
+        :Threat_Event,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Vulnerable_Capability a owl:Class ;
+    rdfs:label "Vulnerable Capability" ;
+    dcterms:identifier "2iq0oPGGAqAECBBj" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :actively_exposes ] ],
+        :Functional_Object_at_Risk_s_Capability ;
+    owl:disjointWith :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Risk_Event,
+        :Risk_Experience,
+        :Situation,
+        :Successful_Threat_Event,
+        :Threat_Event,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:actively_exposes a owl:IrreflexiveProperty,
+        owl:ObjectProperty ;
+    rdfs:label "actively exposes" ;
+    dcterms:identifier "uvYSiPGGAqAECA20" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Active_Object_at_Risk_s_Vulnerability ;
+    rdfs:range :Vulnerable_Capability ;
+    rdfs:subPropertyOf :exposes .
+
+:exposes a owl:IrreflexiveProperty,
+        owl:ObjectProperty ;
+    rdfs:label "exposes" ;
+    dcterms:identifier "Gu3q_omGAqAECBim" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Object_at_Risk_s_Vulnerability ;
+    rdfs:range :Functional_Object_at_Risk_s_Capability .
+
+:inheres_in_Disabled_Object_at_Risk_s_Vulnerability a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "inheres in" ;
+    dcterms:identifier "mA8YqYmGAqAECA60" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Disabled_Object_at_Risk_s_Vulnerability ;
+    rdfs:range :Resilient_Object_at_Risk ;
+    rdfs:subPropertyOf :inheres_in_Object_at_Risk_s_Vulnerability .
+
+:inheres_in_Risk_Inhibitor_s_Capability a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "inheres in" ;
+    dcterms:identifier "zjSxfomGAqAECBhr" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Risk_Inhibitor_s_Capability ;
+    rdfs:range :Risk_Inhibitor .
+
+:inheres_in_Threat_Capability a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "inheres in" ;
+    dcterms:identifier "NJyIpt6GAqACCish" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Threat_Capability ;
+    rdfs:range :Threat_Object .
+
+:inheres_in_Vulnerability_3 a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "inheres in" ;
+    dcterms:identifier "VYbQpt6GAqACCini" ;
+    rdfs:comment "OntoUML relation isAbstract: true."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Vulnerability ;
+    rdfs:range :Object_at_Risk .
+
+:Event_Type a owl:Class ;
+    rdfs:label "Event Type" ;
+    dcterms:identifier "E.dEVt6GAqACCiU1" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML classifier order: 2."@en ;
+    owl:disjointWith :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Risk_Event,
+        :Situation,
+        :Situation_Type,
+        :Threat_Event,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Risk_Inhibitor_s_Capability a owl:Class ;
+    rdfs:label "Risk Inhibitor's Capability" ;
+    dcterms:identifier "AS.RfomGAqAECBcK" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inheres_in_Risk_Inhibitor_s_Capability ],
+        :Capability ;
+    owl:disjointWith :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Risk_Event,
+        :Situation,
+        :Threat_Event,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:inheres_in_Object_at_Risk_s_Capability a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "inheres in" ;
+    dcterms:identifier "aIk8oPGGAqAECBLO" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Object_at_Risk_s_Capability ;
+    rdfs:range :Object_at_Risk .
+
+:inheres_in_Object_at_Risk_s_Vulnerability a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "inheres in" ;
+    dcterms:identifier "LxA2fomGAqAECBT_" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Object_at_Risk_s_Vulnerability ;
+    rdfs:range :Object_at_Risk ;
+    rdfs:subPropertyOf :inheres_in_Vulnerability_3 .
+
+:Threat_Event_Type a owl:Class ;
+    rdfs:label "Threat Event Type" ;
+    dcterms:identifier "2BFtAfGEEWQeCzf1" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML classifier order: 2."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :defines ] ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :hazards ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :threatens ] ;
+    owl:disjointWith :Event,
+        :Event_Type,
+        :Loss_Event,
+        :Loss_Situation,
+        :Risk_Event,
+        :Risk_Experience,
+        :Situation,
+        :Situation_Type,
+        :Successful_Threat_Event,
+        :Threat_Event,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:inheres_in_Resilience_Producer_Capability a owl:AsymmetricProperty,
+        owl:ObjectProperty ;
+    rdfs:label "inheres in" ;
+    dcterms:identifier "u.ncoPGGAqAECBKC" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML source metadata: the target association end is read-only."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Resilience_Producer_Capability ;
+    rdfs:range :Resilience_Producer_Object .
+
+:Active_Disposition a owl:Class ;
+    rdfs:label "Active Disposition" ;
+    dcterms:identifier "3dfE_omGAqAECCkH" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Class ;
+            owl:unionOf ( :Unsuppressible_Disposition :Enabled_Disposition ) ] ;
+    owl:disjointWith :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Risk_Event,
+        :Risk_Experience,
+        :Situation,
+        :Successful_Threat_Event,
+        :Threat_Event,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Object_at_Risk_s_Capability a owl:Class ;
+    rdfs:label "Object at Risk's Capability" ;
+    dcterms:identifier "D.I8oPGGAqAECBK8" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inheres_in_Object_at_Risk_s_Capability ],
+        [ a owl:Class ;
+            owl:unionOf ( :Functional_Object_at_Risk_s_Capability :Resilience ) ],
+        :Capability ;
+    owl:disjointWith :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Risk_Event,
+        :Situation,
+        :Threat_Event,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Resilience_Producer_Risk_Inhibitor_s_Capability a owl:Class ;
+    rdfs:label "Resilience-Producer Risk Inhibitor's Capability" ;
+    dcterms:identifier "LPCOAYmGAqAECE6k" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inheres_in_Resilience_Producer_Risk_Inhibitor_s_Capability ],
+        :Active_Risk_Inhibitor_s_Capability,
+        :Resilience_Producer_Capability ;
+    owl:disjointWith :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Situation,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Resilience_Producer_Threat_Capability a owl:Class ;
+    rdfs:label "Resilience-Producer Threat Capability" ;
+    dcterms:identifier "MYcOAYmGAqAECE6J" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inheres_in_Resilience_Producer_Threat_Capability ],
+        :Active_Threat_Capability,
+        :Resilience_Producer_Capability ;
+    owl:disjointWith :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Situation,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Capability a owl:Class ;
+    rdfs:label "Capability" ;
+    dcterms:identifier "J8zWlt6GAqACChqO" ;
+    rdfs:comment "OntoUML class isAbstract: true."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf :Disposition ;
+    owl:disjointWith :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Risk_Event,
+        :Situation,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Functional_Object_at_Risk_s_Capability a owl:Class ;
+    rdfs:label "Functional Object at Risk's Capability" ;
+    dcterms:identifier ".1dZsYmGAqAECBEE" ;
+    rdfs:comment "OntoUML class isAbstract: true."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Class ;
+            owl:unionOf ( :Vulnerable_Capability :Resilient_Capability ) ],
+        :Object_at_Risk_s_Capability ;
+    owl:disjointWith :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Resilience,
+        :Risk_Event,
+        :Risk_Experience,
+        :Situation,
+        :Successful_Threat_Event,
+        :Threat_Event,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Resilience_Producer_Object a owl:Class ;
+    rdfs:label "Resilience-Producer Object" ;
+    dcterms:identifier "E6dcoPGGAqAECBJP" ;
+    rdfs:comment "OntoUML class isAbstract: true."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :produces ],
+        [ a owl:Class ;
+            owl:unionOf ( :Resilience_Producer_Threat_Object :Resilience_Producer_Object_at_Risk :Resilience_Producer_Risk_Inhibitor ) ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Resilience_Producer_Capability ] ] ;
+    owl:disjointWith :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Risk_Event,
+        :Situation,
+        :Threat_Event,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Disabled_Object_at_Risk_s_Vulnerability a owl:Class ;
+    rdfs:label "Disabled Object at Risk's Vulnerability" ;
+    dcterms:identifier "9Oyy_omGAqAECBT." ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inheres_in_Disabled_Object_at_Risk_s_Vulnerability ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inactively_exposes_Disabled_Object_at_Risk_s_Vulnerability_1 ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :disables_Resilience_Producer_Capability ] ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :preserves_despite ] ],
+        :Disabled_Disposition,
+        :Object_at_Risk_s_Vulnerability ;
+    owl:disjointWith :Active_Object_at_Risk_s_Vulnerability,
+        :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Risk_Event,
+        :Situation,
+        :Threat_Event,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Resilience a owl:Class ;
+    rdfs:label "Resilience" ;
+    dcterms:identifier "EMXIoPGGAqAECA9h" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :sustains ] ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :produces ] ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :preserves ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :preserves_despite ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :prevents ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inheres_in_Resilience ],
+        :Capability,
+        :Object_at_Risk_s_Capability ;
+    owl:disjointWith :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Risk_Event,
+        :Situation,
+        :Threat_Event,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Resilience_Producer_Object_at_Risk a owl:Class ;
+    rdfs:label "Resilience-Producer Object at Risk" ;
+    dcterms:identifier "XDT1oPGGAqAECBio" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Resilience_Producer_Object_at_Risk_s_Capability ] ],
+        :Object_at_Risk,
+        :Resilience_Producer_Object ;
+    owl:disjointWith :Loss_Event,
+        :Threatening_Situation .
+
+:Resilience_Producer_Object_at_Risk_s_Capability a owl:Class ;
+    rdfs:label "Resilience-Producer Object at Risk's Capability" ;
+    dcterms:identifier "YikOAYmGAqAECE5y" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inheres_in_Resilience_Producer_Object_at_Risk_s_Capability ],
+        :Active_Object_at_Risk_s_Capability,
+        :Resilience_Producer_Capability ;
+    owl:disjointWith :Loss_Event,
+        :Threatening_Situation .
+
+:Resilient_Capability a owl:Class ;
+    rdfs:label "Resilient Capability" ;
+    dcterms:identifier "PDmQoPGGAqAECA8i" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :inactively_exposes_Disabled_Object_at_Risk_s_Vulnerability_2 ] ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :preserves ] ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inheres_in_Resilient_Capability ],
+        :Functional_Object_at_Risk_s_Capability ;
+    owl:disjointWith :Loss_Event,
+        :Loss_Situation,
+        :Situation,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Resilient_Object_at_Risk a owl:Class ;
+    rdfs:label "Resilient Object at Risk" ;
+    dcterms:identifier "LnpYYPGGAqAECB8o" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Resilience ] ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :resilient_to ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Disabled_Object_at_Risk_s_Vulnerability ] ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Resilient_Capability ] ],
+        :Object_at_Risk ;
+    owl:disjointWith :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Situation,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Vulnerability a owl:Class ;
+    rdfs:label "Vulnerability" ;
+    dcterms:identifier "LNYE.t6GAqACCgzy" ;
+    rdfs:comment "OntoUML class isAbstract: true."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inheres_in_Vulnerability_1 ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inheres_in_Vulnerability_3 ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inheres_in_Vulnerability_2 ],
+        :Disposition ;
+    owl:disjointWith :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Situation,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Mode a owl:Class ;
+    rdfs:label "Mode" ;
+    dcterms:identifier "q8eGlt6GAqACChiM" ;
+    rdfs:comment "OntoUML class isAbstract: true."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en .
+
+:Disabled_Disposition a owl:Class ;
+    rdfs:label "Disabled Disposition" ;
+    dcterms:identifier "n6Ak_omGAqAECCky" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf :Disposition,
+        :Suppressible_Disposition ;
+    owl:disjointWith :Enabled_Disposition .
+
+:Resilience_Producer_Risk_Inhibitor a owl:Class ;
+    rdfs:label "Resilience-Producer Risk Inhibitor" ;
+    dcterms:identifier "sV9QNImGAqAECBW8" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Resilience_Producer_Risk_Inhibitor_s_Capability ] ],
+        :Resilience_Producer_Object,
+        :Risk_Inhibitor .
+
+:Situation_Type a owl:Class ;
+    rdfs:label "Situation Type" ;
+    dcterms:identifier "aRDEVt6GAqACCiVA" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML classifier order: 2."@en ;
+    owl:disjointWith :Threatening_Situation .
+
+:Active_Object_at_Risk_s_Capability a owl:Class ;
+    rdfs:label "Active Object at Risk's Capability" ;
+    dcterms:identifier "y18JAYmGAqAECFlL" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inheres_in_Active_Object_at_Risk_s_Capability ],
+        :Active_Disposition,
+        :Object_at_Risk_s_Capability .
+
+:Active_Risk_Inhibitor_s_Capability a owl:Class ;
+    rdfs:label "Active Risk Inhibitor's Capability" ;
+    dcterms:identifier "yKaJAYmGAqAECFll" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inheres_in_Active_Risk_Inhibitor_s_Capability ],
+        :Active_Disposition,
+        :Risk_Inhibitor_s_Capability .
+
+:Intention a owl:Class ;
+    rdfs:label "Intention" ;
+    dcterms:identifier "lqrnet6GAqACCghS" ;
+    rdfs:comment "OntoUML class isAbstract: true."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :intention_risk_Subject ] .
+
+:Risk_Enabler a owl:Class ;
+    rdfs:label "Risk Enabler" ;
+    dcterms:identifier "qqagpt6GAqACCiit" ;
+    rdfs:comment "OntoUML class isAbstract: true."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :participatesIn_Risk_Enabler ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :participated_in_Risk_Enabler ] .
+
+:Risk_Inhibitor a owl:Class ;
+    rdfs:label "Risk Inhibitor" ;
+    dcterms:identifier "Sflg4omGAqAECA8t" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Risk_Inhibitor_s_Capability ] ],
+        :Value_Object ;
+    owl:disjointWith :Loss_Event,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Suppressible_Disposition a owl:Class ;
+    rdfs:label "Suppressible Disposition" ;
+    dcterms:identifier "mnIk_omGAqAECCl5" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Class ;
+            owl:unionOf ( :Disabled_Disposition :Enabled_Disposition ) ],
+        :Disposition .
+
+:Value_Object a owl:Class ;
+    rdfs:label "Value Object" ;
+    dcterms:identifier "vR38lt6GAqACChFN" ;
+    rdfs:comment "OntoUML class isAbstract: true."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en .
+
+:Enabled_Disposition a owl:Class ;
+    rdfs:label "Enabled Disposition" ;
+    dcterms:identifier "ztgk_omGAqAECCk9" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf :Active_Disposition,
+        :Disposition,
+        :Suppressible_Disposition .
+
+:Threat_Capability a owl:Class ;
+    rdfs:label "Threat Capability" ;
+    dcterms:identifier "zJYIpt6GAqACCir4" ;
+    rdfs:comment "OntoUML class isAbstract: true."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inheres_in_Threat_Capability ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :can_exploit ],
+        :Capability .
+
+:Object_at_Risk_s_Vulnerability a owl:Class ;
+    rdfs:label "Object at Risk's Vulnerability" ;
+    dcterms:identifier "ejHmfomGAqAECBKq" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Class ;
+            owl:unionOf ( :Disabled_Object_at_Risk_s_Vulnerability :Active_Object_at_Risk_s_Vulnerability ) ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :defines ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inheres_in_Object_at_Risk_s_Vulnerability ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :exposes ],
+        :Vulnerability ;
+    owl:disjointWith :Threatening_Situation .
+
+:Resilience_Producer_Capability a owl:Class ;
+    rdfs:label "Resilience-Producer Capability" ;
+    dcterms:identifier "Z3ZIoPGGAqAECA83" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inheres_in_Resilience_Producer_Capability ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :sustains ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :disables_Resilience_Producer_Capability ],
+        [ a owl:Class ;
+            owl:unionOf ( :Resilience_Producer_Risk_Inhibitor_s_Capability :Resilience_Producer_Threat_Capability :Resilience_Producer_Object_at_Risk_s_Capability ) ],
+        :Disabling_Disposition ;
+    owl:disjointWith :Loss_Event,
+        :Threatening_Situation .
+
+:Risk_Experience a owl:Class ;
+    rdfs:label "Risk Experience" ;
+    dcterms:identifier "9GsApt6GAqACCif7" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :participatesIn_Object_at_Risk ] ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :participatesIn_Risk_Subject ] ],
+        [ a owl:Restriction ;
+            owl:minCardinality "2"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :risk_Event_risk_Experience ] ] ;
+    owl:disjointWith :Active_Object_at_Risk_s_Capability,
+        :Active_Object_at_Risk_s_Vulnerability,
+        :Active_Risk_Inhibitor_s_Capability,
+        :Active_Threat_Capability,
+        :Capability,
+        :Disabled_Disposition,
+        :Disabled_Object_at_Risk_s_Vulnerability,
+        :Disposition,
+        :Enabled_Disposition,
+        :Event_Type,
+        :Intention,
+        :Loss_Situation,
+        :Mode,
+        :Object_at_Risk,
+        :Object_at_Risk_s_Capability,
+        :Object_at_Risk_s_Vulnerability,
+        :Resilience,
+        :Resilience_Producer_Capability,
+        :Resilience_Producer_Object,
+        :Resilience_Producer_Object_at_Risk,
+        :Resilience_Producer_Object_at_Risk_s_Capability,
+        :Resilience_Producer_Risk_Inhibitor,
+        :Resilience_Producer_Risk_Inhibitor_s_Capability,
+        :Resilience_Producer_Threat_Capability,
+        :Resilient_Capability,
+        :Resilient_Object_at_Risk,
+        :Risk_Enabler,
+        :Risk_Inhibitor,
+        :Risk_Inhibitor_s_Capability,
+        :Risk_Inhibitor_s_Vulnerability,
+        :Situation,
+        :Situation_Type,
+        :Suppressible_Disposition,
+        :Threat_Capability,
+        :Threat_Object,
+        :Threatening_Situation,
+        :Unsuppressible_Disposition,
+        :Value_Object,
+        :Vulnerability .
+
+:Successful_Threat_Event a owl:Class ;
+    rdfs:label "Successful Threat Event" ;
+    dcterms:identifier "8hqt4PGGAqAECEMt" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :manifested_in_Active_Threat_Capability_3 ] ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :participated_in_Non_Resilient_Object_at_Risk ] ],
+        :Threat_Event ;
+    owl:disjointWith :Active_Object_at_Risk_s_Capability,
+        :Active_Object_at_Risk_s_Vulnerability,
+        :Active_Risk_Inhibitor_s_Capability,
+        :Active_Threat_Capability,
+        :Capability,
+        :Disabled_Disposition,
+        :Disabled_Object_at_Risk_s_Vulnerability,
+        :Disposition,
+        :Enabled_Disposition,
+        :Event_Type,
+        :Intention,
+        :Loss_Situation,
+        :Mode,
+        :Object_at_Risk,
+        :Object_at_Risk_s_Capability,
+        :Object_at_Risk_s_Vulnerability,
+        :Resilience,
+        :Resilience_Producer_Capability,
+        :Resilience_Producer_Object,
+        :Resilience_Producer_Object_at_Risk,
+        :Resilience_Producer_Object_at_Risk_s_Capability,
+        :Resilience_Producer_Risk_Inhibitor,
+        :Resilience_Producer_Risk_Inhibitor_s_Capability,
+        :Resilience_Producer_Threat_Capability,
+        :Resilient_Capability,
+        :Resilient_Object_at_Risk,
+        :Risk_Enabler,
+        :Risk_Inhibitor,
+        :Risk_Inhibitor_s_Capability,
+        :Risk_Inhibitor_s_Vulnerability,
+        :Situation,
+        :Situation_Type,
+        :Suppressible_Disposition,
+        :Threat_Capability,
+        :Threat_Object,
+        :Threatening_Situation,
+        :Unsuppressible_Disposition,
+        :Value_Object,
+        :Vulnerability .
+
+:Threat_Object a owl:Class ;
+    rdfs:label "Threat Object" ;
+    dcterms:identifier "lj__Jt6GAqACCifQ" ;
+    rdfs:comment "OntoUML class isAbstract: true."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Threat_Capability ] ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :participatesIn_Threat_Object ],
+        :Value_Object .
+
+:Active_Object_at_Risk_s_Vulnerability a owl:Class ;
+    rdfs:label "Active Object at Risk's Vulnerability" ;
+    dcterms:identifier "tGSy_omGAqAECBTz" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :actively_exposes ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inheres_in_Active_Object_at_Risk_s_Vulnerability_1 ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inheres_in_Active_Object_at_Risk_s_Vulnerability_2 ],
+        :Active_Disposition,
+        :Object_at_Risk_s_Vulnerability .
+
+:Object_at_Risk a owl:Class ;
+    rdfs:label "Object at Risk" ;
+    dcterms:identifier "NpVQpt6GAqACCim9" ;
+    rdfs:comment "OntoUML class isAbstract: true."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :participatesIn_Object_at_Risk ],
+        [ a owl:Class ;
+            owl:unionOf ( :Non_Resilient_Object_at_Risk :Resilient_Object_at_Risk ) ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Object_at_Risk_s_Vulnerability ] ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Vulnerability_3 ] ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Object_at_Risk_s_Capability ] ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :threatens ] ],
+        :Value_Object ;
+    owl:disjointWith :Loss_Event,
+        :Loss_Situation,
+        :Situation,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Active_Threat_Capability a owl:Class ;
+    rdfs:label "Active Threat Capability" ;
+    dcterms:identifier "wK7enomGAqAECBJp" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :inheres_in_Active_Threat_Capability ],
+        :Active_Disposition,
+        :Threat_Capability .
+
+:Disposition a owl:Class ;
+    rdfs:label "Disposition" ;
+    dcterms:identifier "u0O4.t6GAqACCgyY" ;
+    rdfs:comment "OntoUML class isAbstract: true."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf :Mode .
+
+:Risk_Event a owl:Class ;
+    rdfs:label "Risk Event" ;
+    dcterms:identifier "JXzApt6GAqACCihK" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :risk_Event_risk_Experience ] ;
+    owl:disjointWith :Active_Object_at_Risk_s_Capability,
+        :Active_Object_at_Risk_s_Vulnerability,
+        :Active_Risk_Inhibitor_s_Capability,
+        :Active_Threat_Capability,
+        :Disabled_Disposition,
+        :Disposition,
+        :Enabled_Disposition,
+        :Intention,
+        :Loss_Situation,
+        :Mode,
+        :Object_at_Risk,
+        :Object_at_Risk_s_Vulnerability,
+        :Resilience_Producer_Capability,
+        :Resilience_Producer_Object_at_Risk,
+        :Resilience_Producer_Object_at_Risk_s_Capability,
+        :Resilience_Producer_Risk_Inhibitor,
+        :Resilience_Producer_Risk_Inhibitor_s_Capability,
+        :Resilience_Producer_Threat_Capability,
+        :Resilient_Capability,
+        :Resilient_Object_at_Risk,
+        :Risk_Enabler,
+        :Risk_Inhibitor,
+        :Situation,
+        :Situation_Type,
+        :Suppressible_Disposition,
+        :Threat_Capability,
+        :Threat_Object,
+        :Threatening_Situation,
+        :Value_Object,
+        :Vulnerability .
+
+:Event a owl:Class ;
+    rdfs:label "Event" ;
+    dcterms:identifier "N68Slt6GAqACChPe" ;
+    rdfs:comment "OntoUML class isAbstract: true."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :bringsAbout_Event ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :triggers ] ] ;
+    owl:disjointWith :Active_Object_at_Risk_s_Capability,
+        :Active_Object_at_Risk_s_Vulnerability,
+        :Active_Risk_Inhibitor_s_Capability,
+        :Active_Threat_Capability,
+        :Disabled_Disposition,
+        :Disposition,
+        :Enabled_Disposition,
+        :Intention,
+        :Loss_Situation,
+        :Mode,
+        :Object_at_Risk,
+        :Object_at_Risk_s_Vulnerability,
+        :Resilience_Producer_Capability,
+        :Resilience_Producer_Object_at_Risk,
+        :Resilience_Producer_Object_at_Risk_s_Capability,
+        :Resilience_Producer_Risk_Inhibitor,
+        :Resilient_Capability,
+        :Risk_Enabler,
+        :Risk_Inhibitor,
+        :Situation,
+        :Situation_Type,
+        :Suppressible_Disposition,
+        :Threat_Capability,
+        :Threat_Object,
+        :Threatening_Situation,
+        :Value_Object .
+
+:Loss_Situation a owl:Class ;
+    rdfs:label "Loss Situation" ;
+    dcterms:identifier "RXMtJt6GAqACCiV_" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :bringsAbout_Loss_Event ] ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :hurt_by_loss_situation ] ] ;
+    owl:disjointWith :Active_Object_at_Risk_s_Capability,
+        :Active_Object_at_Risk_s_Vulnerability,
+        :Active_Risk_Inhibitor_s_Capability,
+        :Active_Threat_Capability,
+        :Disabled_Disposition,
+        :Disposition,
+        :Enabled_Disposition,
+        :Intention,
+        :Loss_Event,
+        :Mode,
+        :Object_at_Risk_s_Vulnerability,
+        :Resilience_Producer_Capability,
+        :Resilience_Producer_Object_at_Risk,
+        :Resilience_Producer_Object_at_Risk_s_Capability,
+        :Resilience_Producer_Risk_Inhibitor,
+        :Risk_Enabler,
+        :Risk_Inhibitor,
+        :Situation_Type,
+        :Suppressible_Disposition,
+        :Threat_Capability,
+        :Threat_Object,
+        :Unsuccessful_Threat_Event,
+        :Value_Object .
+
+:Situation a owl:Class ;
+    rdfs:label "Situation" ;
+    dcterms:identifier "RASEVt6GAqACCiSc" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    owl:disjointWith :Active_Object_at_Risk_s_Capability,
+        :Active_Object_at_Risk_s_Vulnerability,
+        :Active_Risk_Inhibitor_s_Capability,
+        :Active_Threat_Capability,
+        :Disabled_Disposition,
+        :Disposition,
+        :Enabled_Disposition,
+        :Intention,
+        :Loss_Event,
+        :Mode,
+        :Object_at_Risk_s_Vulnerability,
+        :Resilience_Producer_Capability,
+        :Resilience_Producer_Object_at_Risk,
+        :Resilience_Producer_Object_at_Risk_s_Capability,
+        :Resilience_Producer_Risk_Inhibitor,
+        :Risk_Enabler,
+        :Risk_Inhibitor,
+        :Situation_Type,
+        :Suppressible_Disposition,
+        :Threat_Capability,
+        :Threat_Object,
+        :Unsuccessful_Threat_Event,
+        :Value_Object .
+
+:Threat_Event a owl:Class ;
+    rdfs:label "Threat Event" ;
+    dcterms:identifier "Hy_NJt6GAqACCiU_" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :hazarded ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :triggered ] ],
+        [ a owl:Class ;
+            owl:unionOf ( :Successful_Threat_Event :Unsuccessful_Threat_Event ) ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :caused_by_Threat_Event ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :threatened ],
+        :Risk_Event ;
+    owl:disjointWith :Active_Object_at_Risk_s_Capability,
+        :Active_Object_at_Risk_s_Vulnerability,
+        :Active_Risk_Inhibitor_s_Capability,
+        :Active_Threat_Capability,
+        :Capability,
+        :Disabled_Disposition,
+        :Disposition,
+        :Enabled_Disposition,
+        :Intention,
+        :Loss_Situation,
+        :Mode,
+        :Object_at_Risk,
+        :Object_at_Risk_s_Vulnerability,
+        :Resilience_Producer_Capability,
+        :Resilience_Producer_Object_at_Risk,
+        :Resilience_Producer_Object_at_Risk_s_Capability,
+        :Resilience_Producer_Risk_Inhibitor,
+        :Resilience_Producer_Risk_Inhibitor_s_Capability,
+        :Resilience_Producer_Threat_Capability,
+        :Resilient_Capability,
+        :Resilient_Object_at_Risk,
+        :Risk_Enabler,
+        :Risk_Inhibitor,
+        :Situation,
+        :Situation_Type,
+        :Suppressible_Disposition,
+        :Threat_Capability,
+        :Threat_Object,
+        :Threatening_Situation,
+        :Value_Object,
+        :Vulnerability .
+
+:Unsuccessful_Threat_Event a owl:Class ;
+    rdfs:label "Unsuccessful Threat Event" ;
+    dcterms:identifier "TcKt4PGGAqAECEMi" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :unsuccessfully_threatened ] ],
+        :Threat_Event ;
+    owl:disjointWith :Active_Object_at_Risk_s_Capability,
+        :Active_Object_at_Risk_s_Vulnerability,
+        :Active_Risk_Inhibitor_s_Capability,
+        :Active_Threat_Capability,
+        :Disabled_Disposition,
+        :Disposition,
+        :Enabled_Disposition,
+        :Intention,
+        :Mode,
+        :Object_at_Risk_s_Vulnerability,
+        :Resilience_Producer_Capability,
+        :Resilience_Producer_Object_at_Risk,
+        :Resilience_Producer_Object_at_Risk_s_Capability,
+        :Resilience_Producer_Risk_Inhibitor,
+        :Risk_Enabler,
+        :Situation_Type,
+        :Suppressible_Disposition,
+        :Threat_Capability,
+        :Threat_Object,
+        :Threatening_Situation,
+        :Value_Object .
+
+:Loss_Event a owl:Class ;
+    rdfs:label "Loss Event" ;
+    dcterms:identifier "Zd4tJt6GAqACCiVo" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty [ owl:inverseOf :caused_by_Threat_Event ] ],
+        [ a owl:Restriction ;
+            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :caused_by_Loss_Event ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :bringsAbout_Loss_Event ],
+        :Risk_Event ;
+    owl:disjointWith :Active_Object_at_Risk_s_Capability,
+        :Active_Object_at_Risk_s_Vulnerability,
+        :Active_Risk_Inhibitor_s_Capability,
+        :Active_Threat_Capability,
+        :Disabled_Disposition,
+        :Disposition,
+        :Enabled_Disposition,
+        :Intention,
+        :Mode,
+        :Object_at_Risk_s_Vulnerability,
+        :Resilience_Producer_Risk_Inhibitor,
+        :Risk_Enabler,
+        :Situation_Type,
+        :Suppressible_Disposition,
+        :Threat_Capability,
+        :Threat_Object,
+        :Threatening_Situation,
+        :Value_Object .
+
+:Threatening_Situation a owl:Class ;
+    rdfs:label "Threatening Situation" ;
+    dcterms:identifier "fGHNJt6GAqACCiUs" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    owl:disjointWith :Active_Object_at_Risk_s_Capability,
+        :Active_Object_at_Risk_s_Vulnerability,
+        :Active_Risk_Inhibitor_s_Capability,
+        :Active_Threat_Capability,
+        :Disabled_Disposition,
+        :Disposition,
+        :Enabled_Disposition,
+        :Intention,
+        :Mode,
+        :Resilience_Producer_Risk_Inhibitor,
+        :Risk_Enabler,
+        :Suppressible_Disposition,
+        :Threat_Capability,
+        :Threat_Object,
+        :Value_Object .
+

@@ -1,0 +1,54 @@
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix schema: <https://schema.org/> .
+@prefix spdx: <http://spdx.org/rdf/terms#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/directkg/examples/oliveira2022rose> prov:wasGeneratedBy <urn:uuid:b2d81689-0b24-4067-aaf2-14caa265868d> .
+
+<https://github.com/pedropaulofb/ontouml-directkg> a prov:SoftwareAgent,
+        schema:SoftwareApplication ;
+    schema:name "OntoUML DirectKG" ;
+    schema:softwareVersion "0.0.0.dev1" .
+
+<urn:uuid:b2d81689-0b24-4067-aaf2-14caa265868d> a prov:Activity ;
+    prov:endedAtTime "2026-12-09T09:16:59.646633+00:00"^^xsd:dateTime ;
+    prov:used [ a prov:Entity ;
+            dcterms:format "application/yaml" ;
+            spdx:checksum [ a spdx:Checksum ;
+                    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+                    spdx:checksumValue "26500ac5dd353c8d2539b38db641a084c04af0a2fc6897b9ca50df0229806408"^^xsd:hexBinary ] ],
+        [ a prov:Entity ;
+            dcterms:format "application/yaml" ;
+            prov:value """base_iri: https://example.org/directkg/examples/oliveira2022rose#
+dkgm_vocabulary: import
+effective_base_iri: https://example.org/directkg/examples/oliveira2022rose#
+input_policy: best-effort
+inverse_properties: informed
+iri_strategy: id
+language: null
+material_property_chains: none
+metadata_file: examples/oliveira2022rose/input/metadata.yaml
+omit_identifiers: false
+ontology_version_iri: null
+provenance: sidecar
+relation_labels: generated
+stereotype_policy: allow-custom
+stereotype_relation_naming: true
+""" ],
+        [ a prov:Entity ;
+            dcterms:format "application/json" ;
+            spdx:checksum [ a spdx:Checksum ;
+                    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+                    spdx:checksumValue "4d05dad4c4fb93d87bc0f5cf039dded6cf3124af437e57b89e0067bbdba6a9d5"^^xsd:hexBinary ] ] ;
+    prov:wasAssociatedWith <https://github.com/pedropaulofb/ontouml-directkg> .
+
+[] a prov:Entity ;
+    dcterms:format "text/turtle" ;
+    dcterms:isFormatOf <https://example.org/directkg/examples/oliveira2022rose> ;
+    spdx:checksum [ a spdx:Checksum ;
+            spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+            spdx:checksumValue "ead58fe3957822aa84d9e830f501296bd9604c85471a695a243a8acf4b175135"^^xsd:hexBinary ] ;
+    prov:wasGeneratedBy <urn:uuid:b2d81689-0b24-4067-aaf2-14caa265868d> ;
+    schema:name "ontology.ttl" .
+

@@ -1,0 +1,49 @@
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix schema: <https://schema.org/> .
+@prefix spdx: <http://spdx.org/rdf/terms#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/directkg/examples/barcelos2026sex-and-gender> prov:wasGeneratedBy <urn:uuid:550ebea7-7414-41b7-a996-7a2cfe3c6c04> .
+
+<https://github.com/pedropaulofb/ontouml-directkg> a prov:SoftwareAgent,
+        schema:SoftwareApplication ;
+    schema:name "OntoUML DirectKG" ;
+    schema:softwareVersion "0.0.0.dev1" .
+
+<urn:uuid:550ebea7-7414-41b7-a996-7a2cfe3c6c04> a prov:Activity ;
+    prov:endedAtTime "2026-12-09T09:17:02.402666+00:00"^^xsd:dateTime ;
+    prov:used [ a prov:Entity ;
+            dcterms:format "application/yaml" ;
+            prov:value """base_iri: https://example.org/directkg/examples/barcelos2026sex-and-gender#
+dkgm_vocabulary: import
+effective_base_iri: https://example.org/directkg/examples/barcelos2026sex-and-gender#
+input_policy: tolerant
+inverse_properties: all
+iri_strategy: name
+language: null
+material_property_chains: none
+metadata_file: null
+omit_identifiers: false
+ontology_version_iri: null
+provenance: sidecar
+relation_labels: source-only
+stereotype_policy: allow-custom
+stereotype_relation_naming: true
+""" ],
+        [ a prov:Entity ;
+            dcterms:format "application/json" ;
+            spdx:checksum [ a spdx:Checksum ;
+                    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+                    spdx:checksumValue "0a03dea2599744650118e4a74cafeff753c659ce9ed33fc46ed2e5dcd59e5622"^^xsd:hexBinary ] ] ;
+    prov:wasAssociatedWith <https://github.com/pedropaulofb/ontouml-directkg> .
+
+[] a prov:Entity ;
+    dcterms:format "text/turtle" ;
+    dcterms:isFormatOf <https://example.org/directkg/examples/barcelos2026sex-and-gender> ;
+    spdx:checksum [ a spdx:Checksum ;
+            spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+            spdx:checksumValue "60f6766ed8dff6fdfd88c2c6d445baa52cabacef724edc090a4161f22e93aba8"^^xsd:hexBinary ] ;
+    prov:wasGeneratedBy <urn:uuid:550ebea7-7414-41b7-a996-7a2cfe3c6c04> ;
+    schema:name "ontology.ttl" .
+

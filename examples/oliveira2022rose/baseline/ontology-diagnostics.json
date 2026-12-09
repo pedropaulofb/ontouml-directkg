@@ -1,0 +1,1349 @@
+{
+  "outcome": "aborted",
+  "diagnostics": [
+    {
+      "severity": "WARNING",
+      "code": "DISCARDED_INSTANTIATION_INFORMATION",
+      "message": "Instantiation association information is discarded: association identifier, multiplicities, association-level characteristics.",
+      "effect": "No association or property resource, annotations, or instantiation fact is generated.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[93]",
+          "identifier": "rRlPR36GAqAC6gsk",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "DISCARDED_INSTANTIATION_INFORMATION",
+      "message": "Instantiation association information is discarded: association identifier, multiplicities, association-level characteristics.",
+      "effect": "No association or property resource, annotations, or instantiation fact is generated.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[94]",
+          "identifier": "GyjPR36GAqAC6guW",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "DISCARDED_INSTANTIATION_INFORMATION",
+      "message": "Instantiation association information is discarded: association identifier, multiplicities, association-level characteristics.",
+      "effect": "No association or property resource, annotations, or instantiation fact is generated.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[35]",
+          "identifier": "uvxmLv6AUB2wig6m",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "DISCARDED_INSTANTIATION_INFORMATION",
+      "message": "Instantiation association information is discarded: association identifier, multiplicities, association-level characteristics.",
+      "effect": "No association or property resource, annotations, or instantiation fact is generated.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[39]",
+          "identifier": "Knxhcf6AUB2wig1O",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "DISCARDED_INSTANTIATION_INFORMATION",
+      "message": "Instantiation association information is discarded: association identifier, multiplicities, association-level characteristics.",
+      "effect": "No association or property resource, annotations, or instantiation fact is generated.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[23]",
+          "identifier": "77qTv.6AUB2wURch",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "DISCARDED_INSTANTIATION_INFORMATION",
+      "message": "Instantiation association information is discarded: association identifier, multiplicities, association-level characteristics.",
+      "effect": "No association or property resource, annotations, or instantiation fact is generated.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[24]",
+          "identifier": "rTVTv.6AUB2wURc9",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "DISCARDED_INSTANTIATION_INFORMATION",
+      "message": "Instantiation association information is discarded: association identifier, multiplicities, association-level characteristics.",
+      "effect": "No association or property resource, annotations, or instantiation fact is generated.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[26]",
+          "identifier": "qd9hLv6AUB2wig80",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "RELATION_NAMING",
+      "message": "Relation has no usable name or target role; source-target naming is used.",
+      "effect": "Ordinary primary-property mapping retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[48]",
+          "identifier": "CHvhne6GAqAC6goU",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "RELATION_NAMING",
+      "message": "Relation has no usable name or target role; source-target naming is used.",
+      "effect": "Ordinary primary-property mapping retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[57]",
+          "identifier": "M2kqv.6AUB2wUQy_",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "RELATION_NAMING",
+      "message": "Relation has no usable name or target role; source-target naming is used.",
+      "effect": "Ordinary primary-property mapping retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[59]",
+          "identifier": "AKDqv.6AUB2wUQ0A",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "RELATION_NAMING",
+      "message": "Relation has no usable name or target role; source-target naming is used.",
+      "effect": "Ordinary primary-property mapping retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[64]",
+          "identifier": "YatWv.6AUB2wUQ2u",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "RELATION_NAMING",
+      "message": "Relation has no usable name or target role; source-target naming is used.",
+      "effect": "Ordinary primary-property mapping retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[66]",
+          "identifier": "eY52v.6AUB2wUQ5d",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "RELATION_NAMING",
+      "message": "Relation has no usable name or target role; source-target naming is used.",
+      "effect": "Ordinary primary-property mapping retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[75]",
+          "identifier": "k8XFv.6AUB2wURHq",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "RELATION_NAMING",
+      "message": "Relation has no usable name or target role; source-target naming is used.",
+      "effect": "Ordinary primary-property mapping retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[76]",
+          "identifier": "sF3Fv.6AUB2wURHy",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "RELATION_NAMING",
+      "message": "Relation has no usable name or target role; source-target naming is used.",
+      "effect": "Ordinary primary-property mapping retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[77]",
+          "identifier": "32olv.6AUB2wURIW",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "RELATION_NAMING",
+      "message": "Relation has no usable name or target role; source-target naming is used.",
+      "effect": "Ordinary primary-property mapping retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[83]",
+          "identifier": "Zxodv.6AUB2wURVd",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "RELATION_NAMING",
+      "message": "Relation has no usable name or target role; source-target naming is used.",
+      "effect": "Ordinary primary-property mapping retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[84]",
+          "identifier": "2NYdv.6AUB2wURVl",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "RELATION_NAMING",
+      "message": "Relation has no usable name or target role; source-target naming is used.",
+      "effect": "Ordinary primary-property mapping retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[85]",
+          "identifier": "JO4dv.6AUB2wURVt",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "RELATION_NAMING",
+      "message": "Relation has no usable name or target role; source-target naming is used.",
+      "effect": "Ordinary primary-property mapping retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[86]",
+          "identifier": "7Azdv.6AUB2wURW8",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "RELATION_NAMING",
+      "message": "Relation has no usable name or target role; source-target naming is used.",
+      "effect": "Ordinary primary-property mapping retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[91]",
+          "identifier": "RXXTv.6AUB2wURdd",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "RELATION_NAMING",
+      "message": "Relation has no usable name or target role; source-target naming is used.",
+      "effect": "Ordinary primary-property mapping retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[92]",
+          "identifier": "heYzv.6AUB2wURdp",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "RELATION_NAMING",
+      "message": "Relation has no usable name or target role; source-target naming is used.",
+      "effect": "Ordinary primary-property mapping retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[32]",
+          "identifier": "UlDrB36AUB2wqhFM",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "RELATION_NAMING",
+      "message": "Relation has no usable name or target role; source-target naming is used.",
+      "effect": "Ordinary primary-property mapping retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[15]",
+          "identifier": "522hne6GAqAC6gnu",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "RELATION_NAMING",
+      "message": "Relation has no usable name or target role; source-target naming is used.",
+      "effect": "Ordinary primary-property mapping retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[17]",
+          "identifier": "I5txne6GAqAC6gpy",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "RELATION_NAMING",
+      "message": "Relation has no usable name or target role; source-target naming is used.",
+      "effect": "Ordinary primary-property mapping retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[18]",
+          "identifier": "Wfq3ne6GAqAC6gt.",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "RELATION_NAMING",
+      "message": "Relation has no usable name or target role; source-target naming is used.",
+      "effect": "Ordinary primary-property mapping retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[19]",
+          "identifier": "XyDKv.6AUB2wUQyL",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "RELATION_NAMING",
+      "message": "Relation has no usable name or target role; source-target naming is used.",
+      "effect": "Ordinary primary-property mapping retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[25]",
+          "identifier": "TdomLv6AUB2wig51",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "RELATION_NAMING",
+      "message": "Relation has no usable name or target role; source-target naming is used.",
+      "effect": "Ordinary primary-property mapping retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[27]",
+          "identifier": "VATCGf6AUB2wihGU",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "WARNING",
+      "code": "RELATION_NAMING",
+      "message": "Relation has no usable name or target role; source-target naming is used.",
+      "effect": "Ordinary primary-property mapping retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[30]",
+          "identifier": "KYb_QgGAUB2yODQd",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[0]",
+          "identifier": ".3A.ne6GAqAC6ghi",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[1]",
+          "identifier": "FkC.ne6GAqAC6glA",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[2]",
+          "identifier": "bM2Bne6GAqAC6gmQ",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[3]",
+          "identifier": "G99hne6GAqAC6goK",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[4]",
+          "identifier": "8fFRne6GAqAC6gpQ",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[5]",
+          "identifier": "i_spne6GAqAC6gqX",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[6]",
+          "identifier": "YySpne6GAqAC6gql",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[7]",
+          "identifier": "wqtpne6GAqAC6grJ",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[8]",
+          "identifier": "jqriv.6AUB2wUQr4",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[9]",
+          "identifier": "hjriv.6AUB2wUQsB",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[10]",
+          "identifier": "WMbiv.6AUB2wUQsK",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[11]",
+          "identifier": "Dxbiv.6AUB2wUQsT",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[12]",
+          "identifier": "6_biv.6AUB2wUQsc",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[13]",
+          "identifier": "sG7iv.6AUB2wUQsl",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[14]",
+          "identifier": "RZHiv.6AUB2wUQsu",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[15]",
+          "identifier": "jAniv.6AUB2wUQs3",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[16]",
+          "identifier": "qnniv.6AUB2wUQtJ",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[17]",
+          "identifier": "zyXiv.6AUB2wUQtS",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[18]",
+          "identifier": "PbXiv.6AUB2wUQtb",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[19]",
+          "identifier": "Ptfiv.6AUB2wUQtk",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[20]",
+          "identifier": "OfU5v.6AUB2wURDm",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[21]",
+          "identifier": "Ly05v.6AUB2wURDv",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[22]",
+          "identifier": "JZ05v.6AUB2wURD4",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[23]",
+          "identifier": "YAM5v.6AUB2wUREB",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[24]",
+          "identifier": "g6M5v.6AUB2wUREK",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[25]",
+          "identifier": "KCp1v.6AUB2wUROm",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[26]",
+          "identifier": "atp1v.6AUB2wUROv",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[27]",
+          "identifier": "twZ1v.6AUB2wURO4",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[28]",
+          "identifier": "MuZ1v.6AUB2wURPB",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[29]",
+          "identifier": "cj5dv.6AUB2wURWt",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[30]",
+          "identifier": "Rb4jv.6AUB2wURZw",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[31]",
+          "identifier": "msEjv.6AUB2wURZ5",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[0]",
+          "identifier": "PjP6B36AUB2wqg2s",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[1]",
+          "identifier": "M70GB36AUB2wqg28",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[2]",
+          "identifier": "JBnLB36AUB2wqhCr",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[3]",
+          "identifier": "FnQ7B36AUB2wqhHN",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[4]",
+          "identifier": "fdj7B36AUB2wqhIA",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[5]",
+          "identifier": "bwL7B36AUB2wqhIJ",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[6]",
+          "identifier": "dxWPR36GAqAC6gry",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[7]",
+          "identifier": "P1.PR36GAqAC6gsC",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[8]",
+          "identifier": "uAU_R36GAqAC6gx7",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[9]",
+          "identifier": "ZiB_R36GAqAC6gyj",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[10]",
+          "identifier": "tM.6Lv6AUB2wigtc",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[11]",
+          "identifier": "BllhLv6AUB2wig8h",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[12]",
+          "identifier": "dOj6kf6AUB2wig2A",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[13]",
+          "identifier": "E5WBcf6AUB2wigxi",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[14]",
+          "identifier": "f689yf6AUB2wihD4",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[15]",
+          "identifier": "Nr8lFf6AUB2wihH4",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[16]",
+          "identifier": "rVRzFf6AUB2wihQs",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[17]",
+          "identifier": "_XZzFf6AUB2wihQ4",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[18]",
+          "identifier": "iQJbFf6AUB2wihce",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[19]",
+          "identifier": "v1gGi_6AUB2wig0w",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[20]",
+          "identifier": "8O8XggGAUB2yOBic",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[21]",
+          "identifier": "ldKKMgGAUB2yOA00",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[1].contents[22]",
+          "identifier": "yAmKMgGAUB2yOA09",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[0]",
+          "identifier": "DArene6GAqAC6ghL",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[1]",
+          "identifier": "gqChne6GAqAC6gnc",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[2]",
+          "identifier": "jbxpne6GAqAC6gq7",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[3]",
+          "identifier": "_RYjv.6AUB2wURZM",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=true is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[4]",
+          "identifier": "qrYjv.6AUB2wURZV",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[5]",
+          "identifier": "Y44jv.6AUB2wURZe",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[6]",
+          "identifier": "Ju4jv.6AUB2wURZn",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[2].contents[7]",
+          "identifier": "uPHSp_6AUB2wihjy",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Primary property and comment retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[46]",
+          "identifier": "MN6.ne6GAqAC6glL",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Primary property and comment retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[47]",
+          "identifier": "_AxBne6GAqAC6gma",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Primary property and comment retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[48]",
+          "identifier": "CHvhne6GAqAC6goU",
+          "element_type": "Relation"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "ERROR",
+      "code": "INVALID_CARDINALITY",
+      "message": "Relation end cardinality '2...*' is not wholly translatable under the accepted syntax.",
+      "effect": "Conversion aborted; no ontology is delivered.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[48].properties[0]",
+          "identifier": "CHvhne6GAqAC6goV",
+          "element_type": "Property"
+        }
+      ],
+      "generated_iri": null
+    }
+  ]
+}
