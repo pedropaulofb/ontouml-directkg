@@ -136,12 +136,22 @@ To evaluate OntoUML DirectKG (`ontouml-directkg` `0.0.0.dev1`) beyond synthetic 
 
 Each model has a self-contained result package in the [DirectKG GitHub repository](https://github.com/pedropaulofb/ontouml-directkg/tree/main/examples) containing its unmodified source input (`ontology.json`, plus external `metadata.yaml` for ROSE), applicable attribution and license notices, reproducible CLI commands, actual delivered ontology and provenance sidecar Turtle files where produced, and complete JSON diagnostic reports.
 
-| Model | Domain | License | Executions | Observed outcomes | Links |
+Each model's baseline execution uses DirectKG's default transformation settings (see [Established controls](../reference/controls.md#established-controls)), except for the explicitly specified `--base-iri`, `--provenance sidecar`, `--output`, and `--diagnostics-file` arguments required by the evaluation setup. Where shown, supplementary configurations override selected defaults to demonstrate additional transformation cases without introducing more source models.
+
+| Model | Domain | License | Configurations tested | Observed outcomes | Links |
 | --- | --- | --- | ---: | --- | --- |
 | **ResiliOnt** (Resilience Core Ontology) | Resilience and risk (core ontology) | Apache-2.0 | 3 | Baseline aborted; best-effort completed with errors (2,097 triples); `allow-missing` aborted | [OntoUML/UFO Catalog entry](https://github.com/OntoUML/ontouml-models/tree/master/models/barcelos2024resiliont) · [Result package](https://github.com/pedropaulofb/ontouml-directkg/tree/main/examples/barcelos2024resiliont) |
 | **ROSE** (Ontology of Security from a Risk Treatment Perspective) | Security, risk, value, and safety (core ontology) | MIT | 3 | Baseline aborted; best-effort completed with errors (2,868 triples); `require-known` aborted | [OntoUML/UFO Catalog entry](https://github.com/OntoUML/ontouml-models/tree/master/models/oliveira2022rose) · [Result package](https://github.com/pedropaulofb/ontouml-directkg/tree/main/examples/oliveira2022rose) |
 | **Person Birth** (Health-RI Ontology extract) | Human birth and biological parentage (medicine) | CC BY 4.0 | 1 | Baseline completed (972 triples) | [OntoUML/UFO Catalog entry](https://github.com/OntoUML/ontouml-models/tree/master/models/barcelos2026person-birth) · [Result package](https://github.com/pedropaulofb/ontouml-directkg/tree/main/examples/barcelos2026person-birth) |
 | **Sex and Gender** (Health-RI Ontology extract) | Sex and gender modeling (medicine) | CC BY 4.0 | 2 | Baseline completed (4,342 triples); supplementary run completed (4,342 triples) | [OntoUML/UFO Catalog entry](https://github.com/OntoUML/ontouml-models/tree/master/models/barcelos2026sex-and-gender) · [Result package](https://github.com/pedropaulofb/ontouml-directkg/tree/main/examples/barcelos2026sex-and-gender) |
+
+The aborted transformations and transformations completed with errors in the table above were expected outcomes consistent with the accepted transformation specification, rather than identified software defects. They reflect three distinct specified behaviors (see [Policies and precedence](../reference/diagnostics.md#policies-and-precedence) and [Outcomes and output eligibility](../reference/diagnostics.md#outcomes-and-output-eligibility)):
+
+- **Structural input errors:** Malformed or unprocessable source-model constructs produce structural `ERROR` diagnostics and abort conversion under the default `tolerant` input policy without delivering an ontology.
+- **Intentional policy-based rejections:** Stricter `--stereotype-policy` configurations (`allow-missing` and `require-known`) deliberately abort conversion when encountering policy-disallowed custom or missing stereotypes, independently of `--input-policy`.
+- **Controlled best-effort recovery:** Where accepted recovery permits, running with `--input-policy best-effort` retains the structural `ERROR` diagnostic, omits only the affected invalid contribution without guessing missing information, and delivers the independently valid remainder with the `completed-with-errors` outcome.
+
+In all three cases, expected diagnostic errors report handled source-input or policy conditions and remain distinct from unexpected transformation-rule failures, which would indicate a defect in how DirectKG implements the accepted specification.
 
 ### Model summaries and demonstrated cases
 
@@ -152,7 +162,7 @@ Each model has a self-contained result package in the [DirectKG GitHub repositor
 
 ### Coverage and evaluation boundaries
 
-Across the four models and nine executions, **81 of 131** evaluated transformation cases are verified directly against delivered RDF graphs and JSON diagnostic reports (60 under baseline configurations and 21 under supplementary configurations), with zero observed rule failures. The remaining 50 cases are absent from the screened OntoUML/UFO Catalog or occur only in models outside the eligible set (notably `memberOf`/`subCollectionOf`/`subQuantityOf`, relator and mode derivations with material property chains, ordinary categorizers, subsetting, redefinition, ordering, `begin`/`end` comments, and multilingual source text carriers).
+Across the four models and nine tested configurations, **81 of 131** evaluated transformation cases are verified directly against delivered RDF graphs and JSON diagnostic reports (60 under baseline configurations and 21 under supplementary configurations), with zero observed transformation-rule failures. The remaining 50 cases are absent from the screened OntoUML/UFO Catalog or occur only in models outside the eligible set (notably `memberOf`/`subCollectionOf`/`subQuantityOf`, relator and mode derivations with material property chains, ordinary categorizers, subsetting, redefinition, ordering, `begin`/`end` comments, and multilingual source text carriers).
 
 !!! note "Scope of real-world evaluation evidence"
     These result packages document actual captured outputs of `ontouml-directkg` `0.0.0.dev1` on four unmodified OntoUML/UFO Catalog exports whose historical `ontouml-vp-plugin` serializer versions are unverified. They complement the mapping reference and automated tests without asserting general compatibility with arbitrary OntoUML/UFO Catalog models, complete conformance across unexercised cases, OntoUML semantic validation, or OWL 2 DL profile conformance. See [Semantics and limitations](../concepts/semantics.md#validation-boundary) and [OWL profile conformance](../reference/output.md#owl-profile-conformance).
