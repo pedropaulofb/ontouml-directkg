@@ -92,6 +92,40 @@ When provenance is enabled, the effective configuration YAML records the selecte
 
 Descriptive citations through `dcterms:source` differ from execution inputs actually processed through `prov:used`. Do not treat every cited source as an execution input.
 
+#### Transformation activity identifiers
+
+When transformation provenance is enabled, each conversion execution requires a distinct `prov:Activity` resource so provenance statements can link the generated ontology (`prov:wasGeneratedBy`), the generating software (`prov:wasAssociatedWith`), the UTC completion timestamp (`prov:endedAtTime`), the used input and configuration entities (`prov:used`), and—in `sidecar` mode—the concrete output file (`prov:wasGeneratedBy`) to that specific run.
+
+The accepted specification requires a distinct `prov:Activity` for each execution without mandating a particular IRI scheme or template. In the current implementation, DirectKG generates each activity identifier automatically as a random version 4 UUID formatted with the `urn:uuid:` scheme (for example, `urn:uuid:a3bb189e-8bf9-4888-9912-ace4e6543002`). Using `urn:uuid:` with version 4 UUIDs is current implementation behavior rather than a normative identifier-format requirement.
+
+These identifiers represent the transformation execution itself, distinct from both the source model and the generated ontology:
+
+- **Transformation execution identity:** The `prov:Activity` identifier identifies one specific run of DirectKG. Repeated conversions of the same input file with identical settings are distinct execution events, so each run generates a new random version 4 UUID and records its own completion timestamp.
+- **Source model identity:** The source OntoUML JSON artifact is represented separately as a `prov:Entity` linked from the activity through `prov:used` and characterized by its exact-byte SHA-256 checksum, while individual source elements are traced through their own [source identifiers](../reference/identifiers.md#source-identifiers) or `id`-strategy IRIs. Source filenames and source element identifiers do not become the activity identifier.
+- **Generated ontology identity:** The generated ontology (`owl:Ontology`) keeps its own [ontology IRI](../reference/output.md#identity-from-the-entity-base) derived deterministically from the effective entity base, together with any caller-supplied `owl:versionIRI`. The ontology IRI and generated entity IRIs remain stable across repeated runs of unchanged input with identical settings, even though each run generates a different `prov:Activity` identifier.
+
+Because `urn:uuid:` identifiers are Uniform Resource Names (URNs) rather than web addresses (HTTP or HTTPS URLs), they do not need to resolve to web resources. Their purpose is to provide a globally unique, location-independent identifier inside the RDF graph for an individual transformation run, not a dereferenceable page or hosted artifact.
+
+The following **illustrative fragment** (not captured converter output) shows how the generated ontology resource, the per-execution `urn:uuid:` `prov:Activity`, and the source JSON input artifact remain separate. It omits domain axioms, the software-agent description, SPDX checksum details, the effective configuration entity, and any sidecar output-file entity:
+
+```turtle
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/study> a owl:Ontology ;
+    prov:wasGeneratedBy <urn:uuid:a3bb189e-8bf9-4888-9912-ace4e6543002> .
+
+<urn:uuid:a3bb189e-8bf9-4888-9912-ace4e6543002> a prov:Activity ;
+    prov:endedAtTime "2026-01-15T12:00:00Z"^^xsd:dateTime ;
+    prov:wasAssociatedWith <https://github.com/pedropaulofb/ontouml-directkg> ;
+    prov:used [
+        a prov:Entity ;
+        dcterms:format "application/json"
+    ] .
+```
+
 ### Optional automatic enrichment
 
 The seven-field whitelist limits only external-file ingestion. Additional metadata or provenance may be generated when reliably determined from the transformation context, source artifact, generated ontology, software execution, or output process and meaningfully useful. This permission remains subject to the selected provenance mode, the sidecar-only output-file boundary, and explicit omission rules: it cannot generate [local filesystem artifact locations](#local-filesystem-locations), indirectly ingest ignored external metadata fields, or add RDF origin markers solely to distinguish generated relation labels.
