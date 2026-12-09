@@ -108,7 +108,7 @@ During pre-publication inspection of the five delivered provenance sidecar files
 | `barcelos2026sex-and-gender` / `baseline` | `completed` | 4,342 · `a9eb97804809d5532c8fd79ecb40cf5850e059a5d56fcd3d5706a66fcb157863` | 30 triples · 2 `prov:atLocation` · `2026-12-08T12:13:55.167224+00:00` · `388e49c9a32fc32d9b5659289be0312317e7a8766417afe538db1d1acc5509d4` | 0 / 136 / 243 · `0469ce9998bf57e8670a754eadbdd00073f006e5a22a928a88f69ee29cd05fbc` |
 | `barcelos2026sex-and-gender` / `no-dkgm-no-stereotype-naming` | `completed` | 4,342 · `4da396e6fbada9322134dbcedd437c32cdc1ea7d80d7d6cefee2c257b20a6bc2` | 30 triples · 2 `prov:atLocation` · `2026-12-08T12:13:55.920068+00:00` · `3348e8cd9c7a60799d903daa165c0955e5537c4f93776f2b19fe2cb4c470c99a` | 0 / 148 / 243 · `108820d17b5a0eebd53232b88d944a2ef7bccb5477cae1c4a3941c56cdd3efea` |
 
-All nine diagnostic JSON reports from the post-#54 re-execution below are byte-identical to the pre-#54 reports above, and all five ontology graphs have identical triple counts and bytes (differing only in non-normative RDFlib blank-node identifiers and verified RDF-isomorphic).
+All nine diagnostic JSON reports from the post-#54 re-execution below are byte-identical to the pre-#54 reports above, and all five ontology graphs have identical triple counts and byte lengths (differing only in non-normative RDFlib blank-node identifiers and verified RDF-isomorphic).
 
 ---
 

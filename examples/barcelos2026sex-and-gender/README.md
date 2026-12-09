@@ -1,4 +1,4 @@
-# Sex and Gender — Health-RI Ontology Extract
+# Sex and Gender — Health-RI Ontology extract
 
 This result package documents OntoUML DirectKG (`ontouml-directkg` `0.0.0.dev1`) executions on **Health-RI Semantic Interoperability Initiative's Sex and Gender Model**, a domain OntoUML model covering sex axes and outcomes, gender contexts, outcomes, and modalities, and the shared sex-gender outcome layer. It retains the unmodified source JSON export, two actual CLI executions (one baseline and one targeted supplementary run), and all delivered artifacts.
 
