@@ -8,7 +8,7 @@ DirectKG grew out of a practical need to carry familiar concepts and relationshi
 
 ## Current availability
 
-**A development Python library and CLI are available**, version `0.0.0.dev1`. Install from source and transform a supplied JSON file outside the repository checkout. [Getting started](getting-started.md) walks through the CLI example and links to the equivalent Python call.
+The first software release covers the supported **Python library and CLI**, version `1.0.0`. [Getting started](getting-started.md) explains how to install from source or from PyPI once the package is published. It walks through a CLI conversion with a downloadable JSON file and links to the equivalent Python call.
 
 Use the [CLI](guides/cli.md), [Python](guides/python.md), and [metadata and provenance](guides/metadata-and-provenance.md) guides for practical instructions. The [Python API reference](reference/api/index.md) shows the public signatures and docstrings. [Examples](examples/index.md) includes an introductory download, an inline binary-relation mapping, and real-world evaluation packages.
 
@@ -53,6 +53,8 @@ OntoUML DirectKG is an independently developed and maintained open-source projec
 
 ### Citing OntoUML DirectKG
 
-Use the repository's [`CITATION.cff`](https://github.com/pedropaulofb/ontouml-directkg/blob/main/CITATION.cff) file for structured software citation metadata. Identify the exact software version used via `ontouml-directkg --version` on the CLI, `ontouml_directkg.__version__` in the `ontouml_directkg` package, or `schema:softwareVersion` in generated transformation provenance when provenance is enabled. Because OntoUML DirectKG is currently under development and no numbered software release has been published yet, record the exact Git revision (commit hash, for example from `git rev-parse HEAD`) alongside the development version for reproducibility. See [Software project and release identifiers](reference/persistent-identifiers.md#software-project-and-release-identifiers) for how to distinguish the software project persistent identifier (PID), version-specific release references once published, and the mutable latest-release reference.
+Use [`CITATION.cff`](https://github.com/pedropaulofb/ontouml-directkg/blob/main/CITATION.cff) for structured software citation metadata. To cite version `1.0.0` once published, use its version-specific persistent identifier (PID), [`https://w3id.org/directkg/releases/v1.0.0`](https://w3id.org/directkg/releases/v1.0.0). Use [`https://w3id.org/directkg/`](https://w3id.org/directkg/) for the project as a whole. See [Software project and release identifiers](reference/persistent-identifiers.md#software-project-and-release-identifiers).
+
+Check the version you used with `ontouml-directkg --version`, `ontouml_directkg.__version__`, or `schema:softwareVersion` when transformation provenance is enabled. If you used a development snapshot, record its exact Git revision alongside the version.
 
 Cite the DirectKG Mereology Vocabulary (DKGM Vocabulary) separately from the OntoUML DirectKG software: the vocabulary is independently versioned and licensed under CC BY 4.0. Reference the specific vocabulary version used following [Mereology and DKGM](mapping/mereology.md#canonical-vocabulary-and-import) and the [DKGM Vocabulary citation instructions](https://github.com/pedropaulofb/ontouml-directkg/blob/main/vocabulary/README.md#citing-dkgm).

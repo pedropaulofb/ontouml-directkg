@@ -1,10 +1,19 @@
 # Getting started
 
-Install the development distribution from source and transform the downloadable [classes-and-attributes example](examples/index.md#downloadable-pairs).
+Install OntoUML DirectKG and transform the downloadable [classes-and-attributes example](examples/index.md#downloadable-pairs).
 
 ## Installation status
 
-The package declares **Python 3.12 or later** (`requires-python = ">=3.12"`), with no upper installation bound, and **`0.0.0.dev1`** as the development version. Compatibility has been verified with Python **3.12, 3.13 and 3.14** on Ubuntu 24.04 x64, Windows Server 2025 x64 and macOS 15 ARM64. Python 3.15 and later and other OS versions or architectures remain unverified; successful installation depends on dependency and environment compatibility. See [Verified development checks](development/contributing.md#verified-development-checks) for the recorded compatibility evidence and its limits, and the [compatibility test instructions](https://github.com/pedropaulofb/ontouml-directkg/blob/main/tests/README.md#compatibility-testing-in-github-actions) for the workflow. Activate a virtual environment, then run:
+The package declares **Python 3.12 or later** (`requires-python = ">=3.12"`), with no upper installation bound, and **`1.0.0`** as the release version. Compatibility has been verified with Python **3.12, 3.13 and 3.14** on Ubuntu 24.04 x64, Windows Server 2025 x64 and macOS 15 ARM64. Python 3.15 and later and other OS versions or architectures remain unverified. Successful installation depends on dependency and environment compatibility. See [Verified development checks](development/contributing.md#verified-development-checks) for the compatibility evidence and its limits, and the [compatibility test instructions](https://github.com/pedropaulofb/ontouml-directkg/blob/main/tests/README.md#compatibility-testing-in-github-actions) for the workflow.
+
+Activate a virtual environment before installing. Once the release is published on [PyPI](https://w3id.org/directkg/pypi), install version `1.0.0` with:
+
+```bash
+python -m pip install ontouml-directkg==1.0.0
+ontouml-directkg --version
+```
+
+To install from source instead, clone the repository. To reproduce version `1.0.0` from source, check out tag `v1.0.0` once the tag is available, before installing.
 
 ```bash
 git clone https://github.com/pedropaulofb/ontouml-directkg.git
@@ -13,7 +22,9 @@ python -m pip install .
 ontouml-directkg --version
 ```
 
-For the inspected revision, the version command prints `0.0.0.dev1`. Check the installed version before reproducing the example. Keep the same environment active to run the non-editable installation outside the checkout.
+Check the installed version before running the example. The version command should print `1.0.0` for the release. Keep the same environment active when moving outside the checkout.
+
+For the inspected revision, the version command prints `0.0.0.dev1`. This was the development snapshot used for the earlier example verification.
 
 A successful example does not establish complete conformance. See [Semantics and limitations](concepts/semantics.md) for the accepted semantic boundaries.
 

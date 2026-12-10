@@ -1,7 +1,7 @@
 # OntoUML DirectKG
 
 [![License: Apache-2.0](https://img.shields.io/github/license/pedropaulofb/ontouml-directkg?style=flat-square)](https://github.com/pedropaulofb/ontouml-directkg/blob/main/LICENSE)
-[![Project stage: development implementation](https://img.shields.io/badge/status-development%20implementation-blue?style=flat-square)](https://github.com/pedropaulofb/ontouml-directkg/blob/main/documentation/site/getting-started.md)
+[![Project stage: Production/Stable](https://img.shields.io/badge/status-Production%2FStable-brightgreen?style=flat-square)](https://github.com/pedropaulofb/ontouml-directkg/blob/main/documentation/site/getting-started.md)
 [![Documentation: online](https://img.shields.io/badge/docs-online-blue?style=flat-square)](https://w3id.org/directkg/docs)
 [![Tested Python versions: 3.12, 3.13 and 3.14](https://img.shields.io/badge/Python%20tested-3.12%2C%203.13%2C%203.14-blue?style=flat-square)](https://github.com/pedropaulofb/ontouml-directkg/blob/main/README.md#getting-started-with-the-current-repository)
 [![Tested operating systems: Ubuntu 24.04 x64, Windows Server 2025 x64 and macOS 15 ARM64](https://img.shields.io/badge/OS%20tested-Ubuntu%2024.04%20x64%2C%20Windows%20Server%202025%20x64%2C%20macOS%2015%20ARM64-blue?style=flat-square)](https://github.com/pedropaulofb/ontouml-directkg/actions/runs/47452340998)
@@ -16,7 +16,7 @@ It is intended for OntoUML modelers, ontology engineers, knowledge-graph develop
 
 Read [Why DirectKG?](https://pedropaulofb.github.io/ontouml-directkg/why-directkg/) for the project's origins, design goals, and practical use cases.
 
-> **Current status: development implementation.** The source-installable Python library and CLI are available in version `0.0.0.dev1`. Run the introductory example after installing from source. [Getting started](https://pedropaulofb.github.io/ontouml-directkg/getting-started/)
+> **Current status: Production/Stable for the first release.** This designation applies to the documented Python API, CLI, and transformation scope of version `1.0.0`, subject to the limitations below. [Getting started](https://pedropaulofb.github.io/ontouml-directkg/getting-started/)
 
 ## Intended transformation
 
@@ -24,7 +24,7 @@ Read [Why DirectKG?](https://pedropaulofb.github.io/ontouml-directkg/why-directk
 | --- | --- |
 | **Input** | OntoUML JSON exported by the Visual Paradigm [`ontouml-vp-plugin` 0.5.3](https://github.com/OntoUML/ontouml-vp-plugin/releases/tag/0.5.3), with bounded support for localized text. Other exporter versions are not guaranteed. |
 | **Output** | Domain-oriented RDF/OWL ontology; **RDF 1.1 Turtle** is the sole officially specified ontology serialization. |
-| **Interfaces** | A source-installable Python library and CLI are available. Equivalent transformation behavior is the accepted contract; compatibility testing does not establish complete interface conformance. |
+| **Interfaces** | The Python library and CLI share the same transformation contract. Compatibility testing does not establish complete interface conformance. |
 
 The [normative specification](https://github.com/pedropaulofb/ontouml-directkg/blob/main/documentation/specification/transformation-specification.md) defines mappings for:
 
@@ -49,7 +49,14 @@ The design intentionally **does not perform general OntoUML semantic validation*
 
 OntoUML DirectKG requires **Python 3.12 or later** (`requires-python = ">=3.12"`), with no upper installation bound. Compatibility has been verified with Python **3.12, 3.13 and 3.14** on Ubuntu 24.04 x64, Windows Server 2025 x64 and macOS 15 ARM64. Python 3.15 and later are not excluded by the installation metadata, but they and other OS versions or architectures remain unverified. Actual installation depends on dependency and environment compatibility.
 
-Activate a virtual environment and install from the repository.
+Activate a virtual environment before installing. Once the release is published on [PyPI](https://w3id.org/directkg/pypi), install version `1.0.0` with:
+
+```bash
+python -m pip install ontouml-directkg==1.0.0
+ontouml-directkg --version
+```
+
+To install from source, clone the repository. To reproduce version `1.0.0` from source, check out tag `v1.0.0` once the tag is available, before installing.
 
 ```bash
 git clone https://github.com/pedropaulofb/ontouml-directkg.git
@@ -58,7 +65,7 @@ python -m pip install .
 ontouml-directkg --version
 ```
 
-Follow [Getting started](https://github.com/pedropaulofb/ontouml-directkg/blob/main/documentation/site/getting-started.md) for a complete conversion, [Python integration](https://github.com/pedropaulofb/ontouml-directkg/blob/main/documentation/site/guides/python.md) for a verified library example, and the [generated API reference](https://pedropaulofb.github.io/ontouml-directkg/reference/api/) for actual public signatures and result operations. Source installation does not establish availability on PyPI.
+Follow [Getting started](https://github.com/pedropaulofb/ontouml-directkg/blob/main/documentation/site/getting-started.md) for a complete conversion, [Python integration](https://github.com/pedropaulofb/ontouml-directkg/blob/main/documentation/site/guides/python.md) for a verified library example, and the [generated API reference](https://pedropaulofb.github.io/ontouml-directkg/reference/api/) for actual public signatures and result operations.
 
 The compatibility tests use RDFlib 7.6.0 and PyYAML 6.0.4. See the [test instructions](https://github.com/pedropaulofb/ontouml-directkg/blob/main/tests/README.md#actual-invocation-binding) for the scope of the CLI and Python checks.
 
@@ -96,6 +103,8 @@ OntoUML DirectKG is an independently developed and maintained open-source projec
 
 ### Citing OntoUML DirectKG
 
-Use the root [`CITATION.cff`](https://github.com/pedropaulofb/ontouml-directkg/blob/main/CITATION.cff) file for structured software citation metadata. Cite the exact software version you used: check it with `ontouml-directkg --version` on the CLI, `ontouml_directkg.__version__` in the `ontouml_directkg` package, or `schema:softwareVersion` in generated transformation provenance when provenance is enabled. Because OntoUML DirectKG is currently under development and no numbered software release has been published yet, record the exact Git revision (commit hash, for example via `git rev-parse HEAD`) alongside the development version for reproducibility. For guidance on distinguishing the software project persistent identifier (PID) (`https://w3id.org/directkg/`), version-specific release PIDs (`https://w3id.org/directkg/releases/vX.Y.Z`, once published), and the mutable latest-release reference, see [Software project and release identifiers](https://github.com/pedropaulofb/ontouml-directkg/blob/main/documentation/site/reference/persistent-identifiers.md#software-project-and-release-identifiers).
+Use the root [`CITATION.cff`](https://github.com/pedropaulofb/ontouml-directkg/blob/main/CITATION.cff) file for structured software citation metadata. To cite version `1.0.0` once published, use its version-specific persistent identifier (PID), [`https://w3id.org/directkg/releases/v1.0.0`](https://w3id.org/directkg/releases/v1.0.0). Use [`https://w3id.org/directkg/`](https://w3id.org/directkg/) for the software project as a whole. See [Software project and release identifiers](https://github.com/pedropaulofb/ontouml-directkg/blob/main/documentation/site/reference/persistent-identifiers.md#software-project-and-release-identifiers).
+
+Check the version you used with `ontouml-directkg --version`, `ontouml_directkg.__version__`, or `schema:softwareVersion` when transformation provenance is enabled. If you used a development snapshot, record its exact Git revision alongside the version.
 
 Cite the DirectKG Mereology Vocabulary (DKGM Vocabulary) separately from the OntoUML DirectKG software: the vocabulary is independently versioned and licensed under CC BY 4.0. When citing the vocabulary, reference the specific version used (for example, `https://w3id.org/directkg/vocab/dkgm/0.1.4` for version 0.1.4) following the [DKGM Vocabulary citation instructions](https://github.com/pedropaulofb/ontouml-directkg/blob/main/vocabulary/README.md#citing-dkgm) and [vocabulary documentation](https://w3id.org/directkg/vocab/dkgm/docs).
