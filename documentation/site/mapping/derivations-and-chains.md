@@ -1,6 +1,6 @@
 # Derivations and material chains
 
-This page describes **accepted intended behavior**. No production conversion or OWL-reasoner execution has verified the examples. A derivation connector, a generated domain property, and a property-chain axiom are different constructs.
+OntoUML DirectKG recognizes specific derivation patterns and can add eligible material property chains. These chains are OWL inference axioms. The source derivation connector does not itself become a domain property.
 
 ## Recognized derivations
 
@@ -10,27 +10,27 @@ Recognize the following explicit `derivation` patterns by resolving both endpoin
 | --- | --- |
 | Material relation–relator class | Transformation-time information for the accepted relator-based naming and optional material-chain mappings |
 | Material relation–mode class | Transformation-time information for optional mode-grounded material chains; no special material-name convention is added |
-| Comparative relation–quality class | Retain the comparative as an ordinary `owl:ObjectProperty` only where compatible under DK-REL-01 and DK-REL-18; the connector's comparison semantics are unsupported. A datatype-valued comparative in this recognized pattern follows the structural compatibility ERROR and recovery described below. |
+| Comparative relation–quality class | Retain the comparative as an ordinary `owl:ObjectProperty` only where compatible; the connector's comparison semantics are unsupported. A datatype-valued comparative in this recognized pattern follows the structural compatibility ERROR and recovery described below. |
 
 None of these derivation connectors receives its own resource, ordinary/inverse property, or separate grounding annotation. Their endpoint classes and material/comparative properties retain independently applicable transformations. Recognizing either endpoint order is not reversal or source repair, and adds no warning/error solely for that order.
 
 For material–relator and material–mode connectors, intentional non-representation alone adds no warning or error under any input policy. Existing naming, ambiguity, and structural diagnostics remain applicable. If no chain is generated, there is no separate formal grounding link; a relator-derived name does not establish one.
 
-For comparative–quality derivations, emit a **nonfatal unsupported-semantics diagnostic**, including under `strict`, identifying the connector, comparative relation, and available quality. It should explain that the source supplies no comparison rule to preserve. Do not derive a chain, equivalence, comparison function, cardinality, special property name, or transitivity/symmetry/asymmetry/reflexivity/irreflexivity/functionality/inverse-functionality characteristic solely from that grounding. Ordinary comparative naming and other independently applicable diagnostics remain. When a `comparative` relation `C` targets a supported primitive `datatype` (requiring `owl:DatatypeProperty` under `DK-REL-01`) while this recognized comparative–quality derivation activates `DK-REL-18`'s requirement for an ordinary `owl:ObjectProperty`, DirectKG reports a structural compatibility **ERROR** (`strict`/`tolerant` abort; `best-effort` retains **ERROR** severity, omits `C` and dependent output, and preserves `Q` and independent mappings). Other `comparative` relations without a recognized comparative–quality derivation retain datatype-property eligibility under [Datatype-valued relations](relations.md#datatype-valued-relations-and-compatibility).
+For comparative–quality derivations, emit a **nonfatal unsupported-semantics diagnostic**, including under `strict`, identifying the connector, comparative relation, and available quality. It should explain that the source supplies no comparison rule to preserve. Do not derive a chain, equivalence, comparison function, cardinality, special property name, or transitivity/symmetry/asymmetry/reflexivity/irreflexivity/functionality/inverse-functionality characteristic solely from that grounding. Ordinary comparative naming and other independently applicable diagnostics remain. When a `comparative` relation `C` targets a supported primitive `datatype` (requiring `owl:DatatypeProperty`) while this recognized comparative–quality derivation activates a requirement for an ordinary `owl:ObjectProperty`, DirectKG reports a structural compatibility **ERROR** (`strict`/`tolerant` abort; `best-effort` retains **ERROR** severity, omits `C` and dependent output, and preserves `Q` and independent mappings). Other `comparative` relations without a recognized comparative–quality derivation retain datatype-property eligibility under [Datatype-valued relations](relations.md#datatype-valued-relations-and-compatibility).
 
-These specific mappings replace the generic [unsupported resolved connector](relations.md#relation-valued-endpoints) warning for their patterns. Do not infer a missing stereotype or reinterpret endpoints to manufacture a match. Malformed or unresolved endpoints remain structural errors. Because `«derivation»` relations are non-`«instantiation»` `Relation` elements, they also require a valid 2-element `Property` array in `properties`: absent, `null`, non-array, malformed, or non-binary containers trigger a structural **ERROR** under `DK-DIAG-03` (`strict` and `tolerant` abort; `best-effort` omits the relation and any grounding/derivation recognition and continues; see [Non-binary and malformed relation properties containers](../reference/diagnostics.md#non-binary-and-malformed-relation-properties-containers)).
+These specific mappings replace the generic [unsupported resolved connector](relations.md#relation-valued-endpoints) warning for their patterns. Do not infer a missing stereotype or reinterpret endpoints to manufacture a match. Malformed or unresolved endpoints remain structural errors. Because `«derivation»` relations are non-`«instantiation»` `Relation` elements, they also require a valid 2-element `Property` array in `properties`: absent, `null`, non-array, malformed, or non-binary containers trigger a structural **ERROR** (`strict` and `tolerant` abort; `best-effort` omits the relation and any grounding/derivation recognition and continues; see [Non-binary and malformed relation properties containers](../reference/diagnostics.md#non-binary-and-malformed-relation-properties-containers)).
 
-An `isDerived` flag alone supplies no connector, calculation, or chain. Its [derived-status comment](../reference/text.md#derived-status-comments) remains a separate mapping on surviving elements; `«derivation»` relations and unsupported relation-valued connectors omitted before ordinary relation/end processing (`DK-REL-08`, `DK-REL-17`, `DK-REL-18`) retain precedence before [Boolean-flag validation](../reference/diagnostics.md#malformed-boolean-flags).
+An `isDerived` flag alone supplies no connector, calculation, or chain. Its [derived-status comment](../reference/text.md#derived-status-comments) remains a separate mapping on surviving elements; `«derivation»` relations and unsupported relation-valued connectors omitted before ordinary relation/end processing retain precedence before [Boolean-flag validation](../reference/diagnostics.md#malformed-boolean-flags).
 
 ## Derivation multiplicities
 
 For material–relator derivations, the following exporter limitation and conditional future objective apply.
 
-**Derivation multiplicities can express meaningful OntoUML constraints, but the current mapping does not preserve them** (E04 / DK-REL-08).
+**Derivation multiplicities can express meaningful OntoUML constraints, but the current mapping does not preserve them**.
 
 !!! warning "Exported derivation multiplicities do not establish author intent"
 
-    The inspected VP-plugin **0.5.3 association-class export path** creates derivation ends with default cardinality `"1"` instead of extracting independently specified connector-end multiplicities. Consequently, those exported values are not reliable evidence of the original author's intended derivation constraints. They must not be presented as faithfully captured multiplicities or transformed as ordinary relation-end restrictions for the connector.
+    The OntoUML Visual Paradigm plugin **0.5.3 association-class export path** creates derivation ends with default cardinality `"1"` instead of extracting independently specified connector-end multiplicities. Consequently, those exported values are not reliable evidence of the original author's intended derivation constraints. They must not be presented as faithfully captured multiplicities or transformed as ordinary relation-end restrictions for the connector.
 
 The accepted future objective is conditional: **if the exporter gains reliable preservation of author-specified derivation multiplicities, support should be added in future DirectKG versions supporting that exporter version**. This objective neither selects future transformation semantics/output representation nor promises a release or delivery date. It does not change the current mapping automatically. The loss is not evidence that the constraints lack meaning or should remain unsupported permanently.
 
@@ -50,7 +50,7 @@ The five [additional relation axioms](relations.md#compatibility-of-each-additio
 
 Preservation mode does not promise full OntoUML semantics or complete source-model preservation. Omission mode does not guarantee OWL 2 DL conformance. Pattern eligibility, source-element transformation, direction, and ambiguity rules remain the same for both generating modes.
 
-For a datatype-valued `material` relation (`owl:DatatypeProperty` under `DK-REL-01`), enabling `--material-property-chains` (`omit-conflicting-constraints` or `preserve-conflicting-constraints`) alone is **not** a conflict. DirectKG reports a structural compatibility **ERROR** only when an applicable, unambiguous property-chain mapping under `DK-REL-07` actually requires an incompatible `owl:ObjectProperty` conclusion (`strict`/`tolerant` abort; `best-effort` omits the affected `material` relation and all dependent output with zero orphaned references). Under `best-effort`, when a required `mediation` or `characterization` grounding relation fails (or an incomplete or ambiguous grounding pattern prevents chain emission), DirectKG preserves the independently valid datatype-valued `material` relation rather than propagating that grounding failure.
+For a datatype-valued `material` relation (`owl:DatatypeProperty`), enabling `--material-property-chains` (`omit-conflicting-constraints` or `preserve-conflicting-constraints`) alone is **not** a conflict. DirectKG reports a structural compatibility **ERROR** only when an applicable, unambiguous property-chain mapping actually requires an incompatible `owl:ObjectProperty` conclusion (`strict`/`tolerant` abort; `best-effort` omits the affected `material` relation and all dependent output with zero orphaned references). Under `best-effort`, when a required `mediation` or `characterization` grounding relation fails (or an incomplete or ambiguous grounding pattern prevents chain emission), DirectKG preserves the independently valid datatype-valued `material` relation rather than propagating that grounding failure.
 
 ### Eligible direct patterns
 
@@ -99,7 +99,7 @@ Omitting a chain does not itself suppress or modify its classes, material proper
 
 !!! warning "Combining chains and constraints can affect reasoner compatibility"
 
-    **A property chain does not inherently violate OWL 2 DL.** OWL 2 DL does require simple object properties in cardinality restrictions and property-disjointness axioms. A chain makes its conclusion property non-simple; applicable inverse and hierarchy relationships can propagate that status. Combining axioms can therefore put output outside OWL 2 DL, cause a reasoner to reject the ontology, or cause it to disregard unsupported axioms (E07–E08 / DK-DIAG-07; DK-REL-15).
+    **A property chain does not inherently violate OWL 2 DL.** OWL 2 DL does require simple object properties in cardinality restrictions and property-disjointness axioms. A chain makes its conclusion property non-simple; applicable inverse and hierarchy relationships can propagate that status. Combining axioms can therefore put output outside OWL 2 DL, cause a reasoner to reject the ontology, or cause it to disregard unsupported axioms.
 
 ### Targeted constraint treatment
 
@@ -120,15 +120,3 @@ This treatment qualifies the otherwise applicable [attribute cardinalities](attr
 Whenever **at least one material chain is emitted**, either generating mode requires the nonfatal compatibility notice, even if no cardinality or disjointness constraint ultimately conflicts. Omission mode's notice identifies the applied policy, actual omitted constraint categories where applicable, and affected source elements; it explains that removing known conflicts supplies no general profile guarantee. Preservation mode's notice explains that simplicity-dependent constraints were retained and their combination with chains may leave OWL 2 DL.
 
 No emitted material chain means no notice triggered solely by this rule. The notice does not replace ambiguity, unsupported-semantics, or structural diagnostics, and does not claim every chain violates OWL 2 DL. [Semantics and limitations](../concepts/semantics.md#reasoner-and-profile-expectations) provides the conceptual entry point.
-
----
-
-Governing rules: DK-REL-01, 07–08, 15, 17–18; DK-DIAG-01, 03, 05, 07–08; DK-GEN-04–05; DK-INV-04; baseline consolidated: **2026-11-29**; repository commit: `a34344b4ce8e645564d34d1edf28b3433d58193b`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/a34344b4ce8e645564d34d1edf28b3433d58193b/documentation/specification/transformation-specification.md).
-
-Accepted update: **RD-02 — Malformed Boolean flags (Alternative 1 — Uniform field-level omission)** (project-owner formalization included in the cited consolidation).
-
-Accepted update: **RD-02 — Non-binary (`len != 2`) and absent/null/malformed `Relation.properties` association-end containers (Alternative A)** (project-owner formalization included in the cited consolidation).
-
-Accepted update: **RD-02 — Datatype-valued ordinary binary relations (`Alternative B + Q1–Q7 + Conflicts A–I`)** (project-owner formalization included in the cited consolidation).
-
-Accepted update: **RD-17 — Five relation-axiom additions with per-axiom OWL 2 DL compatibility** (project-owner formalization included in the cited consolidation).

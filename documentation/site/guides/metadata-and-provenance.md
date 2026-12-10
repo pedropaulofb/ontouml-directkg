@@ -1,6 +1,6 @@
 # Metadata and provenance
 
-This guide explains **accepted intended contracts**. Descriptive metadata describes the ontology; transformation provenance describes its production. The recovery section identifies the metadata-list cases checked against the converter.
+Use descriptive metadata to describe the ontology and transformation provenance to record how OntoUML DirectKG produced it. Choose the [provenance mode](#provenance-modes) independently of whether you supply descriptive metadata.
 
 ## Descriptive metadata
 
@@ -86,9 +86,9 @@ When enabled, provenance records the following without selecting resource-IRI te
 
 The configuration entity contains a **deterministically serialized YAML string** under `prov:value`, identified by `dcterms:format`. Record effective transformation settings, including defaults, subject to the embedded-output-file exclusion below. Configuration keys inside this literal are data, not RDF predicates.
 
-When provenance is enabled, the effective configuration record must reflect the [ontology version IRI setting](../reference/output.md#optional-ontology-version-iri). The version-IRI control leaves DK-GEN-10's provenance rules unchanged and introduces no special provenance exclusion or requirement for provenance values to remain invariant.
+When provenance is enabled, the effective configuration record must reflect the [ontology version IRI setting](../reference/output.md#optional-ontology-version-iri).
 
-When provenance is enabled, the effective configuration YAML records the selected DKGM vocabulary mode, including default `import`. Recording the mode can change the YAML for a default run. See [Vocabulary delivery modes](../mapping/mereology.md#vocabulary-delivery-modes) for the default graph behavior and implementation status.
+When provenance is enabled, the effective configuration YAML records the selected DKGM vocabulary mode, including default `import`. Recording the mode can change the YAML for a default run. See [Vocabulary delivery modes](../mapping/mereology.md#vocabulary-delivery-modes) for the default graph behavior.
 
 Descriptive citations through `dcterms:source` differ from execution inputs actually processed through `prov:used`. Do not treat every cited source as an execution input.
 
@@ -140,7 +140,7 @@ Use appropriate **established external vocabulary terms**, without DirectKG-spec
 
 Before choosing an ontology output destination, also check the automatically derived sidecar destination when sidecar provenance is active, and any requested diagnostics destination. The caller must protect the supplied JSON and explicitly supplied `metadata.yaml` from irreversible damage in either interface, including delayed Python delivery and diagnostics export. See [Preserve your input files](../reference/output.md#preserve-your-input-files).
 
-Sidecars use Turtle beside a **concrete ontology output path**, named `<output-stem>.provenance.ttl`: for example, `hospital.ttl` → `hospital.provenance.ttl`. Do not invent a name for stdout or an in-memory graph; CLI `stdout` ontology streaming remains outside the first-release scope (`§15`, `DK-GEN-10`). `<output-stem>.provenance.ttl` is a protected output-artifact path **only when `--provenance sidecar` is active**. Under `embedded` or `none`, no sidecar artifact is produced or protected; that pathname alone does not exclude its use for diagnostics, subject to the ordinary alias protection of the main ontology destination. See [Replacement-aware CLI aliasing](../reference/diagnostics.md#replacement-aware-cli-aliasing) for invocation and export treatment. Python must also expose separate provenance as a graph with explicit serialization, without a prescribed graph class or method.
+Sidecars use Turtle beside a **concrete ontology output path**, named `<output-stem>.provenance.ttl`: for example, `hospital.ttl` → `hospital.provenance.ttl`. Do not invent a name for stdout or an in-memory graph; CLI `stdout` ontology streaming remains outside the first-release scope. `<output-stem>.provenance.ttl` is a protected output-artifact path **only when `--provenance sidecar` is active**. Under `embedded` or `none`, no sidecar artifact is produced or protected; that pathname alone does not exclude its use for diagnostics, subject to the ordinary alias protection of the main ontology destination. See [Replacement-aware CLI aliasing](../reference/diagnostics.md#replacement-aware-cli-aliasing) for invocation and export treatment. Python must also expose separate provenance as a graph with explicit serialization, without a prescribed graph class or method.
 
 Concrete output-file information—filename, serialization format, and content digest—belongs **only in sidecar mode**. Embedded provenance describes the ontology and transformation without representing its containing serialization as an external artifact describing itself. The embedded configuration record also excludes that concrete output-file information.
 
@@ -183,10 +183,6 @@ Best-effort metadata omission preserves source-project metadata, required ontolo
 
 With parseable YAML and a valid top-level mapping, `best-effort` validates each member of `contributor`, `keyword`, `source`, and list-valued `landingPage` independently against the [existing field requirements](#external-field-whitelist). Keep every valid member, including valid siblings of invalid members, preserving supplied text and IRIs as separate statements under their existing mappings.
 
-**Verified execution at [revision `6aba9b8819b35648d920802c598f4a35bfe32d1d`](https://github.com/pedropaulofb/ontouml-directkg/commit/6aba9b8819b35648d920802c598f4a35bfe32d1d).** Focused Python and CLI cases covered mixed lists in all four supported fields. Under `best-effort`, the tested conversions retained valid siblings and independent output, with `completed-with-errors` and an ERROR in the Python result or requested CLI report. The tested `strict` and `tolerant` cases aborted. [Python checks](https://github.com/pedropaulofb/ontouml-directkg/blob/6aba9b8819b35648d920802c598f4a35bfe32d1d/tests/transformation/test_ontology.py#L992) · [CLI checks](https://github.com/pedropaulofb/ontouml-directkg/blob/6aba9b8819b35648d920802c598f4a35bfe32d1d/tests/cli/test_cli.py#L680)
-
-**Historical source observation.** At [`b47dd82e3544a045394ccc4c2b2828ccdacb2337`](https://github.com/pedropaulofb/ontouml-directkg/blob/b47dd82e3544a045394ccc4c2b2828ccdacb2337/src/ontouml_directkg/metadata.py), mixed valid/invalid lists reached a `NotImplementedError` guard under `best-effort`.
-
 | Supported list contents | Specified `best-effort` result |
 | --- | --- |
 | All supplied members valid | Retain all members under the existing mappings. |
@@ -215,13 +211,3 @@ Do not replace a failed required provenance record with an incomplete one or sil
 A partial sidecar must not be presented as valid. If an older sidecar remains, report that it was not updated for this execution. Requested CLI diagnostics export is attempted after recording the sidecar failure (unaffected by console-only write, encode, or flush failures). Python explicitly exposes failed delivery rather than fully successful delivery.
 
 Required-construction abortion uses CLI `3`, overridden by diagnostics-file failure `4`. Post-ontology sidecar delivery failure uses `5`, with `4` and applicable ontology-file failure `6` taking precedence. Diagnostics-file delivery failure uses `4`. The complete table (`0`–`7`, including residual unexpected runtime fallback `7`), exact scopes, and retained-file rules belong to [Exit codes and delivery failures](cli.md#exit-codes-and-delivery-failures). The [diagnostics reference](../reference/diagnostics.md#outcomes-and-output-eligibility) owns transformation outcomes; delivery failure does not relabel a completed transformation as aborted.
-
----
-
-Governing rules: DK-GEN-04, 08–11, including I1's recovery within list-valued metadata; DK-REL-01; DK-LBL-02; DK-DIAG-04–05; §15; baseline consolidated: **2026-12-02**; repository commit: `80d792ee8e1022087f6b1943e9bc372dd327ff6b`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/80d792ee8e1022087f6b1943e9bc372dd327ff6b/documentation/specification/transformation-specification.md).
-
-Accepted update: **RD-04 Decision 2 — Runtime, configuration, and artifact-delivery failure contract (Q1-A, Q1 Adjustment residual exit code `7`, Q2-A, Q3-A, Q4-A)** (project-owner formalization included in the cited consolidation).
-
-Accepted update: **RD-05 — Optional caller-supplied ontology version IRI** (project-owner formalization, Option B, included in the cited consolidation).
-
-Accepted update: **RD-05 — File-only transformation input and exact-byte source checksums** (project-owner formalization included in the cited consolidation).

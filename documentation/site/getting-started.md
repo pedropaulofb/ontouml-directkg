@@ -1,6 +1,6 @@
 # Getting started
 
-Install the development package and convert the small [classes-and-attributes example](examples/index.md#downloadable-pairs) using a downloaded JSON file. The original source installation and conversion were verified with Python **3.12.14** against repository commit [`25bf7b2259331d0c439fe0f79f826bae0218b8f7`](https://github.com/pedropaulofb/ontouml-directkg/tree/25bf7b2259331d0c439fe0f79f826bae0218b8f7).
+Install the development distribution from source and transform the downloadable [classes-and-attributes example](examples/index.md#downloadable-pairs).
 
 ## Installation status
 
@@ -13,7 +13,7 @@ python -m pip install .
 ontouml-directkg --version
 ```
 
-For the inspected revision, the version command prints `0.0.0.dev1`. The repository evolves; check your installed version when reproducing this example. These are source-installation instructions and do not assert that a distribution is published on PyPI. The non-editable installation allows use outside the checkout with the same environment active.
+For the inspected revision, the version command prints `0.0.0.dev1`. Check the installed version before reproducing the example. Keep the same environment active to run the non-editable installation outside the checkout.
 
 A successful example does not establish complete conformance. See [Semantics and limitations](concepts/semantics.md) for the accepted semantic boundaries.
 
@@ -33,7 +33,7 @@ The command requires the concrete input file. It writes the ontology as Turtle a
 
 ## Inspecting the result
 
-The original run with Python 3.12.14 produced the results below. They were reproduced using the downloaded input outside the checkout with Python 3.12.16 and the source-installed package from [`9cd4101611974235e19a51db62b09eddbb615b30`](https://github.com/pedropaulofb/ontouml-directkg/commit/9cd4101611974235e19a51db62b09eddbb615b30), with RDFlib 7.6.0 and PyYAML 6.0.4:
+The verified run used Python 3.12.16 with RDFlib 7.6.0 and PyYAML 6.0.4. Use these results to inspect your output.
 
 - The conversion completed with exit code `0` and outcome `completed`.
 - `example.ttl` contained **20 triples**. All **10 triples** in the downloadable illustrative excerpt were present.
@@ -42,7 +42,3 @@ The original run with Python 3.12.14 produced the results below. They were repro
 Inspect `example.ttl` and `example-diagnostics.json` independently. The downloadable `.ttl` remains a **specification illustration**, not a captured complete output: the converter also emits the ontology header and applicable comments omitted from that excerpt. Turtle formatting, prefix spelling and statement order are not fixed.
 
 Use the [CLI guide](guides/cli.md#exit-codes-and-delivery-failures) to interpret other outcomes and delivery failures. For a verified library call, continue with the [Python guide](guides/python.md#conversion-and-configuration); the [generated API reference](reference/api/index.md) describes the actual public objects.
-
----
-
-Governing rules: §§2.2–2.3, 3.2–3.3, 15; DK-GEN-10; DK-DIAG-04–05; baseline consolidated: **2026-12-02**; repository commit: `80d792ee8e1022087f6b1943e9bc372dd327ff6b`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/80d792ee8e1022087f6b1943e9bc372dd327ff6b/documentation/specification/transformation-specification.md). The example execution evidence concerns revisions `25bf7b2259331d0c439fe0f79f826bae0218b8f7` and `9cd4101611974235e19a51db62b09eddbb615b30` and the stated example only.

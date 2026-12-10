@@ -1,6 +1,6 @@
 # Semantics and limitations
 
-This page explains the **accepted transformation contract**. [Getting started](../getting-started.md) identifies a bounded example verified against the development converter; that execution does not establish complete runtime conformance or verify every mapping explained here.
+OntoUML DirectKG generates RDF/OWL axioms from supported OntoUML models. Use this page to interpret what those axioms mean and what source information they preserve.
 
 ## Key terms
 
@@ -57,7 +57,7 @@ The accepted mappings use explicit source structures. They do not promise genera
 
 Structural processability remains necessary. Malformed JSON, unresolved required references, or untransformable endpoints are different from semantic disagreements. Their continuation or abortion follows the accepted policies. Duplicate declaration IDs within the transformation/reference-resolution scope require abortion under every input policy. See [Structural requirements](../reference/input.md#structural-requirements).
 
-As a narrowly scoped exception to this boundary, DirectKG enforces targeted **transformation-compatibility** checks: local OWL class availability for attribute owners under `DK-ATT-01` (rejecting attributes owned by a `Class` without a generated local `owl:Class`, such as a registered primitive `datatype` or `void`), OWL property-kind compatibility (prohibiting mixed `owl:ObjectProperty` / `owl:DatatypeProperty` inclusions under `DK-PROP-03` across attributes and relations, mixed object/data relation generalizations under `DK-REL-14` and `DK-REL-20`, and cross-kind disjointness pairs under `DK-REL-15`, as well as references requiring unavailable datatype-property inverses), and datatype-valued relation compatibility under `DK-REL-01`. These checks test whether required local OWL classes exist or applicable OWL representations can coexist; they do not check owner, endpoint, domain, or range semantic compatibility, validate classifier orders or stereotype appropriateness, declare the source OntoUML model semantically invalid, or guarantee overall OWL 2 DL conformance.
+As a narrowly scoped exception to this boundary, DirectKG enforces targeted **transformation-compatibility** checks: local OWL class availability for attribute owners (rejecting attributes owned by a `Class` without a generated local `owl:Class`, such as a registered primitive `datatype` or `void`), OWL property-kind compatibility (prohibiting mixed `owl:ObjectProperty` / `owl:DatatypeProperty` inclusions across attributes and relations, mixed object/data relation generalizations, and cross-kind disjointness pairs, as well as references requiring unavailable datatype-property inverses), and datatype-valued relation compatibility. These checks test whether required local OWL classes exist or applicable OWL representations can coexist; they do not check owner, endpoint, domain, or range semantic compatibility, validate classifier orders or stereotype appropriateness, declare the source OntoUML model semantically invalid, or guarantee overall OWL 2 DL conformance.
 
 Contradictory nonnegative numeric bounds, such as `5..2`, remain stated constraints: both the minimum and maximum are generated, with no warning or error solely for the contradiction. Such restrictions can make a class unsatisfiable; that does not alone make the whole ontology inconsistent unless other axioms require an instance. Separately, the selected material-chain mode can require omission of restrictions affected by emitted chains. It does not repair the source bounds.
 
@@ -97,13 +97,3 @@ An emitted material-property chain can make properties non-simple, including thr
 The five additional relation axioms are checked individually in every material-chain mode. The gate considers property hierarchies, inverse relationships and the generated graph with its applicable import closure for the selected vocabulary mode. In DKGM `none`, the conversion-time gate excludes separately supplied consumer axioms. Those axioms enter an assessment of the consumer's combined ontology. Omit an incompatible addition while retaining compatible ones and established mappings. This gate addresses additional violations without requiring overall conformance or introducing semantic validation. [Compatibility of each addition](../mapping/relations.md#compatibility-of-each-addition)
 
 Combining chains with other axioms can cause a reasoner to reject an ontology or disregard unsupported axioms. A property chain is not inherently an OWL 2 DL violation. See [OWL compatibility](../mapping/derivations-and-chains.md#owl-compatibility) for propagated constraint treatment and the required notices, and [Ambiguity](../mapping/derivations-and-chains.md#ambiguity) for patterns that produce no chain. The available [control catalog](../reference/controls.md#established-controls) identifies the accepted modes.
-
----
-
-Governing rules: §§3–5; DK-GEN-02–04, 12; DK-ATT-01–02; DK-HO-01, 03; DK-PROP-03–05; DK-REL-01, 07–08, 14–16, 20; DK-DIAG-01–02, 05, 07; §15; baseline consolidated: **2026-11-25**; repository commit: `295fa5f296477924d60afa904ac451780e5e56eb`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/295fa5f296477924d60afa904ac451780e5e56eb/documentation/specification/transformation-specification.md).
-
-Accepted update: **RD-02 — Attributes owned by a `Class` without a generated local `owl:Class` (Alternative A) and dependent `DK-PROP-03` handling** (project-owner formalization included in the cited consolidation).
-
-Accepted update: **RD-02 — Datatype-valued ordinary binary relations (`Alternative B + Q1–Q7 + Conflicts A–I`) & global `DK-PROP-03` mixed-kind rejection** (project-owner formalization included in the cited consolidation).
-
-Accepted update: **RD-17 — Five relation-axiom additions with per-axiom OWL 2 DL compatibility** (project-owner formalization included in the cited consolidation).

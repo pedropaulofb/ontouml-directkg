@@ -6,15 +6,15 @@ OntoUML DirectKG is an independent open-source project that transforms supported
 
 ## Current availability
 
-**A development Python library and CLI are available**, version `0.0.0.dev1`, with source installation instructions in [Getting started](getting-started.md). Both interfaces can convert a supplied JSON file outside the repository checkout after installation. [Verified development checks](development/contributing.md#verified-development-checks) summarizes the successful compatibility matrix and its observation boundaries. This evidence does not establish complete transformation conformance or package-release availability. The mapping and reference pages describe accepted behavior; specific execution evidence is identified separately.
+**A development Python library and CLI are available**, version `0.0.0.dev1`. Install from source and transform a supplied JSON file outside the repository checkout. [Getting started](getting-started.md) walks through the CLI example and links to the equivalent Python call.
 
-The website provides shared contracts, conceptual guidance, mappings, and [CLI](guides/cli.md), [Python](guides/python.md), and [Metadata and provenance](guides/metadata-and-provenance.md) guides. The [Python API reference](reference/api/index.md) renders actual public signatures and docstrings. [Examples](examples/index.md) supplies a checked Catalog adaptation paired with an illustrative Turtle excerpt. [Contributing](development/contributing.md) explains documentation maintenance, executable tests and the limits of available test observations.
+Use the [CLI](guides/cli.md), [Python](guides/python.md), and [metadata and provenance](guides/metadata-and-provenance.md) guides for practical instructions. The [Python API reference](reference/api/index.md) shows the public signatures and docstrings. [Examples](examples/index.md) includes an introductory download, an inline binary-relation mapping, and real-world evaluation packages.
 
 ## Scope at a glance
 
 | Question | Accepted boundary |
 | --- | --- |
-| What input is supported? | VP-plugin 0.5.3-style OntoUML JSON, with the explicitly bounded language enrichment. Other exporter versions may work, but compatibility is not guaranteed. |
+| What input is supported? | OntoUML Visual Paradigm plugin 0.5.3-style OntoUML JSON, with the explicitly bounded language enrichment. Other exporter versions may work, but compatibility is not guaranteed. |
 | What is generated? | Domain-oriented RDF/OWL; RDF 1.1 Turtle is the sole officially supported ontology serialization. |
 | Which interfaces are required? | A Python library and a CLI with semantically equivalent transformation controls. |
 | Does conversion validate OntoUML semantics? | No. Structural processability is required, while semantic mistakes and possible ontology inconsistency are not repaired. |
@@ -37,19 +37,15 @@ The website provides shared contracts, conceptual guidance, mappings, and [CLI](
 
 DirectKG aims for a comparatively lightweight graph of domain concepts and relations. It does not adopt gUFO imports or its UFO-based representation merely because gUFO is a related approach. It also avoids reproducing the source JSON's serialization machinery. Simplification follows the accepted mapping rules without introducing additional semantics or omitting information beyond those rules.
 
----
-
-Governing source: §§2–3; baseline consolidated: **2026-10-21**; repository commit: `9e52a66af43e39b374d0a642298b1117d12be4d8`; source: [`documentation/specification/2026-10-21 - specification handoff.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/9e52a66af43e39b374d0a642298b1117d12be4d8/documentation/specification/2026-10-21%20-%20specification%20handoff.md).
-
 ## License
 
-The repository includes the [Apache License 2.0](https://github.com/pedropaulofb/ontouml-directkg/blob/main/LICENSE). The [mereology vocabulary](https://github.com/pedropaulofb/ontouml-directkg/blob/main/vocabulary/latest/dkgm-vocabulary.ttl) separately declares **CC BY 4.0** in its RDF metadata.
+The repository includes the [Apache License 2.0](https://github.com/pedropaulofb/ontouml-directkg/blob/main/LICENSE). The [DirectKG Mereology Vocabulary](https://w3id.org/directkg/vocab/dkgm/ttl) separately declares **CC BY 4.0** in its RDF metadata.
 
 ## Authorship and independence
 
 The OntoUML-to-RDF/OWL transformation was designed by **[Pedro Paulo Favato Barcelos](https://w3id.org/pedropaulofb)**, the project's creator, author, and developer. Profiles: [GitHub](https://github.com/pedropaulofb), [ORCID](https://orcid.org/0000-0003-2736-7817), and [LinkedIn](https://www.linkedin.com/in/pedro-paulo-favato-barcelos/).
 
-Implementation and technical documentation were created with substantial assistance from **OpenAI Codex through ChatGPT** and **Google Antigravity**, under his direction, supervision, and review. He retains responsibility for project decisions and oversight. See [AI-assisted development and prompts](development/contributing.md#ai-assisted-development-and-prompts) for the published workflow instructions.
+OpenAI Codex through ChatGPT and Google Antigravity assisted with the implementation and technical documentation. Pedro Paulo Favato Barcelos directed and reviewed this work and remains responsible for the project.
 
 OntoUML DirectKG is an independently developed and maintained open-source project for transforming OntoUML models into domain-oriented RDF/OWL ontologies. It is a personal contribution to the OntoUML community and is **not an official OntoUML project, tool, or implementation**. It is not sponsored, endorsed, or certified by the OntoUML maintainers.
 

@@ -4,10 +4,7 @@
 
 OntoUML DirectKG registers persistent URLs (PIDs) with [W3ID](https://w3id.org/) under the namespace `https://w3id.org/directkg/`. These URLs identify project resources and the DirectKG Mereology Vocabulary (DKGM). A **persistent identifier** is the URL to reference; a **redirect destination** is the current place an HTTP request is sent. Hosting locations can change while the PID remains stable. Prefer W3ID URLs when linking to the registered resources or using their RDF identities.
 
-The DKGM route migration was [merged upstream on 26 October 2026](https://github.com/perma-id/w3id.org/commit/51c4025f381ede8f543bc27bf9ff8b2f1feb6612).
-The [accepted configuration at that commit](https://github.com/perma-id/w3id.org/blob/51c4025f381ede8f543bc27bf9ff8b2f1feb6612/ids/directkg/.htaccess)
-contains the `/vocab/dkgm` routes and withdraws the former generic DKGM paths without compatibility aliases.
-Upstream integration is distinct from deployment evidence and current HTTP availability.
+Use the `/vocab/dkgm` paths for the DKGM Vocabulary. The former generic DKGM paths have no compatibility aliases.
 
 W3ID provides HTTP redirects, not the hosted documents or ontology content. Registration does not guarantee that a destination has been published or is reachable.
 
@@ -40,7 +37,7 @@ These software PIDs are distinct from the independently versioned DKGM Vocabular
 
 ## Registered identifiers
 
-The inventory contains **15 redirect-rule families**, comprising the 14 from the [upstream W3ID configuration at the migration commit](https://github.com/perma-id/w3id.org/blob/51c4025f381ede8f543bc27bf9ff8b2f1feb6612/ids/directkg/.htaccess) and the additional issue-tracker rule contributed in [W3ID pull request #7370](https://github.com/perma-id/w3id.org/pull/7370). The tables document configured mappings; they are not evidence of live HTTP responses or of the existence of every target.
+The inventory covers the 15 redirect-rule families in the [registered W3ID configuration](https://github.com/perma-id/w3id.org/blob/master/ids/directkg/.htaccess). Actual HTTP responses depend on deployment and destination availability.
 
 PID paths in these tables are relative to `https://w3id.org/directkg`. Destination abbreviations expand to:
 
@@ -192,5 +189,3 @@ The registered rules are maintained in [`perma-id/w3id.org/ids/directkg/.htacces
 The external `.htaccess` is the **technical authority** for mappings, conditions, status codes, and destination URLs; this page is their user-facing explanation. Destination URLs can change without changing the registered PIDs. Recheck the upstream file when updating the table, and distinguish registered behavior from verified live HTTP availability.
 
 The [vocabulary publication process](https://github.com/pedropaulofb/ontouml-directkg/blob/main/vocabulary/README.md) governs creation of versioned Turtle and HTML artifacts. Pattern-based redirects do not publish those artifacts by themselves.
-
-Governing rules for converter behavior: DK-GEN-04 and §15; baseline consolidated: **2026-11-12**; repository commit: `31ee95dbc43cd411987862a81b80f6f8383e2761`; source: [`documentation/specification/transformation-specification.md`](https://github.com/pedropaulofb/ontouml-directkg/blob/31ee95dbc43cd411987862a81b80f6f8383e2761/documentation/specification/transformation-specification.md).
