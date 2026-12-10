@@ -37,7 +37,7 @@ Use the [CLI](guides/cli.md), [Python](guides/python.md), and [metadata and prov
 
 ## Relationship to other approaches
 
-DirectKG aims for a comparatively lightweight graph of domain concepts and relations. It does not adopt gUFO imports or its UFO-based representation merely because gUFO is a related approach. It also avoids reproducing the source JSON's serialization machinery. Simplification follows the accepted mapping rules without introducing additional semantics or omitting information beyond those rules.
+DirectKG aims for a comparatively lightweight graph of domain concepts and relations. It does not adopt gUFO imports or its UFO-based representation merely because gUFO is a related approach. See [DirectKG and gUFO](directkg-and-gufo.md) for a comparison of their objectives, representations, comparative examples, and selection guidance. DirectKG also avoids reproducing the source JSON's serialization machinery. Simplification follows the accepted mapping rules without introducing additional semantics or omitting information beyond those rules.
 
 ## License
 

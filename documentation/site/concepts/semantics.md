@@ -21,7 +21,7 @@ The names `completed`, `completed-with-errors`, and `aborted` describe transform
 
 ## Domain graph and inferential axioms
 
-DirectKG represents supported domain concepts and properties. It does not create resources merely to mirror JSON containers, diagrams, or the OntoUML metamodel. DKGM supplies reusable mereology properties under the selected vocabulary mode, distinct from a metamodel reproduction.
+DirectKG represents supported domain concepts and properties. It does not create resources merely to mirror JSON containers, diagrams, or the OntoUML metamodel. DKGM supplies reusable mereology properties under the selected vocabulary mode, distinct from a metamodel reproduction. For a comparison between this domain-oriented representation and UFO-grounded ontologies built with gUFO, see [DirectKG and gUFO](../directkg-and-gufo.md).
 
 ### Domains and ranges infer types
 

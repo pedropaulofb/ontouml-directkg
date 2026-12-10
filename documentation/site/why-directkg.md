@@ -8,7 +8,7 @@ The idea goes back to 2013, when [Pedro Paulo Favato Barcelos](index.md#authorsh
 
 OntoUML builds on UML and lets modelers make precise distinctions about a domain. In industry and applied ontology engineering projects, the author found that a more elaborate graph could make familiar domain concepts harder to find and use. Sometimes the task called for a graph where the team could quickly recognize the classes and relationships they already worked with in the model.
 
-[gUFO](https://nemo-ufes.github.io/gufo/overview.html) offers vocabulary for grounding domain ontologies in the Unified Foundational Ontology (UFO). A gUFO-based representation is valuable when an application needs those ontological distinctions. DirectKG serves a different need by organizing the graph around familiar domain concepts and relationships. Which approach fits depends on what the application needs to represent and reason about.
+[gUFO](https://nemo-ufes.github.io/gufo/overview.html) offers vocabulary for grounding domain ontologies in the Unified Foundational Ontology (UFO). A gUFO-based representation is valuable when an application needs those ontological distinctions. DirectKG serves a different need by organizing the graph around familiar domain concepts and relationships. Which approach fits depends on what the application needs to represent and reason about; see [DirectKG and gUFO](directkg-and-gufo.md) for a detailed comparison, examples, and selection guidance.
 
 ## The ideas behind the transformation
 

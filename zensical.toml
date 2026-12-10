@@ -10,6 +10,7 @@ site_dir = "site"
 nav = [
   { "Home" = "index.md" },
   { "Why DirectKG?" = "why-directkg.md" },
+  { "DirectKG and gUFO" = "directkg-and-gufo.md" },
   { "Getting started" = "getting-started.md" },
   { "Guides" = [
     { "CLI guide" = "guides/cli.md" },
