@@ -14,6 +14,8 @@
 
 It is intended for OntoUML modelers, ontology engineers, knowledge-graph developers, and contributors implementing the transformation.
 
+Read [Why DirectKG?](https://pedropaulofb.github.io/ontouml-directkg/why-directkg/) for the project's origins, design goals, and practical use cases.
+
 > **Current status: development implementation.** The source-installable Python library and CLI are available in version `0.0.0.dev1`. Run the introductory example after installing from source. [Getting started](https://pedropaulofb.github.io/ontouml-directkg/getting-started/)
 
 ## Intended transformation
