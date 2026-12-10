@@ -8,7 +8,7 @@ OntoUML DirectKG generates RDF/OWL axioms from supported OntoUML models. Use thi
 | --- | --- |
 | Source-backed resource | A generated resource corresponding directly to a source element, such as a class, enumeration literal, attribute, or primary relation property. |
 | Generated auxiliary resource | A resource without its own separate source element; a generated named inverse is an example. |
-| Domain class | A modeled type represented as an `owl:Class`. Supported primitives and VP `void` are exceptions; custom OntoUML datatypes become reified classes. |
+| Domain class | A modeled type represented as an `owl:Class`. Supported primitives and Visual Paradigm `void` are exceptions; custom OntoUML datatypes become reified classes. |
 | Primary property | The source-specific `owl:ObjectProperty` or `owl:DatatypeProperty` generated for an eligible ordinary relation, following its established source-to-target direction. |
 | Named inverse property | A separately identified property for the reverse direction, connected to its primary property by `owl:inverseOf`. |
 | Anonymous inverse expression | An OWL expression that traverses a property backwards without introducing a separately named property. |

@@ -13,7 +13,7 @@ An attribute's resolved `propertyType` determines its property kind and range; `
 | `enumeration` | `owl:ObjectProperty` | Generated enumeration class |
 | Other `Class` with a generated local `owl:Class` (ordinary OntoUML class stereotypes, `null` stereotype, or unrecognized custom stereotypes accepted under [stereotype policy](../reference/controls.md#established-controls)) | `owl:ObjectProperty` | Target `Class`'s generated local `owl:Class` |
 | Explicit `null` | `owl:DatatypeProperty` | None |
-| Recognized VP `void` (`stereotype == "datatype"`) | `owl:DatatypeProperty` | None; nonfatal warning |
+| Recognized Visual Paradigm `void` (`stereotype == "datatype"`) | `owl:DatatypeProperty` | None; nonfatal warning |
 
 An enumeration-valued attribute therefore links to enumeration individuals rather than string literals. See [Enumerations and closure](classes.md#enumerations-and-closure). Distinct modeled attributes remain distinct properties even when their names coincide; [identifier disambiguation](../reference/identifiers.md#names-escaping-and-collisions) never changes the property kind.
 
@@ -85,7 +85,7 @@ Explicit recognized `begin` and `end` stereotypes have [boundary stereotype comm
 
 ## Primitive registry
 
-The **complete current primitive registry contains nine entries** (reused for both primitive-valued attributes and compatible [datatype-valued ordinary relations](relations.md#datatype-valued-relations-and-compatibility)). VP `void` is recognized separately and is not a tenth primitive mapping.
+The **complete current primitive registry contains nine entries** (reused for both primitive-valued attributes and compatible [datatype-valued ordinary relations](relations.md#datatype-valued-relations-and-compatibility)). Visual Paradigm `void` is recognized separately and is not a tenth primitive mapping.
 
 | Normalized key | RDF range |
 | --- | --- |
@@ -115,9 +115,9 @@ An explicit `propertyType: null` means **unspecified typing**. Keep the datatype
 
 An **absent `propertyType` field** on a class attribute is a structural ERROR. Under `strict` and `tolerant`, conversion aborts. Under `best-effort`, omit the affected attribute and its dependent output while preserving independently transformable elements. See [Absent attribute property type](../reference/diagnostics.md#absent-attribute-property-type) for recovery, dependent references.
 
-The downloadable [classes-and-attributes example](../examples/index.md#classes-and-untyped-attributes) pairs a checked Catalog adaptation with a labeled Turtle illustration of two distinct untyped attributes and their owner domains.
+The downloadable [classes-and-attributes example](../examples/index.md#classes-and-untyped-attributes) pairs a checked adaptation of an OntoUML/UFO Catalog model with a labeled Turtle illustration of two distinct untyped attributes and their owner domains.
 
-VP `void` (`stereotype == "datatype"`) means **an explicitly selected, recognized but unsupported type**. This rangeless `owl:DatatypeProperty` and warning handling applies to **`void`-typed attributes only** (when owned by a class with a generated local `owl:Class`): keep the attribute as a datatype property, its domain, and applicable explicit cardinality, but supply no range or local value-type restriction from `void`. The datatype element creates neither a local class nor an OWL datatype. A nonfatal warning must identify the attribute, owner, `void`, and missing mapping/range where available. By contrast, an ordinary binary relation whose target resolves to `void` (`Class → void`) is a structural **ERROR** under [Datatype-valued relations](relations.md#datatype-valued-relations-and-compatibility), and an attribute *owned by* `void` (or a registered primitive `datatype`) is a structural **ERROR** under [Attributes owned without a local OWL class](#attributes-owned-without-a-local-owl-class); neither generates a rangeless datatype property or domainless property.
+Visual Paradigm `void` (`stereotype == "datatype"`) means **an explicitly selected, recognized but unsupported type**. This rangeless `owl:DatatypeProperty` and warning handling applies to **`void`-typed attributes only** (when owned by a class with a generated local `owl:Class`): keep the attribute as a datatype property, its domain, and applicable explicit cardinality, but supply no range or local value-type restriction from `void`. The datatype element creates neither a local class nor an OWL datatype. A nonfatal warning must identify the attribute, owner, `void`, and missing mapping/range where available. By contrast, an ordinary binary relation whose target resolves to `void` (`Class → void`) is a structural **ERROR** under [Datatype-valued relations](relations.md#datatype-valued-relations-and-compatibility), and an attribute *owned by* `void` (or a registered primitive `datatype`) is a structural **ERROR** under [Attributes owned without a local OWL class](#attributes-owned-without-a-local-owl-class); neither generates a rangeless datatype property or domainless property.
 
 !!! warning "The void type does not prohibit values"
 

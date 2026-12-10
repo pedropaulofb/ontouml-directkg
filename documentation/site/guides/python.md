@@ -70,7 +70,7 @@ Accessing diagnostics or exporting them must not create additional transformatio
 
 Python must signal failure programmatically and keep produced diagnostics accessible for any post-conversion main-ontology file delivery failure occurring before the main ontology write completes—including destination path resolution/handling, Turtle serialization, UTF-8 encoding, file creation/writing/replacement, or an unexpected runtime error during that ontology-delivery step (excluding `sidecar` output-provenance construction failures before writing, which abort under `REQUIRED_PROVENANCE`). This failure produces `ONTOLOGY_DELIVERY` ERROR while preserving the established outcome (`completed` or `completed-with-errors`), generated graph, and requested provenance mode.
 
-When serialization or encoding fails, Python must also retain access to the conversion result, including the generated graph. Any existing ontology and sidecar files stay intact, neither artifact is delivered for that request, no partial ontology file is left presented as valid, and an older ontology is reported as not updated. The [delivery contract](cli.md#reporting-and-retained-results) describe the accepted behavior and inspected development revision.
+When serialization or encoding fails, Python must also retain access to the conversion result, including the generated graph. Any existing ontology and sidecar files stay intact, neither artifact is delivered for that request, no partial ontology file is left presented as valid, and an older ontology is reported as not updated. See [Reporting and retained results](cli.md#reporting-and-retained-results) for how the CLI reports delivery failures and which artifacts it retains.
 
 ## Separate exports
 

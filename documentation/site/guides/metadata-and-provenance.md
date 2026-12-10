@@ -24,7 +24,7 @@ Only these seven fields are ingested from the supported OntoUML/UFO Catalog meta
 
 `mod:acronym` denotes `https://w3id.org/mod#acronym`. All these statements describe the generated **ontology resource**. Optional absent/null/empty values add no annotation. Emit separate statements for list members, preserving supplied text and IRIs rather than concatenating values, inventing contributor identities, or looking up names externally.
 
-Ignore all other fields, including `issued`, `modified`, `theme`, `editorialNote`, `ontologyType`, `language`, `designedForTask`, `context`, and `representationStyle`. They supply neither annotations, language information, nor transformation settings. Validate the supported subset rather than requiring unrelated Catalog fields. The YAML document must nevertheless parse as a top-level mapping.
+Ignore all other fields, including `issued`, `modified`, `theme`, `editorialNote`, `ontologyType`, `language`, `designedForTask`, `context`, and `representationStyle`. They supply neither annotations, language information, nor transformation settings. Validate the supported subset rather than requiring unrelated OntoUML/UFO Catalog fields. The YAML document must nevertheless parse as a top-level mapping.
 
 External YAML text is **untagged**: neither `Project.languages` nor the user language override propagates to it. An external title supplements the source project label through `dcterms:title`; it never replaces that label or supplies another `rdfs:label`, even when the project name is absent.
 

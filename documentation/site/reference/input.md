@@ -10,9 +10,9 @@ Earlier or later exporter versions may work, but compatibility is not guaranteed
 
 The standalone OntoUML Schema is an interpretation reference. Arbitrary schema-conformant documents and arbitrary `ontouml-js` output are not thereby accepted. The current association extraction supplies two ends; n-ary relation support is outside scope.
 
-A Catalog `ontology.json` file is a candidate example, not evidence of compatibility. A selected file must be checked against this contract before being presented as a supported complete input.
+An `ontology.json` file from the OntoUML/UFO Catalog is a candidate example, not evidence of compatibility. A selected file must be checked against this contract before being presented as a supported complete input.
 
-The [classes-and-attributes example](../examples/index.md#catalog-source-and-adaptation) documents a bounded Catalog adaptation checked against the 0.5.3 serialization structure, with its exact provenance and reference checks. It does not establish compatibility for the full source project or other Catalog files.
+The [classes-and-attributes example](../examples/index.md#catalog-source-and-adaptation) describes an adaptation of an OntoUML/UFO Catalog model checked against the 0.5.3 serialization structure. It identifies the source, the changes made for the example, and the retained references. The check applies to the adapted input only.
 
 ### Source file input
 
