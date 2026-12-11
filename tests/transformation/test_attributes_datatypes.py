@@ -17,7 +17,7 @@ from tests.support.invocation import (_observed_diagnostics,
                                       diagnostic_signatures,
                                       generated_comment_meanings,
                                       unresolved_attribute_type_diagnostic)
-from tests.support.rdf import (assert_contains, assert_graph_equal, cardinality_facts, load_graph,
+from tests.support.rdf import (assert_cardinality_qualifiers, assert_contains, assert_graph_equal, cardinality_facts, load_graph,
                                necessary_restrictions, one_object, one_subject, rooted_graph)
 
 BASE = Namespace('https://example.test/model#')
@@ -30,13 +30,10 @@ REGISTRY = [('boolean', XSD.boolean), ('byte', XSD.byte), ('char', XSD.string),
 def _counts(graph, owner, prop, expected, range_=None):
     """Explicit allowed count forms; no inferred count satisfies an assertion."""
     facts = cardinality_facts(graph, owner, prop)
-    for _, _, qualifier, node in facts:
-        assert qualifier in {None, range_, RDFS.Literal if (prop, RDF.type, OWL.DatatypeProperty) in graph else OWL.Thing}
-        if qualifier is not None:
-            required = OWL.onDataRange if (prop,RDF.type,OWL.DatatypeProperty) in graph else OWL.onClass
-            other = OWL.onClass if required == OWL.onDataRange else OWL.onDataRange
-            assert (node,required,qualifier) in graph
-            assert not list(graph.objects(node,other))
+    object_property = (prop, RDF.type, OWL.ObjectProperty) in graph
+    if object_property:
+        assert range_ is not None
+    assert_cardinality_qualifiers(graph, facts, range_ if object_property else None)
     actual = frozenset((kind, value) for kind, value, _, _ in facts)
     alternatives = {frozenset(expected)}
     pairs = dict(expected)
@@ -184,7 +181,7 @@ def test_primitive_normalization_does_not_reclassify_domain_classes(run, source_
 @pytest.mark.parametrize('input_policy', POLICIES)
 @pytest.mark.parametrize('kind', ['untyped', 'void', 'enumeration', 'primitive', 'custom'])
 def test_attribute_kind_range_and_no_local_value_type_restriction(run, source_json, source_path, tmp_path, input_policy, kind):
-    """Rules: DK-ATT-01, DK-ATT-02, DK-ATT-03, DK-ATT-04, DK-DAT-03, DK-DAT-04, DK-DAT-05, DK-CLS-10, DK-GEN-03."""
+    """Rules: DK-ATT-01, DK-ATT-02, DK-ATT-03, DK-ATT-04, DK-DAT-03, DK-DAT-04, DK-DAT-05, DK-CLS-10, DK-GEN-03, DK-REL-10."""
     document = source_json('attributes_datatypes/value_types')
     value = source_element(document, 'dValue')
     source_element(document, 'pFocus')['cardinality'] = '1'
@@ -451,7 +448,7 @@ def test_standalone_star_matches_zero_unbounded_without_losing_attribute_or_inde
     D3/A4 reviewed NO CHANGE assessment at 4fdef7bbaf8b73bf1ed0ff47fc793494493083dc.
     Complete attributes_datatypes/value_types runtime variants; no stored
     expectation. Compare fixed mapping RDF by isomorphism; verify the peer's
-    finite counts separately, allowing qualified/unqualified alternatives.
+    finite counts separately, enforcing the object and data forms.
     D3/A4 F1/F2 correction of ac2f2bf943be1f0800931368cd87400eaf614b3d.
     """
     template = source_json('attributes_datatypes/value_types')
@@ -634,14 +631,15 @@ def test_id_primitive_partial_ground_graph_includes_ontology_and_labels(run, sou
 def test_rdf_helper_attribute_counts_accept_asserted_alternative_forms(qualified, combined):
     """Harness only: validate RDF assertions, never simulate DirectKG execution."""
     graph = Graph()
-    graph.add((BASE.pFocus, RDF.type, OWL.DatatypeProperty))
+    kind, range_ = (OWL.ObjectProperty, BASE.dValue) if qualified else (OWL.DatatypeProperty, XSD.int)
+    graph.add((BASE.pFocus, RDF.type, kind))
     nodes=[]
     for predicate,n in [(OWL.minQualifiedCardinality if qualified else OWL.minCardinality,2),
                         (OWL.maxQualifiedCardinality if qualified else OWL.maxCardinality,5)]:
         node=BNode();nodes.append(node)
         graph.add((node,RDF.type,OWL.Restriction));graph.add((node,OWL.onProperty,BASE.pFocus))
         graph.add((node,predicate,Literal(n,datatype=XSD.nonNegativeInteger)))
-        if qualified: graph.add((node,OWL.onDataRange,XSD.int))
+        if qualified: graph.add((node, OWL.onClass, range_))
     if combined:
         from rdflib.collection import Collection
         expression,head=BNode(),BNode()
@@ -649,17 +647,25 @@ def test_rdf_helper_attribute_counts_accept_asserted_alternative_forms(qualified
         Collection(graph,head,nodes)
     else:
         for node in nodes: graph.add((BASE.cOwner,RDFS.subClassOf,node))
-    _counts(graph,BASE.cOwner,BASE.pFocus,{('min',2),('max',5)},XSD.int)
-    with pytest.raises(AssertionError): _counts(graph,BASE.cOwner,BASE.pFocus,{('exact',3)},XSD.int)
+    _counts(graph,BASE.cOwner,BASE.pFocus,{('min',2),('max',5)},range_)
+    with pytest.raises(AssertionError): _counts(graph,BASE.cOwner,BASE.pFocus,{('exact',3)},range_)
     if qualified:
-        graph.remove((nodes[0],OWL.onDataRange,XSD.int))
-        graph.add((nodes[0],OWL.onClass,XSD.int))
-        with pytest.raises(AssertionError): _counts(graph,BASE.cOwner,BASE.pFocus,{('min',2),('max',5)},XSD.int)
-        graph.remove((nodes[0],OWL.onClass,XSD.int))
-        graph.add((nodes[0],OWL.onDataRange,XSD.int))
+        graph.remove((nodes[0], OWL.onClass, range_))
+        graph.add((nodes[0], OWL.onDataRange, range_))
+        with pytest.raises(AssertionError): _counts(graph,BASE.cOwner,BASE.pFocus,{('min',2),('max',5)},range_)
+        graph.remove((nodes[0], OWL.onDataRange, range_))
+        graph.add((nodes[0], OWL.onClass, range_))
+    else:
+        graph.remove((nodes[0], OWL.minCardinality, None))
+        graph.add((nodes[0], OWL.minQualifiedCardinality, Literal(2, datatype=XSD.nonNegativeInteger)))
+        graph.add((nodes[0], OWL.onDataRange, range_))
+        with pytest.raises(AssertionError): _counts(graph,BASE.cOwner,BASE.pFocus,{('min',2),('max',5)},range_)
+        graph.remove((nodes[0], OWL.onDataRange, range_))
+        graph.remove((nodes[0], OWL.minQualifiedCardinality, None))
+        graph.add((nodes[0], OWL.minCardinality, Literal(2, datatype=XSD.nonNegativeInteger)))
     graph.remove((BASE.cOwner,RDFS.subClassOf,None))
     graph.add((BASE.cOwner,OWL.equivalentClass,nodes[0]))
-    with pytest.raises(AssertionError): _counts(graph,BASE.cOwner,BASE.pFocus,{('min',2),('max',5)},XSD.int)
+    with pytest.raises(AssertionError): _counts(graph,BASE.cOwner,BASE.pFocus,{('min',2),('max',5)},range_)
 
 
 def test_rdf_helper_equal_attribute_counts_accept_exact_bounds_and_zero_maximum():

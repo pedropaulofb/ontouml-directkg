@@ -128,6 +128,16 @@ def cardinality_facts(graph: Graph, owner, expression):
     return facts
 
 
+def assert_cardinality_qualifiers(graph, facts, expected_class):
+    """Check object qualification or the absence of qualification for data."""
+    for _, _, qualifier, node in facts:
+        assert qualifier == expected_class, (node, qualifier, expected_class)
+        assert set(graph.objects(node, OWL.onClass)) == (
+            set() if expected_class is None else {expected_class}
+        )
+        assert not list(graph.objects(node, OWL.onDataRange))
+
+
 def assert_selected_equal(actual: Graph, expected: Graph, predicates, unordered_predicates=(),
                           *, subjects=None, type_objects=None) -> None:
     """Compare explicitly selected graph predicates, allowing named-node pairs.

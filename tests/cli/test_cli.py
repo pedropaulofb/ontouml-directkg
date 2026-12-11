@@ -29,7 +29,10 @@ from tests.support.invocation import (DKGM_CHAIN_WARNING_FACTS, Fault, Implement
                                       read_dkgm_mode_setting, read_rdf_provenance,
                                       reports_older_ontology_retained, reports_older_sidecar_retained,
                                       transformation_failure_diagnostic)
-from tests.support.rdf import assert_contains, assert_graph_equal, load_graph, one_object, property_chains, rdf_list, rooted_graph
+from tests.support.rdf import (
+    assert_cardinality_qualifiers, assert_contains, assert_graph_equal, cardinality_facts,
+    load_graph, one_object, property_chains, rdf_list, rooted_graph,
+)
 
 BASE=Namespace('https://example.test/model#')
 ONTOLOGY=URIRef('https://example.test/model')
@@ -597,7 +600,7 @@ def _assert_dkgm_cli_diagnostics(invoke, process, report_path, python, mode):
 @pytest.mark.parametrize('mode', [None, 'import', 'embed', 'none'],
                          ids=['default', 'import', 'embed', 'none'])
 def test_dkgm_vocabulary_cli_python_parity_and_effective_configuration(invoke, tmp_path, mode, provenance):
-    """Rules: DK-GEN-04, DK-GEN-10, DK-REL-19, DK-DIAG-01, DK-DIAG-04, DK-DIAG-05; §15 defaults and parity.
+    """Rules: DK-GEN-03, DK-GEN-04, DK-GEN-10, DK-REL-09, DK-REL-10, DK-REL-11, DK-REL-19, DK-DIAG-01, DK-DIAG-04, DK-DIAG-05; §15 defaults and parity.
 
     Configurable DKGM vocabulary delivery, Alternative A, 31ee95dbc43cd411987862a81b80f6f8383e2761.
     """
@@ -623,6 +626,13 @@ def test_dkgm_vocabulary_cli_python_parity_and_effective_configuration(invoke, t
     expected_mode = 'import' if mode is None else mode
     for graph in (actual, python.ontology):
         assert_dkgm_vocabulary(graph, ONTOLOGY, expected_mode, bridges={(BASE.tFocus, DKGM.memberOf)})
+        for owner, prop, qualifier, bound in (
+                (BASE.cA, BASE.tFocus, BASE.cB, 2), (BASE.cB, BASE.sFocus, BASE.cA, 1)):
+            assert set(graph.objects(prop, RDFS.domain)) == {owner}
+            assert set(graph.objects(prop, RDFS.range)) == {qualifier}
+            facts = cardinality_facts(graph, owner, prop)
+            assert [(kind, number) for kind, number, _, _ in facts] == [('exact', bound)]
+            assert_cardinality_qualifiers(graph, facts, qualifier)
     assert (BASE.tFocus, RDF.type, OWL.AsymmetricProperty) in actual
     # Both DKGM contributions match the same expected conclusions and ordered
     # members above. Compare the remaining graph without traversing core lists.

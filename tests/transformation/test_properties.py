@@ -181,7 +181,7 @@ def test_c3_inverse_fallback_uses_final_secondary_primary_name(run, source_json,
 import copy
 from rdflib import BNode, Graph
 from tests.support.data import fixture_issues, source_element, write_input
-from tests.support.rdf import (assert_selected_equal, cardinality_facts,
+from tests.support.rdf import (assert_cardinality_qualifiers, assert_selected_equal, cardinality_facts,
                                necessary_restrictions, property_expression)
 from tests.support.invocation import (_observed_diagnostics, absent_attribute_property_type_error,
                                       diagnostic_signatures, generated_comment_meanings,
@@ -777,10 +777,11 @@ def test_emitted_chain_nonsimplicity_follows_property_references_without_materia
     omit=mode=='omit-conflicting-constraints'
     facts=cardinality_facts(graph,BASE.cA,BASE.tMaterial)
     assert {(kind,n) for kind,n,_,_ in facts}==(set() if omit else {('min',2),('max',5)})
-    assert all(q is None for _,_,q,_ in facts)
+    assert_cardinality_qualifiers(graph, facts, BASE.cB)
     if target=='attribute':
         facts=cardinality_facts(graph,BASE.cExtra,BASE.pAffected)
         assert {(kind,n) for kind,n,_,_ in facts}==(set() if omit else {('min',1)})
+        assert_cardinality_qualifiers(graph, facts, BASE.dAffected)
         assert (BASE.pAffected,RDF.type,OWL.ObjectProperty) in graph
         # An unaffected ordinary material relation must retain its restriction.
         assert {(k,n) for k,n,_,_ in cardinality_facts(graph,BASE.cA,BASE.tUnrelated)}=={('exact',4)}
@@ -788,7 +789,9 @@ def test_emitted_chain_nonsimplicity_follows_property_references_without_materia
         reverse=BASE.sUnrelated if inverse_mode=='all' else ('inverse',BASE.tUnrelated)
         assert {(k,n) for k,n,_,_ in cardinality_facts(graph,BASE.cA,BASE.tUnrelated)}==(set() if omit else {('exact',4)})
         assert {(k,n) for k,n,_,_ in cardinality_facts(graph,BASE.cExtra,reverse)}==(set() if omit else {('exact',1)})
-    assert {(k,n) for k,n,_,_ in cardinality_facts(graph,BASE.cExtra,BASE.pSafe)}=={('min',1)}
+    safe_facts = cardinality_facts(graph, BASE.cExtra, BASE.pSafe)
+    assert {(kind, number) for kind, number, _, _ in safe_facts} == {('min', 1)}
+    assert_cardinality_qualifiers(graph, safe_facts, None)
     assert (BASE.pSafe,RDF.type,OWL.DatatypeProperty) in graph
     assert {(k,n) for k,n,_,_ in cardinality_facts(graph,BASE.cGround,BASE.tLeft)}=={('exact',1)}
     assert ((BASE.sMaterial,RDF.type,OWL.ObjectProperty) in graph)==(inverse_mode=='all')
@@ -869,10 +872,11 @@ def _boundary_logic_equal(first,second,strategy='id'):
                          if any((node,p,None) in graph for p in _BOUNDARY_COUNTS)}
             for expression in expressions:
                 primary=expression[1] if isinstance(expression,tuple) else expression
-                ranges=set(graph.objects(primary,RDFS.domain if isinstance(expression,tuple) else RDFS.range))
-                universal=RDFS.Literal if (primary,RDF.type,OWL.DatatypeProperty) in graph else OWL.Thing
-                for kind,number,qualifier,node in cardinality_facts(graph,owner,expression):
-                    assert qualifier in ranges|{None,universal}
+                endpoint = RDFS.domain if isinstance(expression, tuple) else RDFS.range
+                qualifier = None if (primary, RDF.type, OWL.DatatypeProperty) in graph else one_object(graph, primary, endpoint)
+                facts = cardinality_facts(graph, owner, expression)
+                assert_cardinality_qualifiers(graph, facts, qualifier)
+                for kind,number,_,node in facts:
                     counts.add((owner,expression,kind,number));count_nodes.add(node)
         selected=rooted_graph(graph,roots,_BOUNDARY_LOGIC,type_objects=types)
         # Count meaning is compared separately. Retain any additional logical
@@ -1021,10 +1025,12 @@ def test_boundary_end_occurrences_stay_on_primary_independently_of_inverse_gener
         assert set(graph.objects(BASE.sFlag,RDFS.domain))=={BASE.cOther}
         assert set(graph.objects(BASE.sFlag,RDFS.range))=={BASE.cOwner}
         assert (BASE.tFlag,OWL.inverseOf,BASE.sFlag) not in graph
-    assert {(k,n) for k,n,q,_ in cardinality_facts(graph,BASE.cOwner,BASE.tFlag) if q is None}=={('min',2),('max',5)}
+    target_counts = cardinality_facts(graph, BASE.cOwner, BASE.tFlag)
+    assert {(kind, number) for kind, number, _, _ in target_counts} == {('min', 2), ('max', 5)}
+    assert_cardinality_qualifiers(graph, target_counts, BASE.cOther)
     source_counts=cardinality_facts(graph,BASE.cOther,reverse)
     assert {(k,n) for k,n,q,_ in source_counts}==({('exact',1)} if source['cardinality']=='1' else set())
-    assert all(q is None for _,_,q,_ in source_counts)
+    assert_cardinality_qualifiers(graph, source_counts, BASE.cOwner)
     assert diagnostic_signatures(result.diagnostics)==diagnostic_signatures(baseline.diagnostics)
     expected={(BASE.tFlag,context,stereo) for context,stereo in [('source_end',source_stereo),('target_end',target_stereo)] if stereo is not None}
     _boundary_annotations(invoke,result,expected)
@@ -1071,12 +1077,12 @@ def test_boundary_preservation_adds_no_diagnostic_and_retains_existing_ordering_
 @pytest.mark.parametrize('input_policy', POLICIES)
 def test_class_valued_attribute_participates_in_owner_qualification_and_collisions(
         run, source_json, tmp_path, input_policy):
-    """Rules: DK-ATT-01, DK-GEN-03, DK-PROP-01, DK-PROP-02, DK-REL-02, DK-IRI-07, DK-IRI-09, DK-INV-02."""
+    """Rules: DK-ATT-01, DK-ATT-03, DK-GEN-03, DK-PROP-01, DK-PROP-02, DK-REL-02, DK-REL-10, DK-IRI-07, DK-IRI-09, DK-INV-02."""
     document = source_json('properties/references')
     source_element(document, 'cA')['stereotype'] = 'kind'
     source_element(document, 'cB')['stereotype'] = 'category'
     attr_owner = source_element(document, 'pBase')
-    attr_owner.update(name='related', propertyType={'id': 'cA', 'type': 'Class'})
+    attr_owner.update(name='related', cardinality='2..5', propertyType={'id': 'cA', 'type': 'Class'})
     source_element(document, 'r0')['name'] = 'related'
     source_element(document, 't0')['name'] = 'related'
     attr_other = copy.deepcopy(attr_owner)
@@ -1099,6 +1105,10 @@ def test_class_valued_attribute_participates_in_owner_qualification_and_collisio
     assert set(graph.objects(p_base, RDFS.range)) == {BASE.A}
     assert set(graph.objects(p_other, RDFS.domain)) == {BASE.A}
     assert set(graph.objects(p_other, RDFS.range)) == {BASE.B}
+    for prop, owner, qualifier in ((p_base, BASE.Owner, BASE.A), (p_other, BASE.A, BASE.B)):
+        facts = cardinality_facts(graph, owner, prop)
+        assert sorted((kind, number) for kind, number, _, _ in facts) == [('max', 5), ('min', 2)]
+        assert_cardinality_qualifiers(graph, facts, qualifier)
     for attr in (p_base, p_other):
         assert not any(attr in pair for pair in graph.subject_objects(OWL.inverseOf))
     assert not any(d.severity in {'WARNING', 'ERROR'} for d in result.diagnostics)
@@ -1108,7 +1118,7 @@ def test_class_valued_attribute_participates_in_owner_qualification_and_collisio
 @pytest.mark.parametrize('inverse_mode', ['all', 'none'])
 def test_class_valued_attribute_property_references_resolve_object_properties_without_merging(
         run, source_json, tmp_path, field, inverse_mode):
-    """Rules: DK-ATT-01, DK-PROP-01, DK-PROP-03, DK-GEN-02, DK-GEN-03, DK-ATT-03, DK-INV-02."""
+    """Rules: DK-ATT-01, DK-PROP-01, DK-PROP-03, DK-GEN-02, DK-GEN-03, DK-ATT-03, DK-REL-10, DK-INV-02."""
     document = source_json('properties/references')
     source_element(document, 'cA')['stereotype'] = 'kind'
     source_element(document, 'cB')['stereotype'] = 'relator'
@@ -1125,15 +1135,18 @@ def test_class_valued_attribute_property_references_resolve_object_properties_wi
     graph = result.ontology
     expected_s0 = BASE.s0 if inverse_mode == 'all' else ('inverse', BASE.t0)
     assert _hierarchy(graph) == {(BASE.pChild, BASE.pBase), (BASE.pThird, expected_s0)}
-    for prop, target in ((BASE.pBase, BASE.cA), (BASE.pChild, BASE.cB), (BASE.pThird, BASE.cA)):
+    for prop, target, expected in (
+            (BASE.pBase, BASE.cA, {('min', 2), ('max', 5)}),
+            (BASE.pChild, BASE.cB, {('max', 1)}),
+            (BASE.pThird, BASE.cA, {('exact', 1)})):
         assert (prop, RDF.type, OWL.ObjectProperty) in graph
         assert set(graph.objects(prop, RDFS.domain)) == {BASE.cOwner}
         assert set(graph.objects(prop, RDFS.range)) == {target}
         assert not any(prop in pair for pair in graph.subject_objects(OWL.inverseOf))
         assert not list(graph.objects(prop, OWL.equivalentProperty))
-    assert {(kind, n) for kind, n, _, _ in cardinality_facts(graph, BASE.cOwner, BASE.pBase)} == {('min', 2), ('max', 5)}
-    assert {(kind, n) for kind, n, _, _ in cardinality_facts(graph, BASE.cOwner, BASE.pChild)} == {('max', 1)}
-    assert {(kind, n) for kind, n, _, _ in cardinality_facts(graph, BASE.cOwner, BASE.pThird)} == {('exact', 1)}
+        facts = cardinality_facts(graph, BASE.cOwner, prop)
+        assert {(kind, number) for kind, number, _, _ in facts} == expected
+        assert_cardinality_qualifiers(graph, facts, target)
     assert not any(d.severity in {'WARNING', 'ERROR'} for d in result.diagnostics)
 
 

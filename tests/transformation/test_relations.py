@@ -20,7 +20,7 @@ from tests.support.invocation import (DKGM_CHAIN_WARNING_FACTS, _observed_diagno
                                       nonclassifier_hierarchy_error, rd02_relation_diagnostic,
                                       replace_native_diagnostic_for_harness,
                                       relation_end_comment_meanings, relation_properties_container_diagnostic)
-from tests.support.rdf import (assert_contains, assert_graph_equal, assert_selected_equal, cardinality_facts, load_graph,
+from tests.support.rdf import (assert_cardinality_qualifiers, assert_contains, assert_graph_equal, assert_selected_equal, cardinality_facts, load_graph,
                                necessary_restrictions, one_object, one_subject, property_chains, property_expression, rooted_graph)
 
 BASE = Namespace('https://example.test/model#')
@@ -280,29 +280,38 @@ def _direction(graph, prop=BASE.tFocus, source=BASE.cA, target=BASE.cB):
     assert set(graph.objects(prop, RDFS.range)) == {target}
 
 
-def _counts(graph, owner, expression, expected):
-    """REL-10/11 require asserted unqualified, separate, necessary counts."""
+def _counts(graph, owner, expression, expected, *, datatype=False):
+    """REL-10/11 require separate, necessary counts in the property-kind-specific form."""
     facts = cardinality_facts(graph, owner, expression)
     assert {(kind, number) for kind, number, _, _ in facts} == set(expected)
     assert len(facts) == len(expected)
     assert len({node for _, _, _, node in facts}) == len(expected)
-    assert all(qualifier is None for _, _, qualifier, _ in facts)
+    if facts:
+        prop, endpoint = (expression[1], RDFS.domain) if isinstance(expression, tuple) else (expression, RDFS.range)
+        assert (prop, RDF.type, OWL.DatatypeProperty if datatype else OWL.ObjectProperty) in graph
+        qualifier = None if datatype else one_object(graph, prop, endpoint)
+        assert_cardinality_qualifiers(graph, facts, qualifier)
     assert not list(graph.objects(owner, OWL.equivalentClass))
     assert not list(graph.subjects(OWL.equivalentClass, owner))
 
 
-def _both_counts(graph, side, expected, opposite=() , mode='none', self_relation=False):
-    reverse = BASE.sFocus if mode == 'all' else ('inverse', BASE.tFocus)
+def _both_counts(graph, side, expected, opposite=(), mode='none', self_relation=False, *, named_inverse=None):
+    if named_inverse is None:
+        named_inverse = mode == 'all'
+    reverse = BASE.sFocus if named_inverse else ('inverse', BASE.tFocus)
     target = BASE.cA if self_relation else BASE.cB
+    _direction(graph, target=target)
+    assert ((BASE.sFocus, RDF.type, OWL.ObjectProperty) in graph) == named_inverse
+    if named_inverse:
+        _direction(graph, BASE.sFocus, target, BASE.cA)
+        assert (BASE.sFocus, OWL.inverseOf, BASE.tFocus) in graph
     _counts(graph, BASE.cA, BASE.tFocus, expected if side == 'target' else opposite)
     _counts(graph, target, reverse, expected if side == 'source' else opposite)
     if not self_relation:
         _counts(graph, target, BASE.tFocus, ())
         _counts(graph, BASE.cA, reverse, ())
-    for _, _, qualifier, node in cardinality_facts(graph, target, reverse):
-        assert not list(graph.objects(node, OWL.onClass)) and not list(graph.objects(node, OWL.onDataRange))
-    _direction(graph, target=target)
-    assert ((BASE.sFocus, RDF.type, OWL.ObjectProperty) in graph) == (mode == 'all')
+    unused_reverse = ('inverse', BASE.tFocus) if named_inverse else BASE.sFocus
+    _counts(graph, target, unused_reverse, ())
 
 
 # A2 resolves the former bounded directions. A whole marker belongs to an
@@ -1070,7 +1079,7 @@ VALID_COUNTS=[
 @pytest.mark.parametrize('side',['source','target'])
 @pytest.mark.parametrize('mode',['all','none'])
 @pytest.mark.parametrize('cardinality,expected',VALID_COUNTS)
-def test_relation_counts_use_directional_unqualified_necessary_restrictions(run, source_json, tmp_path, side, mode, cardinality, expected):
+def test_relation_counts_use_directional_qualified_necessary_restrictions(run, source_json, tmp_path, side, mode, cardinality, expected):
     """Rules: DK-REL-09, DK-REL-10, DK-REL-11, DK-REL-12, DK-DIAG-11, DK-GEN-03, DK-INV-04."""
     document=source_json('shared/binary_relation')
     source_element(document,'sFocus' if side=='source' else 'tFocus')['cardinality']=cardinality
@@ -1078,6 +1087,23 @@ def test_relation_counts_use_directional_unqualified_necessary_restrictions(run,
     assert result.outcome=='completed'
     _both_counts(result.ontology,side,expected,mode=mode)
     assert not any(d.severity in {'WARNING','ERROR'} for d in result.diagnostics)
+
+
+@pytest.mark.parametrize("mode,role,named_inverse", [
+    pytest.param("named", None, False, id="named_without_role"),
+    pytest.param("named", "workers", True, id="named_with_role"),
+    pytest.param("informed", None, True, id="informed_by_reverse_count"),
+])
+def test_qualified_reverse_counts_follow_named_and_informed_inverse_selection(
+        run, source_json, tmp_path, mode, role, named_inverse):
+    """Rules: DK-GEN-03, DK-REL-09, DK-REL-10, DK-REL-11, DK-INV-01, DK-INV-04."""
+    document = source_json("shared/binary_relation")
+    source_element(document, "sFocus").update(name=role, cardinality="0")
+    source_element(document, "tFocus")["cardinality"] = "2..5"
+    result = run(path=write_input(tmp_path, document), iri_strategy="id", inverse_properties=mode)
+    assert result.outcome == "completed"
+    _both_counts(result.ontology, "source", {("exact", 0)}, {("min", 2), ("max", 5)},
+                 named_inverse=named_inverse)
 
 
 @pytest.mark.parametrize('side',['source','target'])
@@ -1669,16 +1695,33 @@ def test_binary_id_partial_graph_includes_ontology_and_explicit_inverse_declarat
     assert_contains(result.ontology,load_graph(source_path('shared/binary_relation','expected.ttl')))
 
 
-def test_rdf_helper_relation_exact_zero_rejects_attribute_alternatives_and_qualified_counts():
-    """Harness only: required relation serialization differs from attributes."""
-    graph=Graph();node=BNode()
-    graph.add((BASE.cA,RDFS.subClassOf,node));graph.add((node,RDF.type,OWL.Restriction));graph.add((node,OWL.onProperty,BASE.tFocus))
-    graph.add((node,OWL.cardinality,Literal(0,datatype=XSD.nonNegativeInteger)))
-    _counts(graph,BASE.cA,BASE.tFocus,{('exact',0)})
-    graph.remove((node,OWL.cardinality,None));graph.add((node,OWL.maxCardinality,Literal(0,datatype=XSD.nonNegativeInteger)))
-    with pytest.raises(AssertionError):_counts(graph,BASE.cA,BASE.tFocus,{('exact',0)})
-    graph.remove((node,OWL.maxCardinality,None));graph.add((node,OWL.qualifiedCardinality,Literal(0,datatype=XSD.nonNegativeInteger)));graph.add((node,OWL.onClass,BASE.cB))
-    with pytest.raises(AssertionError):_counts(graph,BASE.cA,BASE.tFocus,{('exact',0)})
+def test_rdf_helper_relation_exact_zero_requires_the_qualified_object_form():
+    """Harness only: reject wrong predicates and missing, extra or incorrect qualifiers."""
+    graph, node = Graph(), BNode()
+    zero = Literal(0, datatype=XSD.nonNegativeInteger)
+    graph.add((BASE.tFocus, RDF.type, OWL.ObjectProperty))
+    graph.add((BASE.tFocus, RDFS.range, BASE.cB))
+    graph.add((BASE.cA, RDFS.subClassOf, node))
+    graph.add((node, RDF.type, OWL.Restriction))
+    graph.add((node, OWL.onProperty, BASE.tFocus))
+    for form in (
+        [(OWL.cardinality, zero)],
+        [(OWL.maxQualifiedCardinality, zero), (OWL.onClass, BASE.cB)],
+        [(OWL.qualifiedCardinality, zero)],
+        [(OWL.qualifiedCardinality, zero), (OWL.onClass, OWL.Thing)],
+        [(OWL.qualifiedCardinality, zero), (OWL.onClass, BASE.cB), (OWL.onClass, BASE.cA)],
+        [(OWL.qualifiedCardinality, zero), (OWL.onDataRange, BASE.cB)],
+        [(OWL.qualifiedCardinality, zero), (OWL.onClass, BASE.cB), (OWL.onDataRange, BASE.cB)],
+    ):
+        for predicate, value in form:
+            graph.add((node, predicate, value))
+        with pytest.raises(AssertionError):
+            _counts(graph, BASE.cA, BASE.tFocus, {("exact", 0)})
+        for predicate, value in form:
+            graph.remove((node, predicate, value))
+    graph.add((node, OWL.qualifiedCardinality, zero))
+    graph.add((node, OWL.onClass, BASE.cB))
+    _counts(graph, BASE.cA, BASE.tFocus, {("exact", 0)})
 
 
 def test_rdf_helper_hierarchy_rejects_forced_named_inverse_resources():
@@ -1714,7 +1757,7 @@ def _grounding(document, grounding):
 _NO_CONNECTOR_PREDICATES = {
     RDF.type, RDFS.domain, RDFS.range, RDFS.label, RDFS.comment, RDFS.subPropertyOf, RDFS.subClassOf,
     OWL.imports, OWL.disjointWith, OWL.inverseOf, OWL.propertyDisjointWith, OWL.propertyChainAxiom,
-    OWL.onProperty, OWL.cardinality, OWL.minCardinality, OWL.maxCardinality,
+    OWL.onProperty, OWL.onClass, OWL.qualifiedCardinality, OWL.minQualifiedCardinality, OWL.maxQualifiedCardinality,
     RDF.first, RDF.rest, DCTERMS.identifier,
 }
 
@@ -2774,7 +2817,7 @@ def test_imported_non_simple_superproperties_do_not_suppress_simple_source_addit
 @pytest.mark.parametrize('vocabulary', ['embed', 'none'])
 @pytest.mark.parametrize('mode', CHAIN_MODES)
 def test_dkgm_vocabulary_keeps_simple_source_additions_and_material_chains(run, source_json, tmp_path, mode, vocabulary):
-    """Rules: DK-GEN-04, DK-REL-01, DK-REL-07, DK-REL-14, DK-REL-19, DK-INV-04, DK-DIAG-01, DK-DIAG-04, DK-DIAG-07; §15.
+    """Rules: DK-GEN-04, DK-REL-01, DK-REL-07, DK-REL-09, DK-REL-10, DK-REL-11, DK-REL-14, DK-REL-19, DK-INV-04, DK-DIAG-01, DK-DIAG-04, DK-DIAG-07; §15.
 
     Configurable DKGM vocabulary delivery, Alternative A, 31ee95dbc43cd411987862a81b80f6f8383e2761.
     """
@@ -2802,6 +2845,9 @@ def _assert_simple_source_additions_below_mereology(run, source_json, tmp_path, 
     _direction(graph,BASE.tLeft,BASE.cGround,BASE.cA);_direction(graph,BASE.tRight,BASE.cGround,BASE.cB)
     _direction(graph,BASE.tUnrelated,BASE.cA,BASE.cExtra)
     _counts(graph,BASE.cA,BASE.tUnrelated,{('exact',4)})
+    omitted = mode == 'omit-conflicting-constraints'
+    _counts(graph, BASE.cA, BASE.tMaterial, set() if omitted else {('min', 2), ('max', 5)})
+    _counts(graph, BASE.cB, ('inverse', BASE.tMaterial), set() if omitted else {('exact', 1)})
     assert property_chains(graph,BASE.tMaterial)==({(('inverse',BASE.tLeft),BASE.tRight)} if mode!='none' else set())
     assert (BASE.tUnrelated,RDF.type,OWL.AsymmetricProperty) in graph
     assert (BASE.tLeft,RDF.type,OWL.AsymmetricProperty) in graph
@@ -4257,7 +4303,7 @@ def test_datatype_valued_relations_map_all_nine_primitives_and_retain_custom_dat
     if expected_target is not None:
         assert not list(graph.triples((None, RDFS.comment, Literal('Omitted source description.', lang='nl'))))
     assert not any(d.kind == 'omitted_description' for d in result.diagnostics)
-    _counts(graph, domain, primary, {('exact', 1)})
+    _counts(graph, domain, primary, {('exact', 1)}, datatype=expected_target is not None)
 
 
 @pytest.mark.parametrize('input_policy', POLICIES)
@@ -4328,7 +4374,7 @@ def test_datatype_valued_relation_compatible_counts_and_target_recovery(
     assert set(graph.objects(BASE.tFocus, RDFS.domain)) == {BASE.cA}
     assert set(graph.objects(BASE.tFocus, RDFS.range)) == {XSD.int}
     assert not any(BASE.sFocus in triple for triple in graph)
-    _counts(graph, BASE.cA, BASE.tFocus, expected_counts)
+    _counts(graph, BASE.cA, BASE.tFocus, expected_counts, datatype=True)
 
 
 @pytest.mark.parametrize('strategy', ['name', 'id'])
@@ -4633,7 +4679,7 @@ def test_datatype_valued_relation_allows_compatible_stereotypes_with_warnings(
     assert (primary, RDF.type, OWL.DatatypeProperty) in graph
     assert set(graph.objects(primary, RDFS.domain)) == {domain}
     assert set(graph.objects(primary, RDFS.range)) == {XSD.int}
-    _counts(graph, domain, primary, {('exact', 1)})
+    _counts(graph, domain, primary, {('exact', 1)}, datatype=True)
     assert not any(primary in pair for pair in graph.subject_objects(OWL.inverseOf))
     if expected_kind is not None:
         assert any(d.kind == expected_kind and d.severity == 'WARNING' for d in result.diagnostics)
@@ -4686,7 +4732,7 @@ def test_datatype_valued_material_relation_with_chain_modes_preserves_compatible
     assert (BASE.tMaterial, RDF.type, OWL.DatatypeProperty) in graph
     assert set(graph.objects(BASE.tMaterial, RDFS.domain)) == {BASE.cA}
     assert set(graph.objects(BASE.tMaterial, RDFS.range)) == {XSD.int}
-    _counts(graph, BASE.cA, BASE.tMaterial, {('min', 2), ('max', 5)})
+    _counts(graph, BASE.cA, BASE.tMaterial, {('min', 2), ('max', 5)}, datatype=True)
     assert not list(graph.triples((None, OWL.propertyChainAxiom, None)))
     assert not any(d.kind == 'chain_compatibility' for d in result.diagnostics)
     assert not any('incompatible_material_chain' in d.facts for d in result.diagnostics)
@@ -4860,7 +4906,7 @@ def test_datatype_valued_relation_invalid_source_multiplicity_dk_diag_10_precede
         assert (BASE.tFocus, RDF.type, OWL.DatatypeProperty) in graph
         assert set(graph.objects(BASE.tFocus, RDFS.domain)) == {BASE.cA}
         assert set(graph.objects(BASE.tFocus, RDFS.range)) == {XSD.int}
-        _counts(graph, BASE.cA, BASE.tFocus, {('min', 2), ('max', 5)})
+        _counts(graph, BASE.cA, BASE.tFocus, {('min', 2), ('max', 5)}, datatype=True)
 
 
 @pytest.mark.parametrize('inverse_mode', ['all', 'informed', 'named', 'none'])
@@ -6321,7 +6367,7 @@ def test_datatype_valued_relation_malformed_aggregation_metadata_follows_policy(
     assert (BASE.tFocus, RDF.type, OWL.DatatypeProperty) in graph
     assert set(graph.objects(BASE.tFocus, RDFS.domain)) == {BASE.cA}
     assert set(graph.objects(BASE.tFocus, RDFS.range)) == {XSD.int}
-    _counts(graph, BASE.cA, BASE.tFocus, {('exact', 1)})
+    _counts(graph, BASE.cA, BASE.tFocus, {('exact', 1)}, datatype=True)
     assert not any(BASE.sFocus in triple for triple in graph)
     agg_comments = invoke.read_relation_aggregation_comments(result, input_path)
     assert {(c.subject, c.context, c.value) for c in agg_comments} == {(BASE.tFocus, good_ctx, 'SHARED')}
