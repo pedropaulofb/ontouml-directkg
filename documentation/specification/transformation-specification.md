@@ -1,7 +1,7 @@
 # OntoUML DirectKG Current Specification
 
 **Status:** Consolidated normative baseline
-**Consolidated:** 2026-12-08
+**Consolidated:** 2026-12-11
 **Repository:** https://github.com/pedropaulofb/ontouml-directkg
 
 ## 1. Document purpose and authority
@@ -298,7 +298,7 @@ DirectKG MUST NOT invent a range for an untyped attribute, `void`, or an unresol
 
 `rdfs:domain` and `rdfs:range` are inferential axioms, not validation constraints. DirectKG deliberately adopts their RDF/OWL semantics.
 
-For supported ordinary binary class-to-class relations and compatible datatype-valued relations, the unqualified cardinality forms are specified in DK-REL-10 (RD-11 / RD-02); the endpoint domain and range declarations above continue to apply.
+DK-REL-10 specifies qualified object and unqualified data cardinality forms for supported ordinary binary relations. DK-ATT-03 applies the same distinction to attribute cardinalities. The global domain and range requirements above apply independently of the cardinality representation.
 
 The four generic `dkgm` properties in DK-GEN-04 are vocabulary terms, not generated properties representing source attributes, relations, or inverses. The source-class domain and range requirements of this rule do not assign them domain or range from a particular converted model.
 
@@ -1081,7 +1081,9 @@ An explicit attribute multiplicity MUST be preserved as OWL cardinality restrict
 
 When `l = u = n`, DirectKG MAY use an exact-cardinality restriction instead of separate minimum and maximum restrictions.
 
-Cardinality mappings remain unchanged by the removal of the optional value-type restriction behavior under DK-ATT-04. Multiplicity-derived restrictions using object-property expressions made non-simple by actually emitted material chains remain subject to DK-REL-07's targeted `omit-conflicting-constraints` rule, including propagated effects through accepted subproperty and inverse mappings.
+For a class-valued attribute mapped to an `owl:ObjectProperty`, each generated cardinality restriction MUST use the qualified object form in DK-REL-10 with exactly one `owl:onClass` referencing the resolved value class used as its global `rdfs:range` under DK-GEN-03. This includes applicable custom structured datatypes and enumerations mapped as classes. DirectKG MUST NOT use an unqualified object cardinality fallback. For attributes mapped to `owl:DatatypeProperty`, including supported primitive-valued, untyped and `void` attributes, cardinality restrictions MUST retain the unqualified data form in DK-REL-10.
+
+The cardinality mapping applies independently of DK-ATT-04's omission of redundant `owl:allValuesFrom` restrictions. Multiplicity-derived restrictions using object-property expressions made non-simple by actually emitted material chains remain subject to DK-REL-07's targeted `omit-conflicting-constraints` rule, including propagated effects through accepted subproperty and inverse mappings.
 
 For supported attributes, an explicit JSON `cardinality: null` MUST be treated as the absence of an explicit multiplicity available for transformation. DirectKG MUST NOT generate a cardinality restriction from that value or substitute a default multiplicity. All other applicable mappings MUST continue. An explicit null cardinality MUST NOT, by itself, cause a warning, error, or transformation failure under any input policy. Null MUST remain distinct from explicit `*` or `0..*`.
 
@@ -1091,7 +1093,7 @@ This explicit-null handling is established by RD-11 / DK-ATT-03. The correspondi
 
 DirectKG MUST NOT provide the optional `owl:allValuesFrom` control previously specified by this rule. Its corresponding optional transformation behavior is removed.
 
-Typed attributes MUST continue to receive their existing property-kind and global `rdfs:range` mappings under DK-ATT-01 and DK-GEN-03. Existing cardinality mappings remain unchanged.
+Typed attributes MUST continue to receive their existing property-kind and global `rdfs:range` mappings under DK-ATT-01 and DK-GEN-03. Attribute cardinalities follow DK-ATT-03 independently of this omission.
 
 DirectKG MUST NOT generate local `owl:allValuesFrom` restrictions solely to repeat the same type already expressed by the generated property's global `rdfs:range`. Untyped and `void` attributes retain their existing no-range and no-value-type-restriction treatment under DK-DAT-03 and DK-DAT-04.
 
@@ -1592,7 +1594,7 @@ For covered ordinary mereological relations, DK-REL-19 (RD-17 / RD-25) additiona
 
 A binary relation whose endpoint `propertyType` resolves to a source `Relation` does not undergo ordinary primary-property generation; its mapping or intentional omission is specified in DK-REL-08, DK-REL-18, and DK-REL-17. This does not change ordinary relations with eligible class endpoints, including the material and comparative relations connected by recognized derivations (subject to the comparative–quality and material-chain compatibility rules above when those relations target supported primitives).
 
-Property selection for reverse-side cardinality restrictions on `owl:ObjectProperty` relations is established in DK-REL-09 (RD-11). DK-REL-10 (RD-11) establishes unqualified cardinality forms for supported ordinary binary relations. DK-REL-11 (RD-11) establishes direction, necessary-condition representation, and finite numeric multiplicity mapping. DK-REL-12 (RD-11) establishes unbounded relation-end multiplicity mapping. Explicit null cardinalities are specified in DK-REL-13. Missing `cardinality` fields use the fallback in DK-DIAG-09 (RD-11 / RD-02). Untranslatable multiplicities and bounds follow DK-DIAG-10, including partial recovery of independently valid numeric bounds in `best-effort` and compatibility precedence for datatype-valued relation source ends. Contradictory numeric intervals are transformable under §3.4 (RD-11). Cardinality syntax, limited lexical normalization, and treatment of ambiguous malformed expressions are specified in DK-DIAG-11 (RD-11 / RD-02).
+Property selection for reverse-side cardinality restrictions on `owl:ObjectProperty` relations is established in DK-REL-09 (RD-11). DK-REL-10 establishes qualified object and unqualified data cardinality forms for supported ordinary binary relations. DK-REL-11 (RD-11) establishes direction, necessary-condition representation, and finite numeric multiplicity mapping. DK-REL-12 (RD-11) establishes unbounded relation-end multiplicity mapping. Explicit null cardinalities are specified in DK-REL-13. Missing `cardinality` fields use the fallback in DK-DIAG-09 (RD-11 / RD-02). Untranslatable multiplicities and bounds follow DK-DIAG-10, including partial recovery of independently valid numeric bounds in `best-effort` and compatibility precedence for datatype-valued relation source ends. Contradictory numeric intervals are transformable under §3.4 (RD-11). Cardinality syntax, limited lexical normalization, and treatment of ambiguous malformed expressions are specified in DK-DIAG-11 (RD-11 / RD-02).
 
 #### Ordinary mapping of `historicalDependence` with the applicable limitation warning (RD-17, Alternative A)
 
@@ -1966,7 +1968,7 @@ This propagation includes applicable accepted subproperty and inverse mappings, 
 
 For the affected non-simple property expressions, DirectKG MUST omit:
 
-1. every multiplicity-derived cardinality restriction whose `owl:onProperty` would use an affected property expression, including restrictions expressed through primary properties, named inverses, or anonymous inverse expressions; and
+1. every multiplicity-derived cardinality restriction whose `owl:onProperty` would use an affected property expression, including qualified minimum, maximum, and exact restrictions under DK-ATT-03 and DK-REL-10, whether expressed through primary properties, named inverses, or anonymous inverse expressions; and
 2. every generated property-disjointness axiom in which at least one participating property expression is affected.
 
 For pairwise property-disjointness output, only the affected pairwise axiom MUST be omitted. Unrelated disjointness pairs MUST remain applicable. Constraints MUST NOT be omitted merely because a source relation is material or participates in a candidate grounding pattern. Omission applies only when an eligible property chain is actually emitted and the relevant property expression consequently becomes non-simple. All unrelated cardinality restrictions, property-disjointness axioms, and other independently applicable mappings MUST remain applicable.
@@ -2088,25 +2090,42 @@ No additional configuration argument is introduced to omit reverse-side cardinal
 
 This rule extends the accepted permission in DK-INV-04 for anonymous inverse expressions to reverse-side relation-cardinality restrictions. The existing material-property-chain representation in DK-REL-07 remains unchanged: backward chain steps continue to use anonymous inverse expressions even when named inverses exist.
 
-This rule specifies property selection when expressing such a restriction. DK-REL-10 specifies the unqualified forms, and DK-REL-11 specifies direction, necessary-condition representation, and finite numeric multiplicity mapping. DK-REL-12 specifies unbounded multiplicities, and DK-REL-13 specifies explicit null cardinalities; DK-DIAG-09 specifies the missing-field fallback. Untranslatable multiplicities and bounds follow DK-DIAG-10. Contradictory numeric intervals are transformable under §3.4 (RD-11). Cardinality syntax, limited lexical normalization, and treatment of ambiguous malformed expressions are specified in DK-DIAG-11 (RD-11 / RD-02).
+This rule specifies property selection when expressing such a restriction. DK-REL-10 specifies the qualified object forms and the reverse-side qualifying class, and DK-REL-11 specifies direction, necessary-condition representation, and finite numeric multiplicity mapping. DK-REL-12 specifies unbounded multiplicities, and DK-REL-13 specifies explicit null cardinalities; DK-DIAG-09 specifies the missing-field fallback. Untranslatable multiplicities and bounds follow DK-DIAG-10. Contradictory numeric intervals are transformable under §3.4 (RD-11). Cardinality syntax, limited lexical normalization, and treatment of ambiguous malformed expressions are specified in DK-DIAG-11 (RD-11 / RD-02).
 
-### DK-REL-10 — Unqualified relation-cardinality restrictions (RD-11)
+### DK-REL-10 — Relation-cardinality restriction forms (RD-11 / #59)
 
-For supported ordinary binary relations (class-to-class `owl:ObjectProperty` relations, and target ends of compatible datatype-valued `owl:DatatypeProperty` relations under DK-REL-01), generated minimum, maximum, and exact cardinality restrictions MUST use the following unqualified OWL forms:
+DirectKG MUST use qualified object cardinality restrictions for every supported emitted object property multiplicity, including both directions of ordinary binary class-to-class relations and the class-valued attributes governed by DK-ATT-03. DirectKG MUST retain unqualified cardinality restrictions for data properties, including the target ends of compatible datatype-valued ordinary binary relations under DK-REL-01.
 
-| Restriction | OWL form |
-|---|---|
-| Minimum | `owl:minCardinality` |
-| Maximum | `owl:maxCardinality` |
-| Exact | `owl:cardinality` |
+| Restriction | Object property expression | Data property |
+|---|---|---|
+| Minimum | `owl:minQualifiedCardinality` | `owl:minCardinality` |
+| Maximum | `owl:maxQualifiedCardinality` | `owl:maxCardinality` |
+| Exact | `owl:qualifiedCardinality` | `owl:cardinality` |
 
-This rule applies in both directions for `owl:ObjectProperty` relations, including restrictions expressed through named inverse properties or anonymous inverse expressions, and to target-end restrictions on compatible `owl:DatatypeProperty` relations. Reverse-side property selection for `owl:ObjectProperty` relations MUST follow DK-REL-09 (RD-11).
+Each restriction MUST preserve its applicable `rdfs:subClassOf` holder, `owl:onProperty` expression, numeric bound and `xsd:nonNegativeInteger` literal datatype. Each object cardinality restriction MUST have exactly one `owl:onClass` referencing the resolved qualifying class. DirectKG MUST use the resolved target class for forward restrictions and the resolved source class for reverse restrictions, whether the reverse property expression is a named inverse or an anonymous inverse of the primary property under DK-REL-09. For class-valued attributes, the qualifying class is the resolved value class under DK-ATT-03. DirectKG MUST NOT emit an unqualified object cardinality as a fallback. Data cardinalities retain their unqualified form without `owl:onClass` or `owl:onDataRange`.
 
-No configuration argument is introduced for choosing qualified restrictions.
+DK-GEN-03 supplies the global domain and range declarations for all applicable generated properties. Direction, necessary-condition representation, and finite numeric multiplicity mapping follow DK-REL-11. Unbounded multiplicities and explicit null cardinalities follow DK-REL-12–13. Missing-field fallback, recovery of untranslatable bounds, and cardinality syntax follow DK-DIAG-09–11. Contradictory numeric intervals remain transformable under §3.4 (RD-11). DK-REL-07 governs constraint omission and retention, including the qualified restrictions. §15 governs the configuration surface.
 
-DK-GEN-03 supplies the endpoint domain and range declarations. This rule does not change attribute mappings. Direction, necessary-condition representation, and finite numeric multiplicity mapping are specified in DK-REL-11. Unbounded multiplicities are specified in DK-REL-12, and explicit null cardinalities in DK-REL-13; DK-DIAG-09 specifies the missing-field fallback. Untranslatable multiplicities and bounds follow DK-DIAG-10. Contradictory numeric intervals are transformable under §3.4 (RD-11). Cardinality syntax, limited lexical normalization, and treatment of ambiguous malformed expressions are specified in DK-DIAG-11 (RD-11 / RD-02).
+**Rationale (non-normative):** OWL 2 Direct Semantics gives the corresponding qualified and unqualified minimum, maximum and exact restrictions the same class extension when the ontology entails that every value of the object property expression belongs to the qualifying class. Under DK-GEN-03, the forward property range entails this for the target class, the named inverse range entails it for the source class, and the primary property domain entails it for the source class when using an anonymous inverse. The attribute property range provides the corresponding entailment for a class-valued attribute. In each case the restrictions count the same successors, including for a bound of zero.
 
-**Rationale (non-normative):** With the accepted endpoint domain and range axioms, unqualified cardinalities express the same constraints as cardinalities qualified by the corresponding endpoint classes or datatypes. The unqualified representation avoids repeating those types inside each restriction.
+Qualification makes the counted class explicit in the asserted RDF. The former unqualified and current qualified encodings differ as RDF graphs. This Direct Semantics argument establishes neither equivalence of arbitrary graphs under RDF-Based Semantics nor a reasoning-performance guarantee. Under OWL 2 DL, both object cardinality forms require a simple object property expression. The profile limitations and compatibility guidance in §3.3 apply to both forms. [OWL 2 Direct Semantics, §§2.2–2.3](https://www.w3.org/TR/owl2-direct-semantics/) · [OWL 2 RDF Mapping, Table 1](https://www.w3.org/TR/owl2-mapping-to-rdf/) · [OWL 2 Structural Specification, §11.2](https://www.w3.org/TR/owl2-syntax/#Global_Restrictions_on_Axioms_in_OWL_2_DL)
+
+**Example (non-normative):**
+
+```turtle
+:assesses a owl:ObjectProperty ;
+    rdfs:domain :Phenotypic_Sex_Assessment ;
+    rdfs:range :Phenotypic_sex_assessed_Person .
+
+:Phenotypic_Sex_Assessment rdfs:subClassOf [
+    a owl:Restriction ;
+    owl:onProperty :assesses ;
+    owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+    owl:onClass :Phenotypic_sex_assessed_Person
+] .
+```
+
+User-facing documentation MUST distinguish the qualified object and unqualified data encodings, explain the Direct Semantics preservation condition under the retained typing axioms, and describe the RDF structural change for consumers that inspect restrictions directly, including SPARQL queries.
 
 ### DK-REL-11 — Direction and finite numeric relation-cardinality mapping (RD-11)
 
@@ -2131,7 +2150,7 @@ Finite numeric multiplicities MUST be mapped as follows, where the bounds are no
 | `l..u`, where `0 < l < u` | Separate minimum-cardinality and maximum-cardinality restrictions with values `l` and `u` |
 | `l..u`, where `l > u` | Separate minimum-cardinality and maximum-cardinality restrictions with values `l` and `u`, under every input policy; no warning or error solely for the contradiction (§3.4, RD-11) |
 
-The generated restrictions MUST use the unqualified OWL forms specified in DK-REL-10. Reverse-side property selection for `owl:ObjectProperty` relations MUST follow DK-REL-09: use the corresponding named inverse when generated; otherwise, use an anonymous inverse expression of the primary property.
+The generated restrictions MUST use the property-kind-specific OWL forms and, for object cardinalities, the qualifying classes specified in DK-REL-10. Reverse-side property selection for `owl:ObjectProperty` relations MUST follow DK-REL-09: use the corresponding named inverse when generated; otherwise, use an anonymous inverse expression of the primary property.
 
 These cardinalities MUST follow DK-REL-07's mode-specific treatment (RD-17 / ODI-CONTROLS): `none` retains the independently applicable mapping; `preserve-conflicting-constraints` MUST NOT adjust or omit it to accommodate chains; `omit-conflicting-constraints` MUST omit only restrictions using property expressions made non-simple by actually emitted material chains, including through the accepted hierarchy and inverse mappings.
 
@@ -2146,11 +2165,11 @@ For supported ordinary binary relations (class-to-class `owl:ObjectProperty` rel
 | Multiplicity | Required cardinality output |
 |---|---|
 | `*` or `0..*` | No cardinality restriction |
-| `l..*`, where `l` is a positive integer | One unqualified `owl:minCardinality` restriction with value `l` (on a compatible datatype-valued relation, valid on target end only; on source end, triggers a structural ERROR under DK-REL-01) |
+| `l..*`, where `l` is a positive integer | One minimum-cardinality restriction with value `l` in the applicable form under DK-REL-10. On a compatible datatype-valued relation, this is valid on the target end only. On the source end it triggers a structural ERROR under DK-REL-01. |
 
 DirectKG MUST NOT generate a maximum-cardinality or exact-cardinality restriction from these multiplicities. An unbounded upper bound MUST NOT be replaced with a finite numeric limit.
 
-Restrictions MUST follow the relation-end direction and `rdfs:subClassOf` placement in DK-REL-11 and, for `owl:ObjectProperty` relations, the reverse-side property-selection rules in DK-REL-09. The unqualified forms are specified in DK-REL-10.
+Restrictions MUST follow the relation-end direction and `rdfs:subClassOf` placement in DK-REL-11 and, for `owl:ObjectProperty` relations, the reverse-side property-selection rules in DK-REL-09. The applicable forms and object qualifying classes are specified in DK-REL-10.
 
 These forms MUST be accepted without a warning or error solely because they are unbounded (on the source end of a datatype-valued relation, `*` and `0..*` are accepted without conflict or diagnostic, whereas `l..*` with `l > 0` requires a reverse-side restriction and fails compatibility under DK-REL-01).
 
@@ -3630,7 +3649,7 @@ DirectKG MUST expose `--dkgm-vocabulary {import,embed,none}` with default `impor
 
 This control governs vocabulary delivery. DK-REL-19's source-specific bridge and primary-property asymmetry rules and DK-PROP-04's source-metadata comments apply in every vocabulary mode. `--material-property-chains` applies only to material-relation chains under DK-REL-07.
 
-RD-11 introduces no additional configuration argument to omit reverse-side cardinality restrictions when no named inverse property is generated; DK-REL-09 specifies the required property selection. RD-11 also introduces no configuration argument for choosing qualified restrictions; DK-REL-10 specifies the unqualified forms for supported ordinary binary class-to-class relations and target ends of compatible datatype-valued relations. RD-02's datatype-valued relation mapping introduces no additional configuration options.
+RD-11 introduces no additional configuration argument to omit reverse-side cardinality restrictions when no named inverse property is generated; DK-REL-09 specifies the required property selection. The qualified object and unqualified data cardinality forms under DK-ATT-03 and DK-REL-10 MUST apply without a CLI or Python API representation selector. RD-02's datatype-valued relation mapping introduces no additional configuration options.
 
 RD-12 inverse specialization follows the existing inverse-generation setting; no additional configuration argument is introduced (DK-INV-12).
 
