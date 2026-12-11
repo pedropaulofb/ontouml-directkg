@@ -1016,30 +1016,35 @@ def test_release_metadata_release_candidate_validate_and_pre_preparation_rejecti
     assert _snapshot_files(prepared) == before_prepared
 
 
+def _use_direct_pypi_installation(root: Path, path: str, *, with_intro: bool) -> None:
+    content = _read_utf8(root, path)
+    if path == "README.md":
+        content = _replace_once(content, "Citation and conditional PyPI installation", "Citation and PyPI installation")
+        staged_intro = "Once this release is published on PyPI, install it with:"
+    else:
+        content = _replace_once(content, "Conditional PyPI installation", "PyPI installation")
+        staged_intro = "After this release is published on PyPI, install it with:"
+    direct_intro = "Install version 1.0.0 from PyPI:\n\n" if with_intro else ""
+    _write_utf8(root, path, _replace_once(content, staged_intro + "\n\n", direct_intro))
+
+
 @pytest.mark.parametrize(
-    "direct_documents,tagged",
+    "direct_documents,tagged,with_intro",
     [
-        pytest.param(("README.md",), False, id="pretag_readme"),
-        pytest.param(("documentation/site/getting-started.md",), False, id="pretag_getting_started"),
-        pytest.param(("README.md", "documentation/site/getting-started.md"), False, id="pretag_both"),
-        pytest.param(("README.md", "documentation/site/getting-started.md"), True, id="tagged_both"),
+        pytest.param(("README.md",), False, True, id="pretag_readme"),
+        pytest.param(("documentation/site/getting-started.md",), False, True, id="pretag_getting_started"),
+        pytest.param(("README.md", "documentation/site/getting-started.md"), False, False, id="pretag_both"),
+        pytest.param(("README.md", "documentation/site/getting-started.md"), True, True, id="tagged_both"),
     ],
 )
-def test_release_metadata_accepts_direct_pypi_installation_read_only(tmp_path, direct_documents, tagged):
+def test_release_metadata_accepts_direct_pypi_installation_read_only(tmp_path, direct_documents, tagged, with_intro):
     """Accept version-correct instructions for the intended release artifact.
 
     Rules: DC12 (§8.9), WP04 (pre-tag and tagged validation), WP06 G02/G06/G08, REL-02 (#16).
     """
     root = _prepare_release_candidate(_copy_disposable_tree(tmp_path / "direct_install"), "1.0.0")
     for path in direct_documents:
-        content = _read_utf8(root, path)
-        if path == "README.md":
-            content = _replace_once(content, "Citation and conditional PyPI installation", "Citation and PyPI installation")
-            staged_intro = "Once this release is published on PyPI, install it with:"
-        else:
-            content = _replace_once(content, "Conditional PyPI installation", "PyPI installation")
-            staged_intro = "After this release is published on PyPI, install it with:"
-        _write_utf8(root, path, _replace_once(content, staged_intro, "Install version 1.0.0 from PyPI:"))
+        _use_direct_pypi_installation(root, path, with_intro=with_intro)
 
     head = _init_git_repo(root, tag="v1.0.0" if tagged else None)
     before = _snapshot_files(root)
@@ -1078,6 +1083,10 @@ def test_release_metadata_accepts_direct_pypi_installation_read_only(tmp_path, d
             "PyPI installation command does not match package/version", id="wrong_pypi_package",
         ),
         pytest.param(
+            "python -m pip install ontouml-directkg==1.0.0", "python -m pip install ontouml-directkg==1.0.1",
+            "PyPI installation command does not match package/version", id="wrong_pypi_version",
+        ),
+        pytest.param(
             "python -m pip install .", "", "source installation command missing", id="missing_source_command",
         ),
     ],
@@ -1085,11 +1094,12 @@ def test_release_metadata_accepts_direct_pypi_installation_read_only(tmp_path, d
 def test_release_metadata_invalid_installation_commands_rejected_without_mutation(
     tmp_path, path, command, replacement, reason
 ):
-    """Reject missing commands and incorrect package identity in either document.
+    """Reject missing commands or incorrect package/version in a direct-installation document.
 
     Rules: DC12 (§8.9), WP04 (pre-tag validation), WP06 G06/G08, REL-02 (#16).
     """
     root = _prepare_release_candidate(_copy_disposable_tree(tmp_path / "invalid_install"), "1.0.0")
+    _use_direct_pypi_installation(root, path, with_intro=False)
     content = _read_utf8(root, path)
     _write_utf8(root, path, _replace_once(content, command + "\n", replacement + "\n" if replacement else ""))
     before = _snapshot_files(root)
