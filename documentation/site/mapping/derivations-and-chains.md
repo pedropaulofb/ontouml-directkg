@@ -99,7 +99,7 @@ Omitting a chain does not itself suppress or modify its classes, material proper
 
 !!! warning "Combining chains and constraints can affect reasoner compatibility"
 
-    **A property chain does not inherently violate OWL 2 DL.** OWL 2 DL does require simple object properties in cardinality restrictions and property-disjointness axioms. A chain makes its conclusion property non-simple; applicable inverse and hierarchy relationships can propagate that status. Combining axioms can therefore put output outside OWL 2 DL, cause a reasoner to reject the ontology, or cause it to disregard unsupported axioms.
+    **A property chain does not inherently violate OWL 2 DL.** OWL 2 DL requires simple object property expressions in qualified and unqualified object cardinality restrictions and in object-property disjointness axioms. A chain makes its conclusion property non-simple; applicable inverse and hierarchy relationships can propagate that status. Combining axioms can therefore put output outside OWL 2 DL, cause a reasoner to reject the ontology, or cause it to disregard unsupported axioms.
 
 ### Targeted constraint treatment
 
@@ -111,7 +111,7 @@ After determining emitted material chains, omission mode evaluates the affected 
 
 A property used only in a chain **body** does not become non-simple solely for that participation. Likewise, being a subproperty of a non-simple generic mereological property alone does not propagate non-simplicity downwards.
 
-For affected expressions, omit every multiplicity-derived restriction whose `owl:onProperty` uses that expression, whether primary, named inverse, or anonymous inverse. Also omit every property-disjointness axiom containing an affected participant; for pairwise output, omit only the affected pairs. Retain unrelated restrictions, unrelated disjointness pairs, and other applicable mappings. Do not omit merely because a relation is material or belongs to a candidate grounding pattern. The hierarchy axioms used for propagation remain; they are not the targeted constraints.
+For affected expressions, omit every multiplicity-derived restriction whose `owl:onProperty` uses that expression, whether primary, named inverse, or anonymous inverse. The accepted v1.0.0 mapping applies this same rule to qualified minimum, maximum, and exact restrictions, including exact zero. The qualifier does not affect the omission decision. Remove an anonymous inverse expression if it has no remaining uses after omission. Also omit every property-disjointness axiom containing an affected participant; for pairwise output, omit only the affected pairs. Retain unrelated restrictions, unrelated disjointness pairs, and other applicable mappings. Do not omit merely because a relation is material or belongs to a candidate grounding pattern. The hierarchy axioms used for propagation remain; they are not the targeted constraints.
 
 This treatment qualifies the otherwise applicable [attribute cardinalities](attributes-and-datatypes.md#cardinalities-and-structured-datatypes), [relation cardinalities](relations.md#relation-cardinalities), and [relation-set disjointness](relations.md#generalization-and-disjointness). Preservation mode keeps those independently applicable constraints without recalculating, weakening, or dropping them to accommodate chains. Neither generating mode guarantees general OWL 2 DL conformance; accepted source relationships and other axioms retain their own boundaries.
 

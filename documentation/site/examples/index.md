@@ -47,7 +47,7 @@ The [default DKGM import example](../mapping/mereology.md#canonical-vocabulary-a
 
 ### Ordinary binary relation
 
-This standalone inline example illustrates how OntoUML DirectKG maps a class-to-class ordinary binary relation to a primary OWL object property, a generated named inverse property, and unqualified cardinality restrictions. It is grounded in a verified CLI conversion using the `ontouml-directkg` executable (`0.0.0.dev1`) on a small, original OntoUML model conforming to the supported OntoUML Visual Paradigm plugin (`ontouml-vp-plugin`) 0.5.3 [input contract](../reference/input.md#exporter-contract), distributed under the repository's Apache License 2.0.
+This example shows the accepted v1.0.0 mapping for an ordinary binary relation, including the primary property, its named inverse, and their qualified object cardinalities. It uses the same original model as an earlier verified `ontouml-directkg` CLI conversion with `0.0.0.dev1`. The capture from that run uses unqualified object cardinalities. The model follows the OntoUML Visual Paradigm plugin (`ontouml-vp-plugin`) 0.5.3 [input contract](../reference/input.md#exporter-contract) and is distributed under the repository's Apache License 2.0.
 
 #### Source model summary
 
@@ -71,9 +71,9 @@ The source model defines one `Project` (`Employment Model`) containing two domai
 | Transformation provenance (`--provenance`) | `none` |
 | Other controls | Their [established defaults](../reference/controls.md#established-controls) |
 
-#### Generated RDF/OWL excerpt
+#### RDF/OWL illustration { #generated-rdfowl-excerpt }
 
-The following Turtle block is a **focused, verified excerpt** of the generated ontology, not a complete conversion output:
+The Turtle below is a **specification illustration** of the qualified form. The earlier capture provides the property, direction, and bound used for the illustration.
 
 ```turtle
 @prefix : <https://example.org/employment#> .
@@ -87,14 +87,16 @@ The following Turtle block is a **focused, verified excerpt** of the generated o
     dcterms:identifier "cls_person" ;
     rdfs:subClassOf [ a owl:Restriction ;
             owl:onProperty :worksFor ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ] .
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Organization ] .
 
 :Organization a owl:Class ;
     rdfs:label "Organization" ;
     dcterms:identifier "cls_organization" ;
     rdfs:subClassOf [ a owl:Restriction ;
             owl:onProperty :employee ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ] .
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Person ] .
 
 :worksFor a owl:ObjectProperty ;
     rdfs:label "worksFor" ;
@@ -114,11 +116,11 @@ The following Turtle block is a **focused, verified excerpt** of the generated o
 
 - **Primary property and direction:** Because both endpoints resolve to domain classes, DirectKG maps `worksFor` to the primary `owl:ObjectProperty` `:worksFor` with `rdfs:domain :Person` and `rdfs:range :Organization`. Under name-based identity, the relation name takes precedence over the target-end role `employer`, and `dcterms:identifier` records the designated target association-end ID (`end_employer`). See [Primary direction and naming](../mapping/relations.md#primary-direction-and-naming) and [Source identifiers](../reference/identifiers.md#source-identifiers).
 - **Generated named inverse:** Under default `--inverse-properties all`, DirectKG generates `:employee` from the source-end role, assigns reversed `rdfs:domain :Organization` and `rdfs:range :Person`, preserves `rdfs:label "employee"` and `dcterms:identifier "end_employee"`, and emits a single directed `owl:inverseOf :worksFor` assertion without a redundant reciprocal triple. See [Direction and anonymous inverses](../mapping/inverses.md#direction-and-anonymous-inverses).
-- **Multiplicity-derived restrictions:** The target-end multiplicity `0..1` becomes an unqualified `owl:maxCardinality` necessary condition on `:Person` over `:worksFor`. The source-end multiplicity `1..*` becomes an unqualified `owl:minCardinality` necessary condition on `:Organization` over `:employee`. When named inverses are disabled (`--inverse-properties none`), the reverse restriction instead uses an anonymous inverse expression (`[ owl:inverseOf :worksFor ]`). See [Relation cardinalities](../mapping/relations.md#relation-cardinalities).
-- **Omitted output and diagnostics:** The complete conversion (`completed`, zero warnings, zero errors) also emits the ontology header (`<https://example.org/employment> a owl:Ontology`, `rdfs:label "Employment Model"`, and default `owl:imports <https://w3id.org/directkg/vocab/dkgm>`), `rdfs:comment` annotations preserving the explicit `isAbstract: false` and `isDerived: false` declarations on the classes, relation, and association ends, and three `INFO` diagnostics reporting that explicit `isAbstract: false` declarations are preserved as comments without OWL logical enforcement. Transformation provenance is omitted because `--provenance none` is selected; default conversions embed provenance in the ontology graph.
+- **Multiplicity-derived restrictions:** The target-end multiplicity `0..1` yields `owl:maxQualifiedCardinality` on `:Person` over `:worksFor`, qualified by `:Organization`. The source-end multiplicity `1..*` yields `owl:minQualifiedCardinality` on `:Organization` over `:employee`, qualified by `:Person`. With named inverses disabled (`--inverse-properties none`), the reverse restriction uses an anonymous inverse expression (`[ owl:inverseOf :worksFor ]`) with the same `:Person` qualifier. See [Relation cardinalities](../mapping/relations.md#relation-cardinalities).
+- **Historical output and diagnostics:** The verified `0.0.0.dev1` conversion completed with zero warnings and zero errors. Its output included the ontology header (`<https://example.org/employment> a owl:Ontology`, `rdfs:label "Employment Model"`, and default `owl:imports <https://w3id.org/directkg/vocab/dkgm>`), `rdfs:comment` annotations preserving the explicit `isAbstract: false` and `isDerived: false` declarations on the classes, relation, and association ends, along with three `INFO` diagnostics reporting that explicit `isAbstract: false` declarations are preserved as comments without OWL logical enforcement. Transformation provenance is omitted because `--provenance none` is selected; default conversions embed provenance in the ontology graph.
 - **Scope and limitations:** This example covers one named class-to-class `material` relation without grounding derivations. It does not illustrate datatype-valued relations, stereotype-derived naming, material property chains, mereological bridges, relation hierarchies, or broader exporter compatibility beyond `ontouml-vp-plugin` 0.5.3. Domains and ranges remain [inferential axioms](../concepts/semantics.md#domain-graph-and-inferential-axioms), and cardinality restrictions express necessary conditions rather than closed-world validation checks. Prefix bindings, statement order, whitespace, and blank-node presentation are not guaranteed byte-for-byte; see [Graph and text stability](../reference/output.md#graph-and-text-stability).
 
-This example is presented inline as a focused excerpt rather than a downloadable file pair.
+This example is presented inline as a focused excerpt.
 
 ## Downloadable pairs
 
@@ -131,6 +133,8 @@ These are the canonical downloadable copies. Use [Getting started](../getting-st
 ## Real-world OntoUML/UFO Catalog examples
 
 To evaluate OntoUML DirectKG (`ontouml-directkg` `0.0.0.dev1`) beyond synthetic snippets, four complete, permissively licensed models from the [OntoUML/UFO Catalog](https://github.com/OntoUML/ontouml-models) were converted using the actual command-line interface (CLI) under baseline settings and targeted supplementary configurations. Models were selected to maximize coverage of transformation cases across distinct domains while keeping the set minimal and preserving all observed outcomes, including baseline and policy-triggered aborts.
+
+The packages retain the development outputs as recorded, including their unqualified object restrictions. When comparing them with the [accepted v1.0.0 mapping](../mapping/relations.md#relation-cardinalities), account for the different object restriction predicates and the explicit qualifying class.
 
 Each model has a self-contained result package in the [DirectKG GitHub repository](https://github.com/pedropaulofb/ontouml-directkg/tree/main/examples) containing its unmodified source input (`ontology.json`, plus external `metadata.yaml` for ROSE), applicable attribution and license notices, reproducible CLI commands, actual delivered ontology and provenance sidecar Turtle files where produced, and complete JSON diagnostic reports.
 

@@ -9,7 +9,7 @@ An eligible ordinary binary relation with two resolved `Class` endpoints follows
 - **Class-to-class ordinary relation (`owl:ObjectProperty`):** When both source and target resolve to `Class` elements with generated local `owl:Class` representations (domain classes, custom `datatype` classes, and `enumeration` classes), DirectKG generates an IRI-identified `owl:ObjectProperty` with `rdfs:domain` equal to the source's local `owl:Class` and `rdfs:range` equal to the target's local `owl:Class`.
 - **Datatype-valued ordinary relation (`owl:DatatypeProperty`):** When the source resolves to a `Class` with a generated local `owl:Class` and the target resolves to a supported primitive `datatype` (`stereotype == "datatype"`, resolving via the [nine-entry primitive registry](attributes-and-datatypes.md#primitive-registry)), and all compatibility rules below hold, DirectKG generates an IRI-identified `owl:DatatypeProperty` with `rdfs:domain` equal to the source's local `owl:Class` and `rdfs:range` equal to the registered XSD datatype.
 
-Relations with relation-valued endpoints follow the [specialized connector boundary](#relation-valued-endpoints) instead. Attributes retain their separate [type mappings](attributes-and-datatypes.md#property-kinds-and-ranges). For a verified inline example covering primary direction, named inverse generation, and multiplicity-derived cardinality restrictions, see [Ordinary binary relation](../examples/index.md#ordinary-binary-relation).
+Relations with relation-valued endpoints follow the [specialized connector boundary](#relation-valued-endpoints) instead. Attributes retain their separate [type mappings](attributes-and-datatypes.md#property-kinds-and-ranges). For an inline example of primary direction, named inverse generation, and the qualified cardinality mapping, see [Ordinary binary relation](../examples/index.md#ordinary-binary-relation).
 
 Every non-`«instantiation»` `Relation` (ordinary or `derivation`) requires a 2-element `properties` array of `Property` objects. Absent, explicit `null`, non-array, malformed (non-object or non-`Property` entries), empty, unary, or unsupported n-ary (`>= 3` ends) containers trigger a structural **ERROR** (`strict` and `tolerant` abort; `best-effort` omits the affected relation and all dependent output—without generating primary or inverse properties, annotations, cardinalities, bridges, chains, grounding/derivation recognition, or attribute mappings from its ends—and joins the omitted-relations set, without adding n-ary relation support). See [Non-binary and malformed relation properties containers](../reference/diagnostics.md#non-binary-and-malformed-relation-properties-containers) for `«instantiation»` container rules, diagnostic precedence and suppression of dependent references. Similarly, a `Relation` with a malformed `stereotype` value (non-`null`, non-string JSON value or empty/whitespace-only string) triggers a structural **ERROR** (`strict` and `tolerant` abort; `best-effort` omits the `Relation` and its `Relation.properties` descendants at element level and joins the omitted-relations set), whereas a malformed `stereotype` on a valid `Property` association end omits only that field under `best-effort` and preserves the enclosing `Relation`; see [Malformed stereotype values](../reference/diagnostics.md#malformed-stereotype-values).
 
@@ -283,11 +283,23 @@ Established cardinality, [relation-set disjointness](#generalization-and-disjoin
 
 The **target-end** multiplicity constrains source-class instances through the primary property (`owl:ObjectProperty` or compatible `owl:DatatypeProperty`). For class-to-class `owl:ObjectProperty` relations, the **source-end** multiplicity constrains target-class instances through the inverse direction. Both become necessary conditions using `rdfs:subClassOf`, not exhaustive class definitions.
 
-Use unqualified `owl:minCardinality`, `owl:maxCardinality`, and `owl:cardinality`; there is no qualified-restriction switch. Global domain/range axioms remain. For reverse-side constraints on `owl:ObjectProperty` relations, use the corresponding named inverse when generated, otherwise an anonymous inverse of the primary property. This does not force a named inverse or permit dropping reverse restrictions. [Chain steps use a different direction rule](inverses.md#direction-and-anonymous-inverses).
+The accepted v1.0.0 mapping selects the cardinality predicate by property kind.
+
+| Bound | Object property | Data property |
+| --- | --- | --- |
+| Minimum | `owl:minQualifiedCardinality` | `owl:minCardinality` |
+| Maximum | `owl:maxQualifiedCardinality` | `owl:maxCardinality` |
+| Exact, including zero | `owl:qualifiedCardinality` | `owl:cardinality` |
+
+The subclass holder, `owl:onProperty` expression, and numeric bound remain the same. Bound literals use `xsd:nonNegativeInteger`. Each object restriction has exactly one `owl:onClass`. It identifies the resolved target class in the forward direction and the resolved source class in the reverse direction. A reverse restriction uses the named inverse if one is generated and an anonymous inverse of the primary property otherwise. [Chain steps use a different direction rule](inverses.md#direction-and-anonymous-inverses).
+
+Data restrictions use the unqualified predicates without `owl:onClass` or `owl:onDataRange`. The CLI and Python API use the same fixed encoding without a representation option or an unqualified object fallback.
+
+Under [OWL 2 Direct Semantics](https://www.w3.org/TR/owl2-direct-semantics/#Class_Expressions), the qualified and former unqualified restrictions count the same successors when every value of the property expression is entailed to belong to the qualifying class. The retained global typing supplies that entailment. The forward property and named inverse supply it through their ranges. An anonymous inverse supplies it through the primary property's domain. The [class-valued attribute range](attributes-and-datatypes.md#necessary-cardinality-constraints) plays the same role for attributes. The asserted triples change. See [Graph and text stability](../reference/output.md#graph-and-text-stability) for adapting graph queries and [OWL compatibility](derivations-and-chains.md#owl-compatibility) for the simplicity requirement.
 
 For a **datatype-valued relation (`owl:DatatypeProperty`)**, no named or anonymous inverse datatype property may be generated:
 
-- **Target end:** Preserve representable multiplicities on the primary `owl:DatatypeProperty` using the unqualified restrictions below.
+- **Target end:** Preserve representable multiplicities on the primary `owl:DatatypeProperty` using the unqualified data predicates in the table above.
 - **Compatible source ends:** Explicit `*`, `0..*`, explicit `null`, and absent `cardinality` (with a nonfatal warning for absence) require no reverse restriction and remain compatible.
 - **Incompatible source ends (`ERROR`):** Any valid, meaningful source-end multiplicity requiring a cardinality restriction (`0`, `0..0`, `0..u` with `u > 0`, `l..*` with `l > 0`, or `l..u` with `l > 0` or finite `u`, including contradictory `l > u` intervals) requires an unavailable inverse datatype property and produces a structural **ERROR** before IRI allocation and naming, rather than discarding the constraint or inventing an inverse.
 - **Recovery for invalid source-end multiplicities:** Invalid source-end multiplicities retain `INVALID_CARDINALITY` **ERROR** (`strict`/`tolerant` abort). Under `best-effort`, inverse unavailability takes precedence over recoverable source-end bounds: if a meaningful recoverable reverse constraint exists (`lower > 0` or finite `upper`), report the compatibility **ERROR** and omit the relation; if no meaningful recoverable reverse constraint exists (such as `"n"`, `"0..n"`, or `"2...*"`), preserve the otherwise compatible datatype property. (Attributes and `owl:ObjectProperty` relations retain ordinary multiplicity recovery.)
@@ -319,11 +331,13 @@ The following **specification illustration** assumes a named `worksFor` relation
 :Person a owl:Class ;
     rdfs:subClassOf [ a owl:Restriction ;
         owl:onProperty :worksFor ;
-        owl:minCardinality "1"^^xsd:nonNegativeInteger ] .
+        owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+        owl:onClass :Organization ] .
 :Organization a owl:Class ;
     rdfs:subClassOf [ a owl:Restriction ;
         owl:onProperty [ owl:inverseOf :worksFor ] ;
-        owl:maxCardinality "1"^^xsd:nonNegativeInteger ] .
+        owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+        owl:onClass :Person ] .
 ```
 
 An absent triple alone does not establish a closed-world minimum violation. Contradictory bounds can make a class unsatisfiable. Separately, [material-chain omission](derivations-and-chains.md#material-chain-modes) removes restrictions only when their property expression becomes non-simple through actually emitted chains and accepted propagation.

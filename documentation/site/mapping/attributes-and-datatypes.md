@@ -32,7 +32,7 @@ For attributes transformed as `owl:ObjectProperty` under this rule:
 
 Transforming a class attribute whose `propertyType` resolves to a `Class` with a generated local `owl:Class` outside `datatype` and `enumeration` is **non-erroneous under `strict`, `tolerant`, and `best-effort`**: DirectKG emits no extra warning or error solely because the target `Class` is not `datatype` or `enumeration`. Existing structural-error and recovery rules (`UNRESOLVED_ATTRIBUTE_TYPE`) continue to apply for unresolved or invalid `propertyType` references (such as a dangling ID, malformed reference, or non-`Class` reference). A target `Class` without a generated local `owl:Class` (other than handled primitives and `void`, for example a target omitted earlier under `best-effort`) retains its existing unresolved/unavailable-target boundary.
 
-This **specification illustration** assumes `kind` class `Order` has attribute `customer` typed by `kind` class `Person` with explicit multiplicity `1`, and `Person` has its own attribute `fullName` typed by primitive `string`. With name-based identity, no collisions, and entity base `https://example.org/orders#`, the excerpt below omits labels, identifier annotations, ontology header/import, and provenance, and is not captured converter output.
+This **specification illustration** assumes `kind` class `Order` has attribute `customer` typed by `kind` class `Person` with explicit multiplicity `1`, and `Person` has its own attribute `fullName` typed by primitive `string`. With name-based identity, no collisions, and entity base `https://example.org/orders#`, the excerpt below shows the accepted v1.0.0 mapping. It omits labels, identifier annotations, the ontology header and import, and provenance.
 
 ```turtle
 @prefix : <https://example.org/orders#> .
@@ -43,7 +43,8 @@ This **specification illustration** assumes `kind` class `Order` has attribute `
 :Order a owl:Class ;
     rdfs:subClassOf [ a owl:Restriction ;
         owl:onProperty :customer ;
-        owl:cardinality "1"^^xsd:nonNegativeInteger ] .
+        owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+        owl:onClass :Person ] .
 
 :Person a owl:Class .
 
@@ -128,6 +129,10 @@ Visual Paradigm `void` (`stereotype == "datatype"`) means **an explicitly select
 ### Necessary cardinality constraints
 
 Attribute constraints use `rdfs:subClassOf` restrictions: they are necessary conditions, not exhaustive `owl:equivalentClass` definitions. Their OWL interpretation does not turn an absent assertion into a closed-world validation failure.
+
+In the accepted v1.0.0 mapping, a class-valued attribute uses [qualified object cardinality predicates](relations.md#relation-cardinalities). Each restriction has exactly one `owl:onClass`, set to the same resolved value class used as the property's global `rdfs:range`. This includes structured datatypes and enumerations mapped as classes. The global range entails that every value belongs to that class. Qualification therefore preserves which values count under OWL 2 Direct Semantics.
+
+Attributes mapped to `owl:DatatypeProperty` retain the unqualified data predicates. This includes primitive-valued, untyped, and recognized Visual Paradigm `void` attributes. Cardinality mapping and the omission of redundant local `owl:allValuesFrom` restrictions are separate rules.
 
 | Explicit multiplicity | Required numeric constraint |
 | --- | --- |
