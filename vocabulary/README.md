@@ -334,8 +334,8 @@ temporary W3ID or Pages outage as an RDF/OWL semantic error. Verification does n
 roll back a completed deployment. Unit tests use mocked HTTP responses and do
 not establish that any real deployment has passed verification.
 
-The repository provides a development converter and CLI; see
-[Getting started](../documentation/site/getting-started.md) for a bounded verified
-source installation and conversion. This does not certify complete converter
-conformance. The vocabulary's RDF license is CC BY 4.0; the repository's overall
-software license is Apache 2.0.
+The repository provides the OntoUML DirectKG Python library and CLI. See
+[Getting started](../documentation/site/getting-started.md) for installation
+instructions and a runnable conversion example. A successful example does not
+establish complete converter conformance. The vocabulary's RDF license is CC BY
+4.0. The repository's overall software license is Apache 2.0.
