@@ -8,7 +8,7 @@ DirectKG grew out of a practical need to carry familiar concepts and relationshi
 
 ## Current availability
 
-The first software release covers the supported **Python library and CLI**, version `1.0.0`. [Getting started](getting-started.md) explains how to install from source or from PyPI once the package is published. It walks through a CLI conversion with a downloadable JSON file and links to the equivalent Python call.
+The first software release covers the supported **Python library and CLI**, version `1.0.0`. [Getting started](getting-started.md) explains how to install version `1.0.0` from PyPI or from source. It walks through a CLI conversion with a downloadable JSON file and links to the equivalent Python call.
 
 Use the [CLI](guides/cli.md), [Python](guides/python.md), and [metadata and provenance](guides/metadata-and-provenance.md) guides for practical instructions. The [Python API reference](reference/api/index.md) shows the public signatures and docstrings. [Examples](examples/index.md) includes an introductory download, an inline binary-relation mapping, and real-world evaluation packages.
 
@@ -25,7 +25,7 @@ Use the [CLI](guides/cli.md), [Python](guides/python.md), and [metadata and prov
 
 ## Find the relevant contract
 
-- Start with [Getting started](getting-started.md) to install the development package and run the downloadable example outside the checkout; read [Semantics and limitations](concepts/semantics.md) to interpret the graph and its preservation boundaries.
+- Start with [Getting started](getting-started.md) to install DirectKG and run the downloadable example outside the checkout. Read [Semantics and limitations](concepts/semantics.md) to interpret the graph and its preservation boundaries.
 - Read the [Input contract](reference/input.md) before preparing an export.
 - Read the [Output contract](reference/output.md) to understand ontology identity, artifact formats, and graph-versus-text guarantees.
 - Use [Controls](reference/controls.md) for the accepted option values, defaults, and interface boundaries. Read [Diagnostics and recovery](reference/diagnostics.md) for policies, outcomes, complete diagnostic access, and multiplicity recovery.
@@ -53,7 +53,7 @@ OntoUML DirectKG is an independently developed and maintained open-source projec
 
 ### Citing OntoUML DirectKG
 
-Use [`CITATION.cff`](https://github.com/pedropaulofb/ontouml-directkg/blob/main/CITATION.cff) for structured software citation metadata. To cite version `1.0.0` once published, use its version-specific persistent identifier (PID), [`https://w3id.org/directkg/releases/v1.0.0`](https://w3id.org/directkg/releases/v1.0.0). Use [`https://w3id.org/directkg/`](https://w3id.org/directkg/) for the project as a whole. See [Software project and release identifiers](reference/persistent-identifiers.md#software-project-and-release-identifiers).
+Use [`CITATION.cff`](https://github.com/pedropaulofb/ontouml-directkg/blob/main/CITATION.cff) for structured software citation metadata. To cite version `1.0.0`, use its version-specific persistent identifier (PID), [`https://w3id.org/directkg/releases/v1.0.0`](https://w3id.org/directkg/releases/v1.0.0). Use [`https://w3id.org/directkg/`](https://w3id.org/directkg/) for the project as a whole. See [Software project and release identifiers](reference/persistent-identifiers.md#software-project-and-release-identifiers).
 
 Check the version you used with `ontouml-directkg --version`, `ontouml_directkg.__version__`, or `schema:softwareVersion` when transformation provenance is enabled. If you used a development snapshot, record its exact Git revision alongside the version.
 

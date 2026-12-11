@@ -6,18 +6,19 @@ Install OntoUML DirectKG and transform the downloadable [classes-and-attributes 
 
 The package declares **Python 3.12 or later** (`requires-python = ">=3.12"`), with no upper installation bound, and **`1.0.0`** as the release version. Compatibility has been verified with Python **3.12, 3.13 and 3.14** on Ubuntu 24.04 x64, Windows Server 2025 x64 and macOS 15 ARM64. Python 3.15 and later and other OS versions or architectures remain unverified. Successful installation depends on dependency and environment compatibility. See [Verified development checks](development/contributing.md#verified-development-checks) for the compatibility evidence and its limits, and the [compatibility test instructions](https://github.com/pedropaulofb/ontouml-directkg/blob/main/tests/README.md#compatibility-testing-in-github-actions) for the workflow.
 
-Activate a virtual environment before installing. Once the release is published on [PyPI](https://w3id.org/directkg/pypi), install version `1.0.0` with:
+Activate a virtual environment, then install version `1.0.0` from [PyPI](https://w3id.org/directkg/pypi).
 
 ```bash
 python -m pip install ontouml-directkg==1.0.0
 ontouml-directkg --version
 ```
 
-To install from source instead, clone the repository. To reproduce version `1.0.0` from source, check out tag `v1.0.0` once the tag is available, before installing.
+To install version `1.0.0` from source instead, clone the repository and check out tag `v1.0.0` before installing.
 
 ```bash
 git clone https://github.com/pedropaulofb/ontouml-directkg.git
 cd ontouml-directkg
+git checkout v1.0.0
 python -m pip install .
 ontouml-directkg --version
 ```

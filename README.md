@@ -49,18 +49,19 @@ The design intentionally **does not perform general OntoUML semantic validation*
 
 OntoUML DirectKG requires **Python 3.12 or later** (`requires-python = ">=3.12"`), with no upper installation bound. Compatibility has been verified with Python **3.12, 3.13 and 3.14** on Ubuntu 24.04 x64, Windows Server 2025 x64 and macOS 15 ARM64. Python 3.15 and later are not excluded by the installation metadata, but they and other OS versions or architectures remain unverified. Actual installation depends on dependency and environment compatibility.
 
-Activate a virtual environment before installing. Once the release is published on [PyPI](https://w3id.org/directkg/pypi), install version `1.0.0` with:
+Activate a virtual environment, then install version `1.0.0` from [PyPI](https://w3id.org/directkg/pypi).
 
 ```bash
 python -m pip install ontouml-directkg==1.0.0
 ontouml-directkg --version
 ```
 
-To install from source, clone the repository. To reproduce version `1.0.0` from source, check out tag `v1.0.0` once the tag is available, before installing.
+To install version `1.0.0` from source, clone the repository and check out tag `v1.0.0` before installing.
 
 ```bash
 git clone https://github.com/pedropaulofb/ontouml-directkg.git
 cd ontouml-directkg
+git checkout v1.0.0
 python -m pip install .
 ontouml-directkg --version
 ```
@@ -103,7 +104,7 @@ OntoUML DirectKG is an independently developed and maintained open-source projec
 
 ### Citing OntoUML DirectKG
 
-Use the root [`CITATION.cff`](https://github.com/pedropaulofb/ontouml-directkg/blob/main/CITATION.cff) file for structured software citation metadata. To cite version `1.0.0` once published, use its version-specific persistent identifier (PID), [`https://w3id.org/directkg/releases/v1.0.0`](https://w3id.org/directkg/releases/v1.0.0). Use [`https://w3id.org/directkg/`](https://w3id.org/directkg/) for the software project as a whole. See [Software project and release identifiers](https://github.com/pedropaulofb/ontouml-directkg/blob/main/documentation/site/reference/persistent-identifiers.md#software-project-and-release-identifiers).
+Use the root [`CITATION.cff`](https://github.com/pedropaulofb/ontouml-directkg/blob/main/CITATION.cff) file for structured software citation metadata. To cite version `1.0.0`, use its version-specific persistent identifier (PID), [`https://w3id.org/directkg/releases/v1.0.0`](https://w3id.org/directkg/releases/v1.0.0). Use [`https://w3id.org/directkg/`](https://w3id.org/directkg/) for the software project as a whole. See [Software project and release identifiers](https://github.com/pedropaulofb/ontouml-directkg/blob/main/documentation/site/reference/persistent-identifiers.md#software-project-and-release-identifiers).
 
 Check the version you used with `ontouml-directkg --version`, `ontouml_directkg.__version__`, or `schema:softwareVersion` when transformation provenance is enabled. If you used a development snapshot, record its exact Git revision alongside the version.
 

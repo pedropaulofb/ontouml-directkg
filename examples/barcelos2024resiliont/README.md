@@ -31,7 +31,7 @@ All runs use `--base-iri https://example.org/directkg/examples/barcelos2024resil
 
 ## Reproducible CLI invocations
 
-Run from the repository root with an installed `ontouml-directkg` executable (`0.0.0.dev1`), or replace `ontouml-directkg` with `PYTHONPATH=src python -m ontouml_directkg`. Choose output paths that do not overwrite `input/ontology.json`.
+Follow the [execution instructions](../README.md#reproducing-the-executions) to reproduce the `0.0.0.dev1` runs or try the same configuration with version `1.0.0`. Run the commands from the repository root. Choose output paths that do not overwrite `input/ontology.json`.
 
 ### Baseline (aborted)
 

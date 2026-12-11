@@ -29,9 +29,9 @@ Each model directory follows a consistent layout:
 
 ## Reproducing the executions
 
-Run the commands documented in each package from the repository root with an installed `ontouml-directkg` executable (`0.0.0.dev1`). From a source checkout without an installed executable, replace `ontouml-directkg` with `PYTHONPATH=src python -m ontouml_directkg`.
+To reproduce the recorded executions, use the original `0.0.0.dev1` build. To try the same configurations with version `1.0.0`, follow [Getting started](https://pedropaulofb.github.io/ontouml-directkg/getting-started/#installation-status) and use the example files from the `v1.0.0` checkout. Run the package commands from the repository root with the chosen version active. From a matching source checkout without an installed executable, replace `ontouml-directkg` with `PYTHONPATH=src python -m ontouml_directkg`. The captured results document the earlier executions.
 
-When reproducing conversions, always direct `--output` and `--diagnostics-file` to non-colliding paths (for example, under a temporary directory) so that you do not overwrite files under `input/` or the captured reference outputs. Exact RDF graph content is reproducible modulo blank-node identifiers and serialization order; provenance sidecars vary in execution timestamp, activity UUID, and the output-file SHA-256 digest when Turtle serialization details differ.
+Before running a command, create its output directories or substitute paths in an existing temporary directory. Choose distinct destinations for the ontology, its derived provenance sidecar, and diagnostics so that none can overwrite files under `input/` or the captured outputs. Exact RDF graph content is reproducible modulo blank-node identifiers and serialization order; provenance sidecars vary in execution timestamp, activity UUID, and the output-file SHA-256 digest when Turtle serialization details differ.
 
 ## Scope and boundaries
 
