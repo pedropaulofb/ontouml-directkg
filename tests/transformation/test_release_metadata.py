@@ -1016,6 +1016,90 @@ def test_release_metadata_release_candidate_validate_and_pre_preparation_rejecti
     assert _snapshot_files(prepared) == before_prepared
 
 
+@pytest.mark.parametrize(
+    "direct_documents,tagged",
+    [
+        pytest.param(("README.md",), False, id="pretag_readme"),
+        pytest.param(("documentation/site/getting-started.md",), False, id="pretag_getting_started"),
+        pytest.param(("README.md", "documentation/site/getting-started.md"), False, id="pretag_both"),
+        pytest.param(("README.md", "documentation/site/getting-started.md"), True, id="tagged_both"),
+    ],
+)
+def test_release_metadata_accepts_direct_pypi_installation_read_only(tmp_path, direct_documents, tagged):
+    """Accept version-correct instructions for the intended release artifact.
+
+    Rules: DC12 (§8.9), WP04 (pre-tag and tagged validation), WP06 G02/G06/G08, REL-02 (#16).
+    """
+    root = _prepare_release_candidate(_copy_disposable_tree(tmp_path / "direct_install"), "1.0.0")
+    for path in direct_documents:
+        content = _read_utf8(root, path)
+        if path == "README.md":
+            content = _replace_once(content, "Citation and conditional PyPI installation", "Citation and PyPI installation")
+            staged_intro = "Once this release is published on PyPI, install it with:"
+        else:
+            content = _replace_once(content, "Conditional PyPI installation", "PyPI installation")
+            staged_intro = "After this release is published on PyPI, install it with:"
+        _write_utf8(root, path, _replace_once(content, staged_intro, "Install version 1.0.0 from PyPI:"))
+
+    head = _init_git_repo(root, tag="v1.0.0" if tagged else None)
+    before = _snapshot_files(root)
+    args = ["validate", "--root", str(root), "--tag", "v1.0.0", "--routes", str(_routes_path())]
+    if tagged:
+        args.append("--tagged")
+    proc = _run_cli(args)
+
+    assert _snapshot_files(root) == before
+    assert not subprocess.check_output(
+        ["git", "-C", str(root), "status", "--porcelain", "--untracked-files=all"], text=True
+    ).strip()
+    if tagged:
+        assert f"Validated tagged source commit: {head}" in proc.stdout
+    assert proc.returncode == 0, proc.stderr
+    assert "Source metadata validated (read-only)" in proc.stdout
+    assert "Software version: 1.0.0; expected tag: v1.0.0" in proc.stdout
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        pytest.param("README.md", id="readme"),
+        pytest.param("documentation/site/getting-started.md", id="getting_started"),
+    ],
+)
+@pytest.mark.parametrize(
+    "command,replacement,reason",
+    [
+        pytest.param(
+            "python -m pip install ontouml-directkg==1.0.0", "", "PyPI installation command missing",
+            id="missing_pypi_command",
+        ),
+        pytest.param(
+            "python -m pip install ontouml-directkg==1.0.0", "python -m pip install other-package==1.0.0",
+            "PyPI installation command does not match package/version", id="wrong_pypi_package",
+        ),
+        pytest.param(
+            "python -m pip install .", "", "source installation command missing", id="missing_source_command",
+        ),
+    ],
+)
+def test_release_metadata_invalid_installation_commands_rejected_without_mutation(
+    tmp_path, path, command, replacement, reason
+):
+    """Reject missing commands and incorrect package identity in either document.
+
+    Rules: DC12 (§8.9), WP04 (pre-tag validation), WP06 G06/G08, REL-02 (#16).
+    """
+    root = _prepare_release_candidate(_copy_disposable_tree(tmp_path / "invalid_install"), "1.0.0")
+    content = _read_utf8(root, path)
+    _write_utf8(root, path, _replace_once(content, command + "\n", replacement + "\n" if replacement else ""))
+    before = _snapshot_files(root)
+    proc = _run_cli(["validate", "--root", str(root), "--tag", "v1.0.0", "--routes", str(_routes_path())])
+    assert _snapshot_files(root) == before
+    assert proc.returncode == 1, proc.stdout
+    assert f"Metadata validation failed: {path}:" in proc.stderr, proc.stderr
+    assert reason in proc.stderr, proc.stderr
+
+
 # ---------------------------------------------------------------------------
 # 4. CFF 1.2.0 schema, version, and PID consistency
 # ---------------------------------------------------------------------------
@@ -1598,7 +1682,6 @@ def test_release_metadata_f2_pid_inventory_accepts_expanded_urls_and_release_row
         pytest.param("drifted_cli_version_derivation", "validate", "v1.0.0", "CLI version derivation mismatch", id="drifted_cli_version_derivation"),
         pytest.param("premature_pypi_claim_readme", "validate", "v1.0.0", "premature PyPI publication claim", id="premature_pypi_claim_readme"),
         pytest.param("premature_pypi_claim_cff", "validate", "v1.0.0", "premature PyPI publication claim", id="premature_pypi_claim_cff"),
-        pytest.param("unconditional_pypi_install_command", "validate", "v1.0.0", "conditional pre-publication guidance", id="unconditional_pypi_install_command"),
         pytest.param("wrong_version_pypi_install_command", "validate", "v1.0.0", "does not match package/version", id="wrong_version_pypi_install_command"),
         pytest.param("stale_dev_abstract_cff", "validate", "v1.0.0", "stale development abstract", id="stale_dev_abstract_cff"),
         pytest.param("stale_dev_status_readme", "validate", "v1.0.0", "stale current-version development wording", id="stale_dev_status_readme"),
@@ -1760,16 +1843,6 @@ def test_release_metadata_invalid_package_public_and_wording_rejected_without_mu
                 _read_utf8(root, "CITATION.cff"),
                 "for domain-oriented conversion.",
                 "currently available on PyPI.",
-            ),
-        )
-    elif case == "unconditional_pypi_install_command":
-        _write_utf8(
-            root,
-            "README.md",
-            _replace_once(
-                _read_utf8(root, "README.md"),
-                "Once this release is published on PyPI, install it with:",
-                "Install the package with:",
             ),
         )
     elif case == "wrong_version_pypi_install_command":
