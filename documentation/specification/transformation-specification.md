@@ -1,7 +1,7 @@
 # OntoUML DirectKG Current Specification
 
 **Status:** Consolidated normative baseline
-**Consolidated:** 2026-12-11
+**Consolidated:** 2026-12-12
 **Repository:** https://github.com/pedropaulofb/ontouml-directkg
 
 ## 1. Document purpose and authority
@@ -171,7 +171,7 @@ Documentation MUST cover the following recommendations and their limitations, in
 Documentation MUST explain the following sources of incompatibility, including when material chains are disabled.
 
 - **Mixed property kinds.** DirectKG rejects mixed `owl:ObjectProperty` and `owl:DatatypeProperty` inclusions under DK-PROP-03 (RD-14 / RD-02), mixed object/data relation generalizations under DK-REL-14 and DK-REL-20, and cross-kind disjointness pairs under DK-REL-15 as structural errors, omitting incompatible axioms under `best-effort` rather than emitting subproperty or disjointness axioms across OWL object and datatype properties.
-- **IRIs, declarations, and auxiliary RDF.** An RDF-legal IRI can still use reserved OWL vocabulary in a prohibited position. A collision with DKGM or another vocabulary can give one IRI conflicting property types. Non-built-in annotation properties such as `dcterms:identifier` require a declaration in the axiom closure. External descriptive metadata and embedded provenance may introduce further terms and statements whose declarations and OWL encoding affect conformance. [OWL 2 Structural Specification §§2.4, 3.1, and 5.8.1](https://www.w3.org/TR/2012/REC-owl2-syntax-20121211/).
+- **IRIs, declarations, and auxiliary RDF.** An RDF-legal IRI can still use reserved OWL vocabulary in a prohibited position. A collision with DKGM or another vocabulary can give one IRI conflicting property types. Non-built-in annotation properties require a declaration in the axiom closure. DK-GEN-11 supplies declarations for eligible locally emitted annotations such as `dcterms:identifier`. Embedded provenance and the actual resolved imports, including the imported DKGM vocabulary's own annotations, can introduce further terms and statements whose declarations and OWL encoding affect conformance. A consumer-supplied ontology can introduce incompatible property typing when combined with the generated ontology. [OWL 2 Structural Specification §§2.4, 3.1, and 5.8.1](https://www.w3.org/TR/2012/REC-owl2-syntax-20121211/).
 - **Property simplicity and hierarchy regularity.** Axioms in the assessed closure can make a property used in a cardinality restriction, asymmetry, irreflexivity, or disjointness axiom non-simple through chain conclusions, hierarchy links, or inverses. The full hierarchy with its chains must also satisfy OWL 2 DL regularity. Imported axioms and axioms supplied by a consumer can affect these conditions in their respective assessment scopes. DK-REL-01's per-axiom gate applies to the five specified additions. [OWL 2 Structural Specification §11](https://www.w3.org/TR/2012/REC-owl2-syntax-20121211/#Global_Restrictions_on_Axioms_in_OWL_2_DL).
 
 ### 3.4 Semantic validation boundary
@@ -453,7 +453,7 @@ Only the following fields MUST be ingested:
 
 Here, `mod:acronym` denotes `https://w3id.org/mod#acronym`.
 
-These statements MUST describe the generated ontology resource. The selected fields are optional enrichment: absent, null, or empty values MUST produce no annotation. DirectKG MUST emit separate statements for list values rather than concatenate them. It MUST preserve supplied text and IRIs without inventing contributor identities or resolving names through external searches.
+These statements MUST describe the generated ontology resource as annotations, with annotation-property declarations under DK-GEN-11. The selected fields are optional enrichment: absent, null, or empty values MUST produce no annotation. DirectKG MUST emit separate statements for list values rather than concatenate them. It MUST preserve supplied text and IRIs without inventing contributor identities or resolving names through external searches.
 
 All other fields MUST be ignored, including `issued`, `modified`, `theme`, `editorialNote`, `ontologyType`, `language`, `designedForTask`, `context`, and `representationStyle`. Their values MUST NOT supply annotations, language tags, or transformation settings. Validation MUST concern the supported subset; it MUST NOT require unrelated Catalog fields.
 
@@ -467,6 +467,8 @@ DirectKG MUST retain `Project.name → rdfs:label` under DK-GEN-08. An external 
 <https://example.org/study>
     rdfs:label "Clinical Study" ;
     dcterms:title "Clinical Study Ontology" .
+
+dcterms:title a owl:AnnotationProperty .
 ```
 
 Source-project text MUST continue to follow RD-27 under DK-LBL-02. External YAML text MUST remain untagged. The external `language` field is ignored; neither `Project.languages` nor `--language` propagates to external YAML text under this rule.
@@ -610,6 +612,20 @@ DirectKG MAY generate additional metadata or provenance when it can be determine
 This permission remains subject to the selected provenance mode, the sidecar-only output-file boundary, and explicit omission rules, including DK-GEN-10's omission of automatically generated local filesystem artifact locations, DK-LBL-01's prohibition on RDF markers, annotations, or auxiliary resources solely to distinguish primary-relation fallback labels from source-authored labels, and DK-REL-01's omission of additional annotations solely recording the `historicalDependence`, `participation`, `creation`, `termination`, `participational`, `manifestation`, `mediation`, `characterization`, `externalDependence`, `bringsAbout`, or `triggers` stereotype declarations. It MUST NOT be used to ingest excluded external metadata fields indirectly.
 
 All metadata and provenance MUST use appropriate established external vocabulary terms. DirectKG MUST NOT define or emit DirectKG-specific metadata or provenance predicates. Where no appropriate standard representation has been identified, the concept MUST remain unsupported pending identification of such a representation or a separate explicit design decision.
+
+#### Annotation-property declarations (#58, Problem A)
+
+For annotations emitted by DirectKG's accepted mappings, each non-built-in annotation property actually used in the generated ontology MUST have an `owl:AnnotationProperty` declaration, subject to the typing-conflict boundary below. This includes `dcterms:identifier` when emitted under DK-IRI-09, and `dcterms:title`, `mod:acronym`, `dcterms:contributor`, `dcat:keyword`, `dcterms:source`, `dcat:landingPage`, and `dcterms:license` when the corresponding annotations are emitted under DK-GEN-09. Both IRI-valued and literal-valued annotations follow the rule. Omitted, absent or rejected annotation values MUST NOT cause a declaration solely on account of their availability in the input or configuration.
+
+For each eligible property, DirectKG MUST supply one local declaration unless the OWL 2 built-in declarations or a compatible declaration already provided by the generated ontology or an import guaranteed by the active delivery contract supplies the type. Built-ins such as `rdfs:label` and `rdfs:comment` need no additional declaration. A namespace binding or use of an external term does not supply a declaration. DirectKG MUST NOT introduce an import or retrieve vocabulary or profile information at runtime solely to supply or check annotation declarations.
+
+DirectKG MUST NOT add an annotation-property declaration if the same IRI is used as an object or data property in the generated ontology or is known from the selected vocabulary-delivery contract to have either such type. In that case the existing annotation content and logical property mapping MUST be retained. This rule does not prescribe additional collision recovery, validation, diagnostics, or a new configuration or input-policy outcome. It does not repair conflicting types from consumer-supplied namespaces or additional imports.
+
+The declaration belongs in the generated ontology through both the CLI and the Python API, independently of provenance mode and DKGM delivery mode. Only locally emitted annotations trigger the addition. DK-GEN-04 continues to govern the complete stable DKGM import, the fixed local core in `embed`, and bridge-target typing in `none`. Annotations occurring only within a separately maintained imported vocabulary MUST NOT trigger these local declarations. This rule MUST NOT reclassify structural RDF/OWL statements, object or data assertions, or the execution-provenance statements in DK-GEN-10 as annotations. Embedded provenance and the sidecar retain their existing representation. Annotation predicates, values, subjects, language handling, and logical mapping axioms MUST be preserved.
+
+**Rationale (non-normative):** OWL 2 DL property typing requires a compatible declaration in the axiom closure and prohibits using a single IRI for multiple OWL property types. Supplying the declaration for an existing annotation fixes the local typing gap without adding a domain inference under OWL 2 Direct Semantics. It adds a type triple to the asserted RDF graph, whose presence is observable by RDF consumers. The rule establishes neither universal profile conformance nor equivalence of arbitrary graphs under RDF-Based Semantics. [OWL 2 Structural Specification §5.8.1](https://www.w3.org/TR/owl2-syntax/#Typing_Constraints_of_OWL_2_DL) · [OWL 2 Mapping to RDF Graphs](https://www.w3.org/TR/owl2-mapping-to-rdf/) · [OWL 2 Direct Semantics](https://www.w3.org/TR/owl2-direct-semantics/)
+
+User-facing documentation MUST explain the use-dependent declarations, built-in and incompatible property typing boundaries, and the distinction between local declarations and requirements on embedded provenance and the resolved imports closure.
 
 ### DK-GEN-12 — Generalization-set membership identity (RD-02 / RD-13)
 
@@ -2854,12 +2870,13 @@ Under `--iri-strategy name`, DirectKG MUST, by default, emit one source-ID `dcte
 
 Using DK-IRI-04's resource-specific source-ID fallback in name mode does not switch the configured strategy or remove this rule's default identifier-annotation requirement.
 
-The identifier MUST be preserved as an untagged string, without normalization, IRI escaping, or application of `--language`. Normal RDF serialization escaping MUST preserve its lexical content.
+The identifier MUST be preserved as an untagged string, without normalization, IRI escaping, or application of `--language`. Normal RDF serialization escaping MUST preserve its lexical content. DK-GEN-11 governs declaration of `dcterms:identifier` when emitted.
 
 **Example (non-normative):**
 
 ```turtle
 :Person dcterms:identifier "A3Jb3OGFS_j2pBF8" .
+dcterms:identifier a owl:AnnotationProperty .
 ```
 
 Under `--iri-strategy id`, DirectKG MUST NOT emit `dcterms:identifier` solely for RD-28 traceability. The accepted IRI construction already incorporates the designated source ID. Default identifier preservation therefore applies only to the additional annotations under the `name` strategy.
