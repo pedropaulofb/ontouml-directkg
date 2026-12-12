@@ -10,7 +10,7 @@ from .annotations import TextAnnotations
 from .datatypes import PRIMITIVES, datatype_key
 from .diagnostics import DiagnosticCollector
 from .identity import class_name_candidate, escape_id, missing_name, naming_text, normalize_name
-from .multiplicity import emit_attribute_multiplicity, parse_attribute_multiplicity
+from .multiplicity import emit_multiplicity, parse_attribute_multiplicity
 from .source import SourceElement, SourceIndex, input_error, validate_boolean_flags
 
 
@@ -144,8 +144,10 @@ def emit_attributes(graph: Graph, attributes: tuple[Attribute, ...], resources: 
         graph.add((subject, RDF.type, attribute.kind))
         graph.add((subject, RDFS.domain, domain))
         value_type = attribute.range_type
+        value_class = None
         if isinstance(value_type, SourceElement):
-            graph.add((subject, RDFS.range, resources[value_type.data["id"]]))
+            value_class = resources[value_type.data["id"]]
+            graph.add((subject, RDFS.range, value_class))
         elif value_type is not None:
             graph.add((subject, RDFS.range, value_type))
         text.describe(graph, subject, data)
@@ -181,7 +183,7 @@ def emit_attributes(graph: Graph, attributes: tuple[Attribute, ...], resources: 
                             "Attribute and annotation retained without sequence structures or additional logical semantics.",
                             (element.location,))
         bounds = parse_attribute_multiplicity(element, diagnostics, policy)
-        emit_attribute_multiplicity(graph, domain, subject, bounds)
+        emit_multiplicity(graph, domain, subject, bounds, on_class=value_class)
 
 
 class PropertyExpressions:

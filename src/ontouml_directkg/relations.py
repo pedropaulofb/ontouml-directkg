@@ -11,7 +11,7 @@ from .datatypes import PRIMITIVES, datatype_key
 from .diagnostics import DiagnosticCollector, SourceLocation, _AbortConversion
 from .dkgm import DKGM_PROPERTIES
 from .identity import class_name_candidate, escape_id, missing_name, naming_text, normalize_name
-from .multiplicity import (emit_attribute_multiplicity, parse_relation_multiplicity,
+from .multiplicity import (emit_multiplicity, parse_relation_multiplicity,
                            parse_relation_multiplicity_raw, report_invalid_multiplicity,
                            report_missing_multiplicity)
 from .properties import PropertyExpressions
@@ -496,7 +496,11 @@ def emit_relations(graph: Graph, relations: tuple[Relation, ...], resources: dic
                             f"Explicit isAbstract={str(abstract).lower()} is preserved as an annotation; its meaning "
                             "is not additionally enforced through OWL logical constraints.",
                             "Primary property and comment retained.", (source.location,))
-        for occurrence, context, owner in ((start, "source", range_), (end, "target", domain)):
+        target_class = range_ if relation.kind == OWL.ObjectProperty else None
+        for occurrence, context, owner, on_class in (
+            (start, "source", range_, domain),
+            (end, "target", domain, target_class),
+        ):
             stereotype = occurrence.data.get("stereotype")
             if stereotype in {"begin", "end"}:
                 graph.add((primary, RDFS.comment, Literal(
@@ -520,7 +524,7 @@ def emit_relations(graph: Graph, relations: tuple[Relation, ...], resources: dic
             bounds = parse_relation_multiplicity(occurrence, diagnostics, policy)
             if (bounds.lower is not None and bounds.lower > 0) or bounds.upper is not None:
                 expression = expressions.resolve(occurrence)
-                emit_attribute_multiplicity(graph, owner, expression, bounds)
+                emit_multiplicity(graph, owner, expression, bounds, on_class=on_class)
         stereotype = source.data.get("stereotype")
         generic = DKGM_PROPERTIES.get(stereotype)
         if generic is not None:

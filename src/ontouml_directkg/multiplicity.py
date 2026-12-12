@@ -97,24 +97,32 @@ def parse_relation_multiplicity_raw(source: SourceElement) -> tuple[Multiplicity
     return (Multiplicity() if parsed.standalone_star else parsed), missing, invalid
 
 
-def emit_attribute_multiplicity(graph: Graph, owner: URIRef, property_iri: URIRef | BNode,
-                                bounds: Multiplicity) -> None:
-    """Use unqualified necessary restrictions; ranges remain global axioms."""
+def emit_multiplicity(graph: Graph, owner: URIRef, property_iri: URIRef | BNode,
+                      bounds: Multiplicity, *, on_class: URIRef | None) -> None:
+    """Emit necessary cardinalities. A data property has no qualifying class."""
     if bounds.standalone_star:
         # The explicit token denotes 0..*: neither bound requires a restriction.
         return
+    if on_class is None:
+        exact, minimum, maximum = OWL.cardinality, OWL.minCardinality, OWL.maxCardinality
+    else:
+        exact, minimum, maximum = (
+            OWL.qualifiedCardinality, OWL.minQualifiedCardinality, OWL.maxQualifiedCardinality
+        )
     lower, upper = bounds.lower, bounds.upper
     if lower is not None and upper is not None and lower == upper:
-        restrictions = [(OWL.cardinality, lower)]
+        restrictions = [(exact, lower)]
     else:
         restrictions = []
         if lower is not None and lower > 0:
-            restrictions.append((OWL.minCardinality, lower))
+            restrictions.append((minimum, lower))
         if upper is not None:
-            restrictions.append((OWL.maxCardinality, upper))
+            restrictions.append((maximum, upper))
     for predicate, value in restrictions:
         node = BNode()
         graph.add((node, RDF.type, OWL.Restriction))
         graph.add((node, OWL.onProperty, property_iri))
         graph.add((node, predicate, Literal(value, datatype=XSD.nonNegativeInteger)))
+        if on_class is not None:
+            graph.add((node, OWL.onClass, on_class))
         graph.add((owner, RDFS.subClassOf, node))

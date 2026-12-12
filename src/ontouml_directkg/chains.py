@@ -45,7 +45,10 @@ def _non_simple(graph: Graph, conclusions: set[URIRef]) -> set[URIRef | BNode]:
 def _omit_constraints(graph: Graph, affected: set[URIRef | BNode]
                       ) -> tuple[set[URIRef | BNode], bool, bool]:
     """Remove only generated necessary cardinalities and affected disjoint pairs."""
-    cardinalities = {OWL.cardinality, OWL.minCardinality, OWL.maxCardinality}
+    cardinalities = {
+        OWL.cardinality, OWL.minCardinality, OWL.maxCardinality,
+        OWL.qualifiedCardinality, OWL.minQualifiedCardinality, OWL.maxQualifiedCardinality,
+    }
     omitted = set()
     counts_omitted = disjointness_omitted = False
     for restriction, expression in list(graph.subject_objects(OWL.onProperty)):
