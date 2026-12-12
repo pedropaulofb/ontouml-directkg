@@ -1360,8 +1360,12 @@ def _instantiation_warning_and_nonrepresentation(result, categories, *, invoke, 
     graphs=[result.ontology]+([result.provenance] if result.provenance is not None else [])
     counts={OWL.minCardinality,OWL.maxCardinality,OWL.cardinality,OWL.minQualifiedCardinality,OWL.maxQualifiedCardinality,OWL.qualifiedCardinality}
     for graph in graphs:
-        for ptype in (OWL.ObjectProperty, OWL.DatatypeProperty, OWL.AnnotationProperty, OWL.Restriction, OWL.Axiom, RDF.Statement):
+        for ptype in (OWL.ObjectProperty, OWL.DatatypeProperty, OWL.Restriction, OWL.Axiom, RDF.Statement):
             assert not list(graph.subjects(RDF.type, ptype))
+        has_identifiers = graph is result.ontology and next(graph.subject_objects(DCTERMS.identifier), None)
+        assert set(graph.subjects(RDF.type, OWL.AnnotationProperty)) <= (
+            {DCTERMS.identifier} if has_identifiers else set()
+        )
         assert not any(p in counts for _, p, _ in graph)
         assert not list(graph.triples((None, OWL.propertyChainAxiom, None)))
         assert not list(graph.triples((None, OWL.inverseOf, None)))

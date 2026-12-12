@@ -592,17 +592,35 @@ def _assert_no_generated_artifact_locations(
 
 @pytest.mark.parametrize('mode',['none','embedded','sidecar'])
 @pytest.mark.parametrize('language',[None,'fr'],ids=['source_languages','override'])
-def test_external_selected_metadata_is_untagged_separate_and_independent_of_provenance(run,source_json,tmp_path,mode,language):
-    """Rules: DK-GEN-08, DK-GEN-09, DK-GEN-10, DK-LBL-02."""
+def test_external_selected_metadata_is_untagged_separate_and_independent_of_provenance(
+        run, source_json, tmp_path, mode, language):
+    """Rules: DK-GEN-04, DK-GEN-08, DK-GEN-09, DK-GEN-10, DK-GEN-11, DK-IRI-09, DK-LBL-02; §15."""
     document=source_json('shared/base_iri');document.update(name='Source Project',description='Source description',languages=['nl'])
     options={'language':language} if language else {}
+    version = URIRef('urn:directkg:test:metadata-version')
+    options['ontology_version_iri'] = str(version)
     result=run(path=write_input(tmp_path,document),metadata_file=fixture_path(METADATA,'metadata.yaml'),provenance=mode,**options)
     assert result.outcome=='completed'
     expected=load_graph(fixture_path('ontology/external_metadata','expected.ttl'))
-    assert_contains(result.ontology,expected);assert_graph_equal(_external_graph(result),expected)
-    assert (ONTOLOGY,RDFS.label,Literal('Source Project',lang=language or 'nl')) in result.ontology
-    assert (ONTOLOGY,RDFS.comment,Literal('Source description',lang=language or 'nl')) in result.ontology
-    assert not list(result.ontology.triples((None,RDFS.label,Literal('External Ontology Title'))))
+    graph = result.ontology
+    assert_contains(graph,expected);assert_graph_equal(_external_graph(result),expected)
+    assert (ONTOLOGY,RDFS.label,Literal('Source Project',lang=language or 'nl')) in graph
+    assert (ONTOLOGY,RDFS.comment,Literal('Source description',lang=language or 'nl')) in graph
+    assert not list(graph.triples((None,RDFS.label,Literal('External Ontology Title'))))
+    assert (BASE.Person, RDF.type, OWL.Class) in graph
+    assert list(graph.objects(BASE.Person, RDFS.comment))
+    assert (BASE.Person, DCTERMS.identifier, Literal('C17')) in graph
+    assert (ONTOLOGY, OWL.versionIRI, version) in graph
+    assert_dkgm_vocabulary(graph, ONTOLOGY, 'import')
+    assert set(graph.objects(ONTOLOGY, OWL.imports)) == {DKGM_ONTOLOGY}
+    eligible = {DCTERMS.identifier, *SELECTED_METADATA.values()}
+    for predicate in eligible:
+        assert (predicate, RDF.type, OWL.AnnotationProperty) in graph
+    for predicate in (RDFS.label, RDFS.comment, OWL.versionIRI, DCTERMS.description,
+                      PROV.wasGeneratedBy, PROV.value, DCTERMS.format, SPDX.checksum):
+        assert (predicate, RDF.type, OWL.AnnotationProperty) not in graph
+    if mode == 'sidecar':
+        assert not list(result.provenance.subjects(RDF.type, OWL.AnnotationProperty))
     for _,_,value in expected:
         if isinstance(value,Literal):assert value.language is None
     if mode=='none':assert result.transformation_provenance_output==()
@@ -620,6 +638,7 @@ def test_optional_metadata_values_have_no_fabricated_annotation(run,source_json,
     assert result.outcome=='completed'
     external=_external_graph(result)
     assert not list(external.objects(ONTOLOGY,SELECTED_METADATA[field]))
+    assert (SELECTED_METADATA[field], RDF.type, OWL.AnnotationProperty) not in result.ontology
     assert all(subject==ONTOLOGY for subject,_,_ in external)
     assert (BASE.Person,RDF.type,OWL.Class) in result.ontology
 
@@ -655,18 +674,19 @@ def test_ignored_metadata_fields_do_not_affect_languages_settings_or_validation(
 
 @pytest.mark.parametrize('location',['source_parent','working_directory'])
 def test_metadata_is_never_discovered_without_an_explicit_request(run,source_json,tmp_path,location):
-    """Rules: DK-GEN-09."""
+    """Rules: DK-GEN-09, DK-GEN-11."""
     directory=tmp_path if location=='working_directory' else tmp_path/'input_folder';directory.mkdir(exist_ok=True)
     (directory/'metadata.yaml').write_bytes(fixture_path(METADATA,'metadata.yaml').read_bytes())
     result=run(path=write_input(directory,source_json('shared/base_iri')))
     assert result.outcome=='completed' and result.external_metadata_output==()
+    assert set(result.ontology.subjects(RDF.type, OWL.AnnotationProperty)).isdisjoint(SELECTED_METADATA.values())
 
 
 @pytest.mark.parametrize('field,invalid',[('title',['not a string']),('acronym',{'bad':'shape'}),('contributor','https://example.test/person'),('contributor',['ALICE_NAME_NOT_AN_IRI']),
                                         ('keyword',[17]),('source',['not an IRI']),('landingPage',17),('license','not an IRI')],ids=['title','acronym','contributor','contributor_name','keyword','source','landingPage','license'])
 @pytest.mark.parametrize('input_policy',['strict','tolerant','best-effort'])
 def test_invalid_selected_metadata_follows_policy_without_losing_independent_fields(run,tmp_path,field,invalid,input_policy):
-    """Rules: DK-GEN-09, DK-DIAG-04, DK-DIAG-05."""
+    """Rules: DK-GEN-09, DK-GEN-11, DK-DIAG-04, DK-DIAG-05."""
     data={field:invalid,('acronym' if field=='title' else 'title'):'KEPT_VALID_TEXT'}
     path=tmp_path/'metadata.yaml';path.write_text(yaml.safe_dump(data))
     result=run('shared/base_iri',metadata_file=path,input_policy=input_policy)
@@ -675,8 +695,46 @@ def test_invalid_selected_metadata_follows_policy_without_losing_independent_fie
     else:
         assert result.outcome=='completed-with-errors'
         assert not list(_external_graph(result).objects(ONTOLOGY,SELECTED_METADATA[field]))
-        assert (ONTOLOGY,MOD.acronym if field=='title' else DCTERMS.title,Literal('KEPT_VALID_TEXT')) in result.ontology
+        kept = MOD.acronym if field == 'title' else DCTERMS.title
+        assert (ONTOLOGY, kept, Literal('KEPT_VALID_TEXT')) in result.ontology
+        assert (kept, RDF.type, OWL.AnnotationProperty) in result.ontology
+        assert (SELECTED_METADATA[field], RDF.type, OWL.AnnotationProperty) not in result.ontology
         assert (BASE.Person,RDF.type,OWL.Class) in result.ontology
+
+
+@pytest.mark.parametrize('source_id,property_type,value_range', [
+    pytest.param('aAddress', OWL.ObjectProperty, URIRef(f'{DCTERMS}cAddress'), id='object_property'),
+    pytest.param('aAge', OWL.DatatypeProperty, XSD.int, id='data_property'),
+])
+def test_external_annotation_declaration_respects_logical_property_typing(
+        run, source_json, tmp_path, source_id, property_type, value_range):
+    """Rules: DK-GEN-09, DK-GEN-11, DK-ATT-01, DK-IRI-01, DK-IRI-05."""
+    document = source_json('shared/core_model')
+    source_element(document, source_id)['id'] = 'title'
+    assert not fixture_issues(document)
+    source = write_input(tmp_path, document)
+    metadata = tmp_path / 'metadata.yaml'
+    metadata.write_text(yaml.safe_dump({'title': 'Kept title', 'license': 'urn:directkg:test:license'}))
+    options = {'base_iri': str(DCTERMS), 'iri_strategy': 'id', 'dkgm_vocabulary': 'none'}
+    baseline = run(path=source, **options)
+    selected = run(path=source, metadata_file=metadata, **options)
+    assert baseline.outcome == selected.outcome == 'completed'
+    assert diagnostic_signatures(baseline.diagnostics) == diagnostic_signatures(selected.diagnostics)
+
+    graph = selected.ontology
+    assert set(graph.objects(DCTERMS.title, RDF.type)) == {property_type}
+    assert set(graph.objects(DCTERMS.title, RDFS.domain)) == {URIRef(f'{DCTERMS}cPerson')}
+    assert set(graph.objects(DCTERMS.title, RDFS.range)) == {value_range}
+    ontology = URIRef(str(DCTERMS))
+    additions = {
+        (ontology, DCTERMS.title, Literal('Kept title')),
+        (ontology, DCTERMS.license, URIRef('urn:directkg:test:license')),
+        (DCTERMS.license, RDF.type, OWL.AnnotationProperty),
+    }
+    expected = Graph() + baseline.ontology
+    for triple in additions:
+        expected.add(triple)
+    assert_graph_equal(graph, expected)
 
 
 @pytest.mark.parametrize('failure',['missing','permission','malformed','invalid_date','root_list','root_null','root_scalar'])

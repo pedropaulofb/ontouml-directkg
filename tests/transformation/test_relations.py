@@ -954,12 +954,21 @@ LABEL_CASES=[
 ]
 
 
+def _iri_subjects_except_identifier_declaration(graph):
+    """Allow the shared type of actual source identifiers under DK-GEN-11."""
+    declaration = (DCTERMS.identifier, RDF.type, OWL.AnnotationProperty)
+    allowed = {DCTERMS.identifier} if next(graph.subject_objects(DCTERMS.identifier), None) else set()
+    assert set(graph.subjects(RDF.type, OWL.AnnotationProperty)) <= allowed
+    return {subject for subject, predicate, obj in graph
+            if isinstance(subject, URIRef) and (subject, predicate, obj) != declaration}
+
+
 def _assert_no_label_origin_markers(graph, properties, *, strategy):
     """Verify no RDF markers, auxiliary resources, or origin comments exist."""
     assert not any(isinstance(s, BNode) or isinstance(o, BNode) for s, _, o in graph)
-    for ptype in (OWL.AnnotationProperty, OWL.DatatypeProperty, OWL.NamedIndividual, OWL.Axiom, RDF.Statement):
+    for ptype in (OWL.DatatypeProperty, OWL.NamedIndividual, OWL.Axiom, RDF.Statement):
         assert not list(graph.subjects(RDF.type, ptype))
-    assert {s for s in graph.subjects() if isinstance(s, URIRef)} <= (
+    assert _iri_subjects_except_identifier_declaration(graph) <= (
         {ONTOLOGY} | set(graph.subjects(RDF.type, OWL.Class)) | set(properties)
     )
     generated_comment_meanings(graph)
@@ -1785,7 +1794,7 @@ def _no_connector(result, identifiers=('rDerivation','sDerivation','tDerivation'
     for identifier in identifiers:
         assert not any(BASE[identifier] in triple for triple in graph)
         assert not list(graph.subjects(DCTERMS.identifier,Literal(identifier)))
-    for forbidden_type in (OWL.DatatypeProperty,OWL.AnnotationProperty,OWL.NamedIndividual,OWL.Axiom,RDF.Statement):
+    for forbidden_type in (OWL.DatatypeProperty,OWL.NamedIndividual,OWL.Axiom,RDF.Statement):
         assert not list(graph.subjects(RDF.type,forbidden_type))
     assert set(graph.predicates())<=_NO_CONNECTOR_PREDICATES
     classes=set(graph.subjects(RDF.type,OWL.Class))
@@ -1796,7 +1805,7 @@ def _no_connector(result, identifiers=('rDerivation','sDerivation','tDerivation'
         assert classes==set(allowed_classes)
     if allowed_properties is not None:
         assert properties==set(allowed_properties)
-    assert {s for s in graph.subjects() if isinstance(s,URIRef)}==({ONTOLOGY}|classes|properties)
+    assert _iri_subjects_except_identifier_declaration(graph) == ({ONTOLOGY} | classes | properties)
     accounted=set()
     for owner in classes:
         for restriction in necessary_restrictions(graph,owner):

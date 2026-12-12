@@ -39,6 +39,9 @@ ONTOLOGY=URIRef('https://example.test/model')
 PROV=Namespace('http://www.w3.org/ns/prov#')
 SPDX=Namespace('http://spdx.org/rdf/terms#')
 METADATA='shared/external_metadata'
+MOD = Namespace('https://w3id.org/mod#')
+METADATA_ANNOTATIONS = {DCTERMS.title, MOD.acronym, DCTERMS.contributor,
+                        DCAT.keyword, DCTERMS.source, DCAT.landingPage, DCTERMS.license}
 POLICIES=['strict','tolerant','best-effort']
 
 
@@ -466,7 +469,7 @@ PARITY_CASES=[('iri_strategy',v) for v in ('name','id')]+[('input_policy',v) for
 
 @pytest.mark.parametrize('control,value',PARITY_CASES,ids=[control+'_'+str(value).replace('/','_') for control,value in PARITY_CASES])
 def test_equivalent_cli_and_python_controls_preserve_scoped_mapping_identity_and_lists(invoke,tmp_path,control,value):
-    """Rules: DK-INV-01, DK-REL-04, DK-REL-07, DK-LBL-01, DK-LBL-02, DK-IRI-01, DK-IRI-02, DK-IRI-09, DK-GEN-09, DK-GEN-10, DK-DIAG-04, DK-DIAG-05, DK-DIAG-06, DK-CONF-01. Also §§2.2/3.3/15 parity."""
+    """Rules: DK-INV-01, DK-REL-04, DK-REL-07, DK-LBL-01, DK-LBL-02, DK-IRI-01, DK-IRI-02, DK-IRI-09, DK-GEN-09, DK-GEN-10, DK-GEN-11, DK-DIAG-04, DK-DIAG-05, DK-DIAG-06, DK-CONF-01. Also §§2.2/3.3/15 parity."""
     key='shared/material_pattern' if control=='material_property_chains' else 'shared/binary_relation' if control in {'inverse_properties','stereotype_relation_naming','relation_labels'} else 'shared/base_iri'
     document=load_json(key);options={'base_iri':str(BASE),'iri_strategy':'id','provenance':'none'}
     options[control]=fixture_path(METADATA,'metadata.yaml') if control=='metadata_file' else value
@@ -510,7 +513,10 @@ def test_equivalent_cli_and_python_controls_preserve_scoped_mapping_identity_and
     if control=='material_property_chains':
         assert property_chains(actual,BASE.tMaterial)==({(('inverse',BASE.tLeft),BASE.tRight)} if value!='none' else set())
     if control=='language':assert (BASE.C17,RDFS.label,Literal('Person',lang='fr')) in actual
-    if control=='omit_identifiers':assert ((BASE.Person,DCTERMS.identifier,Literal('C17')) in actual)==(not value)
+    if control == 'omit_identifiers':
+        for graph in (actual, python.ontology):
+            assert ((BASE.Person, DCTERMS.identifier, Literal('C17')) in graph) == (not value)
+            assert ((DCTERMS.identifier, RDF.type, OWL.AnnotationProperty) in graph) == (not value)
     if control=='metadata_file':
         assert (ontology,DCTERMS.title,Literal('External Ontology Title')) in actual
     if control=='provenance':
@@ -600,7 +606,7 @@ def _assert_dkgm_cli_diagnostics(invoke, process, report_path, python, mode):
 @pytest.mark.parametrize('mode', [None, 'import', 'embed', 'none'],
                          ids=['default', 'import', 'embed', 'none'])
 def test_dkgm_vocabulary_cli_python_parity_and_effective_configuration(invoke, tmp_path, mode, provenance):
-    """Rules: DK-GEN-03, DK-GEN-04, DK-GEN-10, DK-REL-09, DK-REL-10, DK-REL-11, DK-REL-19, DK-DIAG-01, DK-DIAG-04, DK-DIAG-05; §15 defaults and parity.
+    """Rules: DK-GEN-03, DK-GEN-04, DK-GEN-09, DK-GEN-10, DK-GEN-11, DK-REL-09, DK-REL-10, DK-REL-11, DK-REL-19, DK-DIAG-01, DK-DIAG-04, DK-DIAG-05; §15 defaults and parity.
 
     Configurable DKGM vocabulary delivery, Alternative A, 31ee95dbc43cd411987862a81b80f6f8383e2761.
     """
@@ -611,7 +617,8 @@ def test_dkgm_vocabulary_cli_python_parity_and_effective_configuration(invoke, t
     assert not fixture_issues(document)
     source = write_input(tmp_path, document)
     source_bytes = source.read_bytes()
-    options = {'base_iri': str(BASE), 'iri_strategy': 'id', 'input_policy': 'strict', 'provenance': provenance}
+    options = {'base_iri': str(BASE), 'iri_strategy': 'id', 'input_policy': 'strict', 'provenance': provenance,
+               'metadata_file': fixture_path(METADATA, 'metadata.yaml')}
     if mode is not None:
         options['dkgm_vocabulary'] = mode
     destination = tmp_path / 'output.ttl'
@@ -626,6 +633,11 @@ def test_dkgm_vocabulary_cli_python_parity_and_effective_configuration(invoke, t
     expected_mode = 'import' if mode is None else mode
     for graph in (actual, python.ontology):
         assert_dkgm_vocabulary(graph, ONTOLOGY, expected_mode, bridges={(BASE.tFocus, DKGM.memberOf)})
+        assert (ONTOLOGY, DCTERMS.title, Literal('External Ontology Title')) in graph
+        for predicate in METADATA_ANNOTATIONS:
+            assert (predicate, RDF.type, OWL.AnnotationProperty) in graph
+        for predicate in (DCTERMS.identifier, DCTERMS.description, PROV.wasGeneratedBy):
+            assert (predicate, RDF.type, OWL.AnnotationProperty) not in graph
         for owner, prop, qualifier, bound in (
                 (BASE.cA, BASE.tFocus, BASE.cB, 2), (BASE.cB, BASE.sFocus, BASE.cA, 1)):
             assert set(graph.objects(prop, RDFS.domain)) == {owner}
@@ -645,6 +657,8 @@ def test_dkgm_vocabulary_cli_python_parity_and_effective_configuration(invoke, t
     if provenance == 'sidecar':
         cli_provenance = Graph().parse(destination.with_name('output.provenance.ttl'), format='turtle')
         python_provenance = python.provenance
+        for graph in (cli_provenance, python_provenance):
+            assert not list(graph.subjects(RDF.type, OWL.AnnotationProperty))
     else:
         cli_provenance, python_provenance = actual, python.ontology
     assert {'cli': _dkgm_mode_from_provenance(invoke, cli_provenance, source_bytes),
@@ -1844,18 +1858,30 @@ def test_cli_invalid_ontology_version_iri_rejected_before_conversion(invoke, tmp
 
 @pytest.mark.parametrize('variant',['metadata.yaml','metadata/ignored/metadata.yaml','metadata/nulls/metadata.yaml','metadata/empties/metadata.yaml','metadata/empty_mapping/metadata.yaml','metadata/root_list/metadata.yaml','metadata/partial_invalid/metadata.yaml'],ids=['selected','ignored','nulls','empties','empty_mapping','root_list','partial_invalid'])
 def test_cli_external_metadata_uses_shared_inputs_and_governed_best_effort_recovery(invoke,tmp_path,variant):
-    """Rules: DK-GEN-09, DK-DIAG-04, DK-DIAG-05."""
+    """Rules: DK-GEN-09, DK-GEN-11, DK-IRI-09, DK-DIAG-04, DK-DIAG-05."""
     path=fixture_path(METADATA,variant);destination=tmp_path/'out.ttl';report=tmp_path/'report.json'
     process=invoke.cli(fixture_path('shared/base_iri'),options={'base_iri':str(BASE),'metadata_file':path,'provenance':'none','input_policy':'best-effort'},workdir=tmp_path,output_path=destination,diagnostics_path=report)
     result=process.observation;bad=any(s in variant for s in ('root_list','partial_invalid'))
     assert process.returncode==(1 if bad else 0)
     assert result.outcome==('completed-with-errors' if bad else 'completed')
     _report(invoke,report,result)
-    assert (BASE.Person,RDF.type,OWL.Class) in Graph().parse(destination,format='turtle')
-    if any(s in variant for s in ('root_list','nulls','empties','empty_mapping')):assert result.external_metadata_output==()
-    elif 'partial_invalid' in variant:assert (ONTOLOGY,DCTERMS.title,Literal('Kept Valid Title')) in result.ontology
-    elif 'ignored' in variant:assert not any(d.kind=='metadata_field' for d in result.diagnostics)
-    else:assert (ONTOLOGY,DCTERMS.title,Literal('External Ontology Title')) in result.ontology
+    graph = Graph().parse(destination, format='turtle')
+    assert (BASE.Person, RDF.type, OWL.Class) in graph
+    assert (BASE.Person, DCTERMS.identifier, Literal('C17')) in graph
+    assert (DCTERMS.identifier, RDF.type, OWL.AnnotationProperty) in graph
+    if any(s in variant for s in ('root_list', 'nulls', 'empties', 'empty_mapping')):
+        assert result.external_metadata_output == ()
+        expected = set()
+    elif 'partial_invalid' in variant:
+        assert (ONTOLOGY, DCTERMS.title, Literal('Kept Valid Title')) in graph
+        expected = {DCTERMS.title, DCAT.keyword, DCTERMS.license}
+    elif 'ignored' in variant:
+        assert not any(d.kind == 'metadata_field' for d in result.diagnostics)
+        expected = {DCTERMS.title}
+    else:
+        assert (ONTOLOGY, DCTERMS.title, Literal('External Ontology Title')) in graph
+        expected = METADATA_ANNOTATIONS
+    assert set(graph.subjects(RDF.type, OWL.AnnotationProperty)) & METADATA_ANNOTATIONS == expected
 
 
 @pytest.mark.parametrize('field,predicate,valid,invalid', [
@@ -1894,6 +1920,7 @@ def test_cli_metadata_list_recovery_delivers_ontology_and_complete_report(
         assert triple in graph
         external.add(triple)
     assert_graph_equal(external, expected)
+    assert set(graph.subjects(RDF.type, OWL.AnnotationProperty)) & METADATA_ANNOTATIONS == set(expected.predicates())
     assert (BASE.Person, RDF.type, OWL.Class) in graph and (ONTOLOGY, RDF.type, OWL.Ontology) in graph
     report = invoke.read_report(report_path)
     _cli_json_report_contract(report.raw)
@@ -3074,7 +3101,7 @@ def test_cli_chain_order_stays_anonymous_backwards_independently_of_named_invers
 
 
 def test_cli_identifier_opt_out_is_an_accepted_noop_under_id_strategy(invoke,tmp_path):
-    """Rules: DK-IRI-02, DK-IRI-09. Also §15 parity."""
+    """Rules: DK-GEN-11, DK-IRI-02, DK-IRI-09. Also §15 parity."""
     graphs=[]
     for omit in (False,True):
         destination=tmp_path/('optout.ttl' if omit else 'default.ttl')
@@ -3083,6 +3110,7 @@ def test_cli_identifier_opt_out_is_an_accepted_noop_under_id_strategy(invoke,tmp
         graph=Graph().parse(destination,format='turtle');graphs.append(graph)
         assert (BASE.C17,RDF.type,OWL.Class) in graph
         assert (BASE.C17,DCTERMS.identifier,Literal('C17')) not in graph
+        assert (DCTERMS.identifier, RDF.type, OWL.AnnotationProperty) not in graph
     projection=lambda graph:rooted_graph(graph,{BASE.C17,ONTOLOGY},LOGICAL,type_objects={OWL.Class,OWL.Ontology})
     assert_graph_equal(projection(graphs[0]),projection(graphs[1]))
 

@@ -452,7 +452,7 @@ def test_relation_identity_uses_directional_end_ids(run, source_json, tmp_path, 
 
 @pytest.mark.parametrize("strategy,omit", [pytest.param("name",False,id="name_default"),pytest.param("name",True,id="name_omit"),pytest.param("id",False,id="id_default"),pytest.param("id",True,id="id_omit_noop")])
 def test_identifier_annotations_use_designated_targets_and_raw_values(run, strategy, omit):
-    """Rules: DK-IRI-02, DK-IRI-06, DK-IRI-09; §15 identifier opt-out."""
+    """Rules: DK-GEN-11, DK-IRI-02, DK-IRI-06, DK-IRI-09; §15 identifier opt-out."""
     options = {"iri_strategy": strategy}
     if omit:
         options["omit_identifiers"] = True
@@ -490,6 +490,20 @@ def test_identifier_annotations_use_designated_targets_and_raw_values(run, strat
             assert not list(result.ontology.subjects(DCTERMS.identifier, Literal(identifier)))
     for excluded in ("projectOne", "projectOne_root", "rWorks", "dInt"):
         assert not list(result.ontology.subjects(DCTERMS.identifier, Literal(excluded)))
+    declaration = (DCTERMS.identifier, RDF.type, OWL.AnnotationProperty)
+    assert (declaration in result.ontology) == (strategy == "name" and not omit)
+
+
+def test_name_strategy_without_identifier_targets_omits_the_declaration(run, source_json, tmp_path):
+    """Rules: DK-GEN-11, DK-IRI-09."""
+    document = source_json("shared/base_iri")
+    document["model"]["contents"] = []
+    assert not fixture_issues(document)
+    result = run(path=write_input(tmp_path, document), iri_strategy="name")
+    assert result.outcome == "completed"
+    assert (URIRef("https://example.test/model"), RDF.type, OWL.Ontology) in result.ontology
+    assert not list(result.ontology.subject_objects(DCTERMS.identifier))
+    assert (DCTERMS.identifier, RDF.type, OWL.AnnotationProperty) not in result.ontology
 
 
 @pytest.mark.parametrize("language", [pytest.param(None,id="no_override"),pytest.param("nl",id="override_excluded")])
@@ -505,7 +519,7 @@ def test_identifiers_are_unescaped_untagged_source_strings(run, language):
 
 @pytest.mark.parametrize("strategy", ["name", "id"])
 def test_omit_identifiers_changes_only_rd28_annotations(run, strategy):
-    """Rules: DK-IRI-09, DK-CONF-01; §15 identifier opt-out."""
+    """Rules: DK-GEN-11, DK-IRI-09, DK-CONF-01; §15 identifier opt-out."""
     enabled = run(iri_strategy=strategy)
     omitted = run(iri_strategy=strategy, omit_identifiers=True)
     assert enabled.outcome == omitted.outcome == "completed"
@@ -514,6 +528,7 @@ def test_omit_identifiers_changes_only_rd28_annotations(run, strategy):
     for triple in enabled.ontology:
         if triple[1] != DCTERMS.identifier or triple[2] not in {Literal(i) for i in ELIGIBLE_IDS}:
             expected.add(triple)
+    expected.remove((DCTERMS.identifier, RDF.type, OWL.AnnotationProperty))
     assert_selected_equal(omitted.ontology, expected, FIXED_PREDICATES, {OWL.disjointWith})
 
 

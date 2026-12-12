@@ -5695,6 +5695,7 @@ class _DirectKGInvocation(_UnboundInvocation):
         assertions. Class labels need actual source-name evidence; class typing
         alone never classifies a label as independent of the stereotype.
         Unfamiliar class/auxiliary labels remain explicitly unavailable.
+        DK-GEN-11's identifier declaration is recognizable from actual source-ID uses.
         """
         from rdflib.namespace import DCTERMS, OWL, RDF, RDFS, XSD
 
@@ -5740,6 +5741,11 @@ class _DirectKGInvocation(_UnboundInvocation):
             if predicate in logical:
                 continue
             if predicate == DCTERMS.identifier and isinstance(obj, Literal) and str(obj) in identifiers:
+                continue
+            if triple == (DCTERMS.identifier, RDF.type, OWL.AnnotationProperty) and any(
+                isinstance(value, Literal) and str(value) in identifiers
+                for value in graph.objects(None, DCTERMS.identifier)
+            ):
                 continue
             if predicate == RDFS.label and isinstance(obj, Literal):
                 if str(obj) in names or any((subject, RDF.type, kind) in graph
