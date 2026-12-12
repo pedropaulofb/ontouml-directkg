@@ -86,6 +86,38 @@ Do not construct arbitrary source-specific chains merely because their stereotyp
 
 ### Simplicity and controls
 
-In an axiom closure containing the accepted chains, `dkgm:memberOf`, `dkgm:subCollectionOf` and `dkgm:subQuantityOf` are non-simple because they are chain conclusions. A source-specific subproperty does **not** become non-simple merely by being beneath a non-simple generic superproperty. Source-specific asymmetry and cardinalities follow their own mapping rules. Other axioms can independently affect simplicity and OWL 2 DL compatibility. The [per-axiom compatibility gate](relations.md#compatibility-of-each-addition) for the five additional relation axioms accounts for the selected vocabulary mode. The [OWL profile contract](../reference/output.md#owl-profile-conformance) describes conformance assessment for each mode.
+In an axiom closure containing the accepted generic chains (`import` or `embed`), `dkgm:memberOf`, `dkgm:subCollectionOf`, and `dkgm:subQuantityOf` are non-simple because they are chain conclusions. By contrast, `dkgm:componentOf` has no generic chain or transitivity axiom in the accepted core.
 
-The vocabulary mode and `--material-property-chains` are independent controls. Selecting `none` for material chains disables only those chains. Their [targeted constraint treatment](derivations-and-chains.md#owl-compatibility) remains tied to emitted material chains. Mereological bridges and primary-property asymmetry and source annotations apply in all vocabulary modes.
+Distinguish two different property-hierarchy situations for a source-specific mereological property:
+
+- **Being beneath a non-simple generic property:** A source-specific subproperty does **not** become non-simple merely by having an `rdfs:subPropertyOf` bridge to a non-simple generic DKGM property. Non-simplicity does not propagate downwards, so ordinary mereological bridges alone do not conflict with source-specific `owl:AsymmetricProperty` declarations or cardinality restrictions.
+- **Becoming non-simple itself through upward or inverse propagation:** A source-specific mereological property *does* become non-simple if an emitted property chain concludes in it or in one of its subproperties or inverses.
+
+For example, the following **schematic OWL illustration** shows how generated axioms can interact when a material relation with an emitted property chain specializes a source-specific `componentOf` relation. This partial Turtle fragment assumes standard `:`, `owl:`, `rdfs:`, and `dkgm:` prefix bindings; it is an illustration of generated OWL axiom interaction—**not** an endorsed OntoUML modeling pattern and **not** captured converter output (DirectKG transforms structurally processable source generalizations without acting as an OntoUML semantic validator):
+
+```turtle
+:materialRelation a owl:ObjectProperty ;
+  rdfs:subPropertyOf :specificComponentOf ;
+  owl:propertyChainAxiom ( :propertyA :propertyB ) .
+
+:specificComponentOf a owl:ObjectProperty, owl:AsymmetricProperty ;
+  rdfs:subPropertyOf dkgm:componentOf .
+```
+
+In this interaction:
+
+- The emitted material chain makes `:materialRelation` non-simple (whereas properties used only in the chain body, `:propertyA` and `:propertyB`, do not become non-simple from body participation alone).
+- The `rdfs:subPropertyOf` link propagates non-simplicity upwards, making `:specificComponentOf` non-simple as well.
+- OWL 2 DL requires simple object property expressions for `owl:AsymmetricProperty` axioms ([OWL 2 Structural Specification §11](https://www.w3.org/TR/owl2-syntax/#Global_Restrictions_on_Axioms_in_OWL_2_DL)).
+- DirectKG intentionally retains source-specific mereological primary-property asymmetry to preserve that established semantic commitment (prohibiting reciprocal and reflexive links on the property, subject to applicable semantics).
+- Because source-specific mereological asymmetry is outside both [targeted material-chain omission](derivations-and-chains.md#targeted-constraint-treatment) (which covers only affected cardinality restrictions and relation-generalization-set disjointness) and the [five-addition per-axiom compatibility gate](relations.md#compatibility-of-each-addition), this axiom combination violates an OWL 2 DL global restriction in **both** material-chain-generating modes, including `omit-conflicting-constraints`.
+
+The `--dkgm-vocabulary` and `--material-property-chains` controls are independent. Selecting a chain-generating mode creates this conflict only when an eligible source pattern actually emits a material chain whose non-simplicity propagates to a covered mereological property. Selecting `--material-property-chains none` disables only material chains, leaving DKGM delivery and source-specific mereological mappings unchanged. Conversely, selecting `--dkgm-vocabulary none` omits the DKGM import and generic chains while retaining source-specific bridges and primary-property asymmetry, so it does **not** independently resolve a non-simple mereological property caused by an emitted material chain and source-specific hierarchy. In the illustration above, `dkgm:componentOf` has no generic chain in the accepted core; non-simplicity comes from the emitted material chain below `:specificComponentOf`.
+
+Available mitigations involve different semantic trade-offs:
+
+- **Disable material chains (`--material-property-chains none`):** Avoids the material-chain cause of non-simplicity while retaining mereological asymmetry and other constraints, at the cost of losing material-chain entailments.
+- **Review or revise the source model:** If the specialization or hierarchy relationship creating the propagation path is unintended, revising that source relationship removes the conflict while retaining both the material chain and mereological asymmetry.
+- **Retain both axioms:** Preserves both the material-chain entailments and the mereological asymmetry's prohibition against reciprocal and reflexive links (subject to applicable semantics), while leaving the ontology outside OWL 2 DL.
+
+Falling outside OWL 2 DL means an OWL 2 DL profile checker or DL-only reasoner may reject the ontology or disregard unsupported axioms. It does **not**, by itself, establish RDF invalidity, logical ontology inconsistency, class unsatisfiability, or undecidability of a particular reasoning task, nor does DirectKG select a fallback reasoning regime. The [per-axiom compatibility gate](relations.md#compatibility-of-each-addition) accounts for the selected vocabulary mode for its five covered additions, and the [OWL profile conformance contract](../reference/output.md#owl-profile-conformance) and [Known OWL 2 DL compatibility risks](../reference/output.md#known-incompatibilities) describe closure-level assessment across all modes.

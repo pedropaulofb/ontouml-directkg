@@ -269,15 +269,19 @@ The following **specification illustration**, not observed converter output, ass
 
 ### Compatibility of each addition
 
-Assess **each proposed new axiom separately** against its applicable OWL 2 DL restrictions. Consider the property hierarchy, inverse relationships, and axioms in the generated graph and its applicable import closure. The selected [DKGM vocabulary mode](mereology.md#vocabulary-delivery-modes) determines the contribution to this assessment. In `import`, the gate considers the imported vocabulary. In `embed`, it considers the locally emitted core. In `none`, it uses the generated graph and applicable import closure without assuming axioms supplied separately by the consumer.
+Assess **each of the five proposed new axioms separately** against its applicable OWL 2 DL simplicity restriction. During conversion, this gate considers the generated property hierarchy, inverse relationships, and the axioms known from the generated graph and selected [DKGM Vocabulary delivery mode](mereology.md#vocabulary-delivery-modes):
 
-Asymmetry and irreflexivity require a simple participating property expression. Paired disjointness requires **both** expressions to be simple. A property used only in a chain body is not non-simple solely because of that use.
+- In `import`, the conversion-time gate accounts for the known DKGM logical core (its three accepted generic chain conclusions) without dynamically retrieving or validating arbitrary external import closures at runtime. External OWL 2 DL conformance assessment still evaluates the vocabulary actually resolved through the import.
+- In `embed`, it considers the locally emitted fixed core.
+- In `none`, it uses only the generated graph without assuming axioms supplied separately by the consumer; consumer-supplied axioms enter conformance assessment only when assessing the consumer's combined ontology.
+
+Asymmetry and irreflexivity require a simple participating property expression. Paired disjointness requires **both** expressions to be simple. A property used only in a chain body is not non-simple solely because of that use, and being a subproperty of a non-simple property alone does not make that subproperty non-simple.
 
 Omit a new axiom that fails its simplicity condition; retain other compatible additions. For example, a non-simple characterization expression excludes its new asymmetry declaration and a disjointness pair using it, but does not exclude an otherwise compatible external-dependence irreflexivity declaration.
 
 This gate applies in **all three material-chain modes**, including `none` and `preserve-conflicting-constraints`. Emitting a chain alone does not suppress these additions, and preservation mode does not override their gate. Assess whether a proposed addition introduces an additional violation; do not require the existing ontology to satisfy an overall OWL 2 DL guarantee.
 
-Established cardinality, [relation-set disjointness](#generalization-and-disjointness), [source-specific mereology](mereology.md#source-specific-properties), and selected vocabulary output follow their own omission and preservation rules. Do not remove other accepted axioms to accommodate the five additions. This introduces no semantic validation, consistency checking, source-model repair, or overall OWL 2 DL guarantee. The OWL definitions are in [W3C OWL 2 Structural Specification, §§11.1–11.2](https://www.w3.org/TR/2012/REC-owl2-syntax-20121211/).
+This compatibility gate covers **only these five additions**—it does not apply universally to all generated asymmetry, irreflexivity, or disjointness axioms. In particular, it does **not** condition source-specific mereological primary-property asymmetry on property simplicity; see [Simplicity and controls](mereology.md#simplicity-and-controls). Established cardinality, [relation-set disjointness](#generalization-and-disjointness), [source-specific mereology](mereology.md#source-specific-properties), and selected vocabulary output follow their own omission and preservation rules. Do not remove other accepted axioms to accommodate the five additions. This introduces no semantic validation, consistency checking, source-model repair, or overall OWL 2 DL guarantee. The OWL definitions are in [W3C OWL 2 Structural Specification §11](https://www.w3.org/TR/owl2-syntax/#Global_Restrictions_on_Axioms_in_OWL_2_DL).
 
 ## Relation cardinalities
 
