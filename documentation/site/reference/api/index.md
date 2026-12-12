@@ -2,7 +2,7 @@
 
 This reference displays signatures, fields, and docstrings from the public objects exported by the `ontouml_directkg` package.
 
-Start with the [Python guide](../../guides/python.md) for verified usage and failure handling. [Controls](../controls.md) owns accepted behavior and defaults; [Diagnostics and recovery](../diagnostics.md) owns outcomes and diagnostic policies. Conversion requires a concrete source file. Within `convert()`'s protected transformation boundary—from source reading through `ConversionResult` construction—policy-driven aborts and reportable unexpected internal failures return an `aborted` `ConversionResult`, adding `INTERNAL_TRANSFORMATION_FAILURE` for unexpected internal failures rather than propagating those internal exceptions to callers. Pre-conversion configuration rejection and explicit serialization, artifact delivery, and diagnostics export follow their [separate failure contracts](#exceptions); the specification prescribes no particular Python exception or result classes.
+Start with the [Python library](../../guides/python.md) for verified usage and failure handling. [Configuration options](../controls.md) owns accepted behavior and defaults; [Diagnostics and recovery](../diagnostics.md) owns outcomes and diagnostic policies. Conversion requires a concrete source file. Within `convert()`'s protected transformation boundary—from source reading through `ConversionResult` construction—policy-driven aborts and reportable unexpected internal failures return an `aborted` `ConversionResult`, adding `INTERNAL_TRANSFORMATION_FAILURE` for unexpected internal failures rather than propagating those internal exceptions to callers. Pre-conversion configuration rejection and explicit serialization, artifact delivery, and diagnostics export follow their [separate failure contracts](#exceptions); the specification prescribes no particular Python exception or result classes.
 
 ## Conversion
 
@@ -14,7 +14,7 @@ Start with the [Python guide](../../guides/python.md) for verified usage and fai
 
 ## Result and explicit exports
 
-Obtain the result from `convert`. Ontology serialization, file delivery and diagnostics export are explicit operations. Inspect the transformation outcome separately from delivery success; see [Exceptions](#exceptions) and the [Python guide](../../guides/python.md#diagnostics-and-aborts) for the implemented failure boundaries.
+Obtain the result from `convert`. Ontology serialization, file delivery and diagnostics export are explicit operations. Inspect the transformation outcome separately from delivery success; see [Exceptions](#exceptions) and the [Python library](../../guides/python.md#diagnostics-and-aborts) for the implemented failure boundaries.
 
 The caller must choose safe file-delivery and diagnostics-export destinations, including any automatically derived active sidecar, even for later operations or diagnostics export after abortion. Unsafe destinations risk irreversible damage to supplied inputs. See [Preserve your input files](../output.md#preserve-your-input-files).
 

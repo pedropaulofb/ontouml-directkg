@@ -22,13 +22,13 @@ OpenAI Codex through ChatGPT and Google Antigravity assisted with the implementa
 
 Edit public pages in `documentation/site/`. Use `zensical.toml` to locate existing navigation entries. Keep generated HTML out of commits.
 
-Update the page that owns the topic. Use [Controls](../reference/controls.md) for selectable values and defaults, [Diagnostics and recovery](../reference/diagnostics.md) for policy and outcome behavior, and the [CLI guide](../guides/cli.md) for exit codes. Link to the owning section from related pages. Use relative Markdown links within the site, registered persistent identifiers for project resources, and maintained `main` links for specific repository files. Preserve public paths and stable section anchors.
+Update the page that owns the topic. Use [Configuration options](../reference/controls.md) for selectable values and defaults, [Diagnostics and recovery](../reference/diagnostics.md) for policy and outcome behavior, and the [Command-line interface](../guides/cli.md) for exit codes. Link to the owning section from related pages. Use relative Markdown links within the site, registered persistent identifiers for project resources, and maintained `main` links for specific repository files. Preserve public paths and stable section anchors.
 
 Use concise, labeled fragments for ordinary illustrations. Keep the [introductory download pair](../examples/index.md#downloadable-pairs) runnable and link to [canonical result packages](../examples/index.md#real-world-ontoumlufo-catalog-examples) for complete model evaluations. Check JSON declarations and references against the exporter contract, parse Turtle, and distinguish illustrations from captured output. Retain source attribution and licensing. Keep exact source and execution evidence in the repository's internal records.
 
 ### Docstrings and API generation
 
-Zensical uses mkdocstrings to generate the [Python API reference](../reference/api/index.md) from exported objects in `src/`. Check that directives resolve to public objects, keep usage examples in the [Python guide](../guides/python.md), and inspect generated signatures and links after a build.
+Zensical uses mkdocstrings to generate the [Python API reference](../reference/api/index.md) from exported objects in `src/`. Check that directives resolve to public objects, keep usage examples in the [Python library](../guides/python.md), and inspect generated signatures and links after a build.
 
 ### Build and preview
 

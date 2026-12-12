@@ -53,7 +53,7 @@ These categories organize the explanation and are neither mutually exclusive nor
 
 Annotation-based preservation retains human-readable comments without enforcing the corresponding semantics logically. Likewise, [transformation diagnostics](reference/diagnostics.md) help users understand recognized limitations, partial mappings, and compatibility issues, but diagnostics do not themselves preserve omitted semantics in the generated ontology, validate OntoUML semantics, or report every defined omission.
 
-Some ontological distinctions are intentionally omitted by DirectKG; see [Semantics and limitations](concepts/semantics.md) and [Controls](reference/controls.md) for the exact preservation boundaries and configuration options. A gUFO-based representation is particularly valuable when those foundational distinctions need to remain explicit and accessible to other users and applications.
+Some ontological distinctions are intentionally omitted by DirectKG; see [Semantics and limitations](concepts/semantics.md) and [Configuration options](reference/controls.md) for the exact preservation boundaries and configuration options. A gUFO-based representation is particularly valuable when those foundational distinctions need to remain explicit and accessible to other users and applications.
 
 ## Reasoning and computational requirements
 
@@ -169,7 +169,7 @@ DirectKG retains the domain structures and translates selected ontological commi
 
 The property chain entails an `:employedBy` link between an employee and an employer when `:involvesEmployee` and `:involvesEmployer` connect them to the same `:Employment` instance. This domain-level inference rule differs logically from the type-level `gufo:isDerivedFrom` assertion in the gUFO-based excerpt, and the two should not be equated.
 
-Material-property chains are disabled by default (`--material-property-chains none`). When chains are enabled, `omit-conflicting-constraints` omits affected simplicity-dependent material cardinality restrictions while `preserve-conflicting-constraints` retains them; see [Derivations and material chains](mapping/derivations-and-chains.md), [Controls](reference/controls.md), [Diagnostics and recovery](reference/diagnostics.md), and [OWL 2 DL compatibility guidance](reference/output.md#owl-2-dl-compatibility-guidance) for eligible patterns, chain modes, diagnostics, and OWL 2 DL compatibility considerations.
+Material-property chains are disabled by default (`--material-property-chains none`). When chains are enabled, `omit-conflicting-constraints` omits affected simplicity-dependent material cardinality restrictions while `preserve-conflicting-constraints` retains them; see [Derivations and material chains](mapping/derivations-and-chains.md), [Configuration options](reference/controls.md), [Diagnostics and recovery](reference/diagnostics.md), and [OWL 2 DL compatibility guidance](reference/output.md#owl-2-dl-compatibility-guidance) for eligible patterns, chain modes, diagnostics, and OWL 2 DL compatibility considerations.
 
 These representations capture different aspects of the source model, reflecting the respective design objectives of the two approaches.
 

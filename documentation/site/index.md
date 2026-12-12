@@ -10,7 +10,7 @@ DirectKG grew out of a practical need to carry familiar concepts and relationshi
 
 **A development Python library and CLI are available**, version `0.0.0.dev1`. Install from source and transform a supplied JSON file outside the repository checkout. [Getting started](getting-started.md) walks through the CLI example and links to the equivalent Python call.
 
-Use the [CLI](guides/cli.md), [Python](guides/python.md), and [metadata and provenance](guides/metadata-and-provenance.md) guides for practical instructions. The [Python API reference](reference/api/index.md) shows the public signatures and docstrings. [Examples](examples/index.md) includes an introductory download, an inline binary-relation mapping, and real-world evaluation packages.
+Use the [Command-line interface](guides/cli.md) and [Python library](guides/python.md) guides for practical instructions. See [Metadata and provenance](guides/metadata-and-provenance.md) for the supported mappings and artifact requirements. The [Python API reference](reference/api/index.md) shows the public signatures and docstrings. [Examples](examples/index.md) includes an introductory download, an inline binary-relation mapping, and real-world evaluation packages.
 
 ## Scope at a glance
 
@@ -28,7 +28,7 @@ Use the [CLI](guides/cli.md), [Python](guides/python.md), and [metadata and prov
 - Start with [Getting started](getting-started.md) to install the development package and run the downloadable example outside the checkout; read [Semantics and limitations](concepts/semantics.md) to interpret the graph and its preservation boundaries.
 - Read the [Input contract](reference/input.md) before preparing an export.
 - Read the [Output contract](reference/output.md) to understand ontology identity, artifact formats, and graph-versus-text guarantees.
-- Use [Controls](reference/controls.md) for the accepted option values, defaults, and interface boundaries. Read [Diagnostics and recovery](reference/diagnostics.md) for policies, outcomes, complete diagnostic access, and multiplicity recovery.
+- Use [Configuration options](reference/controls.md) for the accepted option values, defaults, and interface boundaries. Read [Diagnostics and recovery](reference/diagnostics.md) for policies, outcomes, complete diagnostic access, and multiplicity recovery.
 - Follow [Classes and enumerations](mapping/classes.md), [Higher-order classification](mapping/higher-order.md), and [Attributes and datatypes](mapping/attributes-and-datatypes.md) to interpret classifier and value mappings.
 - Follow [Binary relations](mapping/relations.md), [Inverse properties](mapping/inverses.md), and [Property features](mapping/property-features.md) for relation direction, constraints, and partial property mappings.
 - Read [Derivations and material chains](mapping/derivations-and-chains.md), [Mereology and DKGM](mapping/mereology.md), and [Instantiation associations](mapping/instantiation.md) for their distinct preservation and reasoning boundaries.

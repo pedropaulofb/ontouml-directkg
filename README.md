@@ -66,7 +66,7 @@ The compatibility tests use RDFlib 7.6.0 and PyYAML 6.0.4. See the [test instruc
 
 The [documentation website](https://w3id.org/directkg/docs) covers installation, supported inputs, transformation mappings, and output. [Examples](https://pedropaulofb.github.io/ontouml-directkg/examples/) includes the runnable introduction, an inline binary-relation example, and real-world evaluation packages. The [Python API reference](https://pedropaulofb.github.io/ontouml-directkg/reference/api/) is generated from the public Python objects.
 
-Use the [CLI guide](https://pedropaulofb.github.io/ontouml-directkg/guides/cli/), [Python guide](https://pedropaulofb.github.io/ontouml-directkg/guides/python/), and [metadata and provenance guide](https://pedropaulofb.github.io/ontouml-directkg/guides/metadata-and-provenance/) for interface-specific instructions. [Diagnostics and recovery](https://pedropaulofb.github.io/ontouml-directkg/reference/diagnostics/) explains how to interpret results and failures.
+Use the [Command-line interface](https://pedropaulofb.github.io/ontouml-directkg/guides/cli/) and [Python library](https://pedropaulofb.github.io/ontouml-directkg/guides/python/) guides for interface-specific instructions. See [Metadata and provenance](https://pedropaulofb.github.io/ontouml-directkg/guides/metadata-and-provenance/) for the shared reference. [Diagnostics and recovery](https://pedropaulofb.github.io/ontouml-directkg/reference/diagnostics/) explains how to interpret results and failures.
 
 See the [contribution guide](https://github.com/pedropaulofb/ontouml-directkg/blob/main/CONTRIBUTING.md) to report issues, submit changes, or build the documentation.
 

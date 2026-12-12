@@ -1,6 +1,6 @@
 # Identifiers and naming
 
-OntoUML DirectKG derives ontology and entity IRIs from the effective base and selected IRI strategy. Collision resolution can change an IRI candidate while leaving its source label intact. See [Controls](controls.md#established-controls) for the available settings.
+OntoUML DirectKG derives ontology and entity IRIs from the effective base and selected IRI strategy. Collision resolution can change an IRI candidate while leaving its source label intact. See [Configuration options](controls.md#established-controls) for the available settings.
 
 ## Base and ontology IRIs
 

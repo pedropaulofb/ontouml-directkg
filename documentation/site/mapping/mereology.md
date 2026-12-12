@@ -35,7 +35,7 @@ The core vocabulary remains independent of gUFO. It neither imports gUFO nor add
 
 ### Vocabulary delivery modes
 
-The specified CLI control is `--dkgm-vocabulary {import,embed,none}`. Python requires an equivalent control with the same choices, default and graph effects. See [Controls](../reference/controls.md#established-controls).
+The specified CLI control is `--dkgm-vocabulary {import,embed,none}`. Python requires an equivalent control with the same choices, default and graph effects. See [Configuration options](../reference/controls.md#established-controls).
 
 | Mode | Vocabulary contribution to the generated ontology |
 | --- | --- |

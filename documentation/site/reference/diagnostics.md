@@ -4,7 +4,7 @@ Use this reference to interpret OntoUML DirectKG diagnostics, understand which i
 
 ## Policies and precedence
 
-Input handling and stereotype acceptance are separate controls. Their canonical values/defaults belong to [Controls](controls.md#established-controls): input policy defaults to `tolerant`; stereotype policy defaults to `allow-custom`.
+Input handling and stereotype acceptance are separate controls. Their canonical values/defaults belong to [Configuration options](controls.md#established-controls): input policy defaults to `tolerant`; stereotype policy defaults to `allow-custom`.
 
 ### Input policy
 

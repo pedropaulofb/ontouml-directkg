@@ -25,7 +25,7 @@ That lexical candidate retains the established source-field/stereotype/grounding
 
 Stereotype-derived candidates follow the [supported structural-evidence conditions](../mapping/relations.md#structural-evidence-for-semantic-naming). When required roles remain undetermined, the selected endpoint fallback also supplies the generated label; this includes `historicalDependence` when the semantic naming step is reached. Generating that label adds no naming diagnostic solely for label generation; independently applicable naming and limitation warnings remain.
 
-Generated fallback labels receive no automatic source-language propagation, including the explicit language override. Do not add RDF markers, annotations, or auxiliary resources solely to distinguish them from source-authored labels. Absence of such a marker adds no diagnostic or control. These modes leave inverse-label rules and existing naming diagnostics unchanged. See [Controls](controls.md#established-controls) for the canonical options and Python `relation_labels` parameter.
+Generated fallback labels receive no automatic source-language propagation, including the explicit language override. Do not add RDF markers, annotations, or auxiliary resources solely to distinguish them from source-authored labels. Absence of such a marker adds no diagnostic or control. These modes leave inverse-label rules and existing naming diagnostics unchanged. See [Configuration options](controls.md#established-controls) for the canonical options and Python `relation_labels` parameter.
 
 ### Description targets
 

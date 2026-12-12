@@ -1,4 +1,4 @@
-# CLI guide
+# Command-line interface { #cli-guide }
 
 Use the OntoUML DirectKG command-line interface (CLI) to transform a supported JSON file and deliver the ontology as Turtle. Follow [Getting started](../getting-started.md#first-conversion) for a complete example using downloaded input outside the repository checkout.
 
@@ -12,7 +12,7 @@ Every CLI transformation requires a concrete [OntoUML JSON input file](../refere
 
 The [control catalog](../reference/controls.md#established-controls) lists established option spellings, values, and defaults. Follow [First conversion](../getting-started.md#first-conversion) to run the downloadable example in a working directory outside the repository checkout with the installation environment active.
 
-The accepted `--ontology-version-iri IRI` option supplies an [optional ontology-header version identifier](../reference/output.md#optional-ontology-version-iri), while retaining the base-derived ontology IRI. See [Controls](../reference/controls.md#established-controls) for the corresponding option.
+The accepted `--ontology-version-iri IRI` option supplies an [optional ontology-header version identifier](../reference/output.md#optional-ontology-version-iri), while retaining the base-derived ontology IRI. See [Configuration options](../reference/controls.md#established-controls) for the corresponding option.
 
 For an invocation, prepare an export satisfying the [input contract](../reference/input.md), select effective controls from that catalog, and interpret the result using the separate transformation and delivery contracts below. Do not infer additional format, prefix, sorting, qualified-cardinality, or independent ontology-IRI switches.
 
@@ -108,4 +108,4 @@ The following are **contract illustrations, not observed executions**:
 | Ontology destination cannot be written or Turtle serialization/encoding fails before write completes | Outcome unchanged, code `6`; no new sidecar; code `4` if requested diagnostics writing also fails |
 | Reportable unexpected runtime failure unclassifiable under `0`–`6` (including unexpected pre-conversion runtime failure, excluding console-only failure) | Residual fallback code `7`; no fourth transformation outcome and no expansion of the eight-code diagnostic core |
 
-The [Python guide](python.md) explains equivalent transformation capabilities and its separate export/access contract.
+The [Python library](python.md) explains equivalent transformation capabilities and its separate export/access contract.

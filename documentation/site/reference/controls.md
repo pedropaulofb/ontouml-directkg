@@ -1,6 +1,6 @@
-# Controls
+# Configuration options { #controls }
 
-Use this reference to select OntoUML DirectKG controls and check their defaults. See the [CLI guide](../guides/cli.md) and [Python API reference](api/index.md) for the interface spellings and invocation details.
+Use this reference to select OntoUML DirectKG controls and check their defaults. See the [Command-line interface](../guides/cli.md) and [Python API reference](api/index.md) for the interface spellings and invocation details.
 
 ## Established controls
 

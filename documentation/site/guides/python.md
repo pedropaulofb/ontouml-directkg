@@ -1,4 +1,4 @@
-# Python guide
+# Python library { #python-guide }
 
 Use the OntoUML DirectKG Python application programming interface (API) to transform a supported JSON file, inspect the result, and explicitly deliver artifacts or export diagnostics. The example uses downloaded input outside the repository checkout. See the [Python API reference](../reference/api/index.md) for public signatures and docstrings.
 
@@ -8,7 +8,7 @@ Every Python transformation requires a concrete [OntoUML JSON input file](../ref
 
 Python and CLI must expose every established ontology-transformation control with equivalent selectable behavior, identical defaults, and the same transformation effects. An equivalent effective configuration on the same supported input invokes the same accepted rules. This does not promise identical execution provenance from separate runs.
 
-Use [Controls](../reference/controls.md#established-controls) as the canonical inventory, including metadata and provenance. Python need not copy CLI flag spelling, representation, or negative-flag polarity. The exception is the specifically prescribed parameter name `relation_labels`, with accepted values `"source-only"` and `"generated"`, default `"source-only"`. This requirement does not establish the containing function's name or signature.
+Use [Configuration options](../reference/controls.md#established-controls) as the canonical inventory, including metadata and provenance. Python need not copy CLI flag spelling, representation, or negative-flag polarity. The exception is the specifically prescribed parameter name `relation_labels`, with accepted values `"source-only"` and `"generated"`, default `"source-only"`. This requirement does not establish the containing function's name or signature.
 
 Pass `ontology_version_iri` to [`convert()`](../reference/api/index.md#ontouml_directkg.convert) to add an [ontology version IRI](../reference/output.md#optional-ontology-version-iri). It follows the same emission and absence rules as the CLI control.
 
