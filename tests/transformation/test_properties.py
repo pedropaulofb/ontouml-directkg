@@ -783,12 +783,18 @@ def test_emitted_chain_nonsimplicity_follows_property_references_without_materia
         assert {(kind,n) for kind,n,_,_ in facts}==(set() if omit else {('min',1)})
         assert_cardinality_qualifiers(graph, facts, BASE.dAffected)
         assert (BASE.pAffected,RDF.type,OWL.ObjectProperty) in graph
-        # An unaffected ordinary material relation must retain its restriction.
-        assert {(k,n) for k,n,_,_ in cardinality_facts(graph,BASE.cA,BASE.tUnrelated)}=={('exact',4)}
-    else:
-        reverse=BASE.sUnrelated if inverse_mode=='all' else ('inverse',BASE.tUnrelated)
-        assert {(k,n) for k,n,_,_ in cardinality_facts(graph,BASE.cA,BASE.tUnrelated)}==(set() if omit else {('exact',4)})
-        assert {(k,n) for k,n,_,_ in cardinality_facts(graph,BASE.cExtra,reverse)}==(set() if omit else {('exact',1)})
+    unrelated_counts_omitted = omit and target != 'attribute'
+    reverse = BASE.sUnrelated if inverse_mode == 'all' else ('inverse', BASE.tUnrelated)
+    forward_counts = cardinality_facts(graph, BASE.cA, BASE.tUnrelated)
+    reverse_counts = cardinality_facts(graph, BASE.cExtra, reverse)
+    assert {(kind, number) for kind, number, _, _ in forward_counts} == (
+        set() if unrelated_counts_omitted else {('exact', 4)}
+    )
+    assert {(kind, number) for kind, number, _, _ in reverse_counts} == (
+        set() if unrelated_counts_omitted else {('exact', 1)}
+    )
+    assert_cardinality_qualifiers(graph, forward_counts, BASE.cExtra)
+    assert_cardinality_qualifiers(graph, reverse_counts, BASE.cA)
     safe_facts = cardinality_facts(graph, BASE.cExtra, BASE.pSafe)
     assert {(kind, number) for kind, number, _, _ in safe_facts} == {('min', 1)}
     assert_cardinality_qualifiers(graph, safe_facts, None)
@@ -802,7 +808,7 @@ def test_emitted_chain_nonsimplicity_follows_property_references_without_materia
 
 
 def test_reference_superproperty_counts_remain_when_candidate_chain_is_not_emitted(run,source_json,tmp_path):
-    """Rules: DK-PROP-03, DK-REL-07, DK-DIAG-07."""
+    """Rules: DK-PROP-03, DK-REL-07, DK-REL-09, DK-REL-10, DK-DIAG-07."""
     from tests.support.data import source_element,write_input
     document=source_json('shared/material_pattern')
     document['model']['contents'].remove(source_element(document,'rDerivation'))
@@ -810,8 +816,13 @@ def test_reference_superproperty_counts_remain_when_candidate_chain_is_not_emitt
     result=run(path=write_input(tmp_path,document),iri_strategy='id',inverse_properties='none',material_property_chains='omit-conflicting-constraints')
     assert result.outcome=='completed'
     assert not property_chains(result.ontology,BASE.tMaterial)
-    assert {(k,n) for k,n,_,_ in cardinality_facts(result.ontology,BASE.cA,BASE.tUnrelated)}=={('exact',4)}
-    assert {(k,n) for k,n,_,_ in cardinality_facts(result.ontology,BASE.cExtra,('inverse',BASE.tUnrelated))}=={('exact',1)}
+    graph = result.ontology
+    forward_counts = cardinality_facts(graph, BASE.cA, BASE.tUnrelated)
+    reverse_counts = cardinality_facts(graph, BASE.cExtra, ('inverse', BASE.tUnrelated))
+    assert {(kind, number) for kind, number, _, _ in forward_counts} == {('exact', 4)}
+    assert {(kind, number) for kind, number, _, _ in reverse_counts} == {('exact', 1)}
+    assert_cardinality_qualifiers(graph, forward_counts, BASE.cExtra)
+    assert_cardinality_qualifiers(graph, reverse_counts, BASE.cA)
     assert not any(d.kind=='chain_compatibility' for d in result.diagnostics)
 
 
@@ -819,7 +830,7 @@ def test_reference_superproperty_counts_remain_when_candidate_chain_is_not_emitt
 @pytest.mark.parametrize('case,inverse_mode',[('inverse_origin','all'),('inverse_origin','none'),('simple_child','all')],
                          ids=['named_inverse_origin','anonymous_inverse_origin','simple_child_below_chain'])
 def test_chain_propagation_uses_inverse_origins_but_does_not_spread_down_to_simple_children(run,source_json,tmp_path,reference,case,inverse_mode):
-    """Rules: DK-PROP-03, DK-REL-07, DK-REL-09, DK-INV-04, DK-GEN-02."""
+    """Rules: DK-PROP-03, DK-REL-07, DK-REL-09, DK-REL-10, DK-INV-04, DK-GEN-02."""
     from tests.support.data import source_element,write_input
     document=source_json('shared/material_pattern')
     if case=='inverse_origin':source_element(document,'sMaterial')[reference]=[{'id':'tUnrelated','type':'Property'}]
@@ -832,9 +843,17 @@ def test_chain_propagation_uses_inverse_origins_but_does_not_spread_down_to_simp
     assert {(property_expression(graph,a),property_expression(graph,b)) for a,b in graph.subject_objects(RDFS.subPropertyOf)}=={expected}
     assert property_chains(graph,BASE.tMaterial)
     assert not cardinality_facts(graph,BASE.cA,BASE.tMaterial)
-    assert {(k,n) for k,n,_,_ in cardinality_facts(graph,BASE.cA,BASE.tUnrelated)}==(set() if case=='inverse_origin' else {('exact',4)})
-    reverse=BASE.sUnrelated if inverse_mode=='all' else ('inverse',BASE.tUnrelated)
-    assert {(k,n) for k,n,_,_ in cardinality_facts(graph,BASE.cExtra,reverse)}==(set() if case=='inverse_origin' else {('exact',1)})
+    reverse = BASE.sUnrelated if inverse_mode == 'all' else ('inverse', BASE.tUnrelated)
+    forward_counts = cardinality_facts(graph, BASE.cA, BASE.tUnrelated)
+    reverse_counts = cardinality_facts(graph, BASE.cExtra, reverse)
+    assert {(kind, number) for kind, number, _, _ in forward_counts} == (
+        set() if case == 'inverse_origin' else {('exact', 4)}
+    )
+    assert {(kind, number) for kind, number, _, _ in reverse_counts} == (
+        set() if case == 'inverse_origin' else {('exact', 1)}
+    )
+    assert_cardinality_qualifiers(graph, forward_counts, BASE.cExtra)
+    assert_cardinality_qualifiers(graph, reverse_counts, BASE.cA)
 
 
 # RD-18 owns these integrated attribute/end annotation cases in the properties
