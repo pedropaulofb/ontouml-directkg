@@ -28,6 +28,14 @@ Ignore all other fields, including `issued`, `modified`, `theme`, `editorialNote
 
 External YAML text is **untagged**: neither `Project.languages` nor the user language override propagates to it. An external title supplements the source project label through `dcterms:title`; it never replaces that label or supplies another `rdfs:label`, even when the project name is absent.
 
+### Annotation-property declarations
+
+The specified mapping adds one local `rdf:type owl:AnnotationProperty` triple per non-built-in annotation predicate actually used in the generated ontology. This applies to both literal and IRI values, including the seven metadata predicates above and [source identifiers](../reference/identifiers.md#source-identifiers). Multiple values or subjects using the same predicate share one declaration. A field that contributes no annotation because its value is absent, omitted, or rejected does not trigger a declaration.
+
+An existing compatible declaration in the generated ontology or one guaranteed by the active import contract suffices. A prefix binding by itself supplies no declaration. OWL 2 already declares built-ins such as `rdfs:label` and `rdfs:comment`. The `owl:versionIRI` statement identifies the ontology version as part of the ontology structure.
+
+If the generated ontology uses the IRI as an object or data property, or the selected vocabulary contract gives it either type, DirectKG omits the new declaration and preserves the annotation and logical property mapping. This check uses the generated ontology and the existing vocabulary contract. The usual controls and reporting apply. See [OWL profile conformance](../reference/output.md#owl-profile-conformance) for the limits of local declarations.
+
 The following valid YAML is a **specification illustration**, not a file processed by DirectKG:
 
 ```yaml
@@ -40,9 +48,10 @@ source:
 language: pt
 ```
 
-Assume a supported source project named `Clinical Study`, explicit language override `en`, entity base `https://example.org/study#`, default DKGM `import` and provenance mode `none`. The following selected metadata assertions illustrate the distinction. The external `language` value is ignored. This parseable excerpt omits the ontology declaration, default import and domain axioms. It is a specification illustration.
+Assume a supported source project named `Clinical Study`, explicit language override `en`, entity base `https://example.org/study#`, default DKGM `import` and provenance mode `none`. The Turtle shows the selected metadata assertions and one declaration for each of the three external predicates used. The external `language` value is ignored. The excerpt omits the ontology declaration, default import, and domain axioms.
 
 ```turtle
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix dcat: <http://www.w3.org/ns/dcat#> .
@@ -52,6 +61,10 @@ Assume a supported source project named `Clinical Study`, explicit language over
     dcterms:title "Clinical Study Ontology" ;
     dcat:keyword "clinical study", "research" ;
     dcterms:source <https://example.org/study-source> .
+
+dcterms:title a owl:AnnotationProperty .
+dcat:keyword a owl:AnnotationProperty .
+dcterms:source a owl:AnnotationProperty .
 ```
 
 ## Provenance modes
@@ -64,7 +77,7 @@ The [control catalog](../reference/controls.md#established-controls) owns select
 | `embedded` | Included in ontology graph | Retained in ontology |
 | `sidecar` | Written separately as Turtle | Retained in ontology |
 
-The ontology declaration, domain axioms, [selected DKGM output](../mapping/mereology.md#vocabulary-delivery-modes) and descriptive source or external metadata remain part of the ontology in every provenance mode. Under provenance `none`, do not perform provenance-only operations whose failure could prevent an otherwise valid conversion.
+The ontology declaration, domain axioms, [selected DKGM output](../mapping/mereology.md#vocabulary-delivery-modes), descriptive metadata, and the applicable local [annotation-property declarations](#annotation-property-declarations) remain in the ontology in every provenance mode. Only locally emitted annotations trigger these declarations. Embedded provenance and the sidecar follow their respective execution-record mappings below. For annotations found only in imports, assess typing in the resolved imports closure. Under provenance `none`, do not perform provenance-only operations whose failure could prevent an otherwise valid conversion.
 
 ### Required provenance representation
 

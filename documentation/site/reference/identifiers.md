@@ -136,6 +136,8 @@ Name mode normally adds one untagged `dcterms:identifier` string to each eligibl
 
 The source-ID fallback in name mode retains this default annotation. `--omit-identifiers` suppresses only these annotations; it does not alter identity, strategy, internal IDs, diagnostics, or identifier annotations established independently. Under `id`, no annotation is emitted solely for traceability and the flag is a valid no-op.
 
+When `dcterms:identifier` annotations are emitted, the specified mapping adds a single `dcterms:identifier a owl:AnnotationProperty` statement to the ontology, subject to the [declaration and typing rules](../guides/metadata-and-provenance.md#annotation-property-declarations). If these annotations are suppressed or none are generated, this mapping supplies no declaration. Independently applicable declarations still follow their own rules.
+
 Do not additionally attach the association's ID to generated relation properties, add a project-ID annotation through the project-name mapping, or create a resource solely to hold an ID. Anonymous restrictions, omitted packages/diagrams, deliberately discarded instantiation information, and other out-of-scope resources do not acquire annotations. Neither source-language propagation nor its explicit override applies to these strings.
 
 ## Multilingual naming

@@ -47,7 +47,7 @@ The [default DKGM import example](../mapping/mereology.md#canonical-vocabulary-a
 
 ### Ordinary binary relation
 
-This example shows the accepted v1.0.0 mapping for an ordinary binary relation, including the primary property, its named inverse, and their qualified object cardinalities. It uses the same original model as an earlier verified `ontouml-directkg` CLI conversion with `0.0.0.dev1`. The capture from that run uses unqualified object cardinalities. The model follows the OntoUML Visual Paradigm plugin (`ontouml-vp-plugin`) 0.5.3 [input contract](../reference/input.md#exporter-contract) and is distributed under the repository's Apache License 2.0.
+This example shows the specified mapping for an ordinary binary relation, including the primary property, its named inverse, and their qualified object cardinalities. It uses the same original model as an earlier verified `ontouml-directkg` CLI conversion with `0.0.0.dev1`. The capture from that run uses unqualified object cardinalities. The model follows the OntoUML Visual Paradigm plugin (`ontouml-vp-plugin`) 0.5.3 [input contract](../reference/input.md#exporter-contract) and is distributed under the repository's Apache License 2.0.
 
 #### Source model summary
 
@@ -73,7 +73,7 @@ The source model defines one `Project` (`Employment Model`) containing two domai
 
 #### RDF/OWL illustration { #generated-rdfowl-excerpt }
 
-The Turtle below is a **specification illustration** of the qualified form. The earlier capture provides the property, direction, and bound used for the illustration.
+The Turtle below is a **specification illustration** of qualified cardinalities and the local declaration for `dcterms:identifier`. The earlier capture provides the properties, directions, bounds, and source identifiers used in the illustration.
 
 ```turtle
 @prefix : <https://example.org/employment#> .
@@ -81,6 +81,8 @@ The Turtle below is a **specification illustration** of the qualified form. The 
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+dcterms:identifier a owl:AnnotationProperty .
 
 :Person a owl:Class ;
     rdfs:label "Person" ;
