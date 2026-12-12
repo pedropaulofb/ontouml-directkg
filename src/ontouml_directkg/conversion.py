@@ -11,7 +11,7 @@ from .annotations import TextAnnotations, validate_project_languages, validate_t
 from .classifiers import allocate_resources, baseline_classes, emit_classes, emit_stereotype_disjointness
 from .chains import emit_material_chains
 from .diagnostics import Diagnostic, DiagnosticCollector, Outcome, _AbortConversion, export_report
-from .dkgm import DKGM, DKGM_MODES, DKGM_ONTOLOGY, emit_dkgm
+from .dkgm import DKGM, DKGM_MODES, DKGM_ONTOLOGY, DKGM_PROPERTIES, emit_dkgm
 from .enumerations import collect_enumerations, emit_enumerations
 from .generalizations import emit_generalizations, emit_relation_generalizations
 from .identity import ConfigurationError, is_absolute_iri, is_valid_language_tag, select_base
@@ -255,6 +255,21 @@ def convert(source: str | os.PathLike[str], *, base_iri: str | None = None, iri_
         metadata = read_metadata(metadata_file, diagnostics, input_policy)
         stage = "emit_metadata"
         emit_metadata(graph, ontology, metadata)
+        stage = "annotation property declarations"
+        # These are the non-built-in annotation mappings. Check the generated
+        # graph before merging execution provenance.
+        annotation_properties = {predicate for predicate, _ in metadata.values}
+        if (None, DCTERMS.identifier, None) in graph:
+            annotation_properties.add(DCTERMS.identifier)
+        if dkgm_vocabulary == "import":
+            annotation_properties.difference_update(DKGM_PROPERTIES.values())
+        for predicate in annotation_properties:
+            if not any(
+                (predicate, RDF.type, property_type) in graph
+                for property_type in (OWL.AnnotationProperty, OWL.ObjectProperty, OWL.DatatypeProperty)
+            ):
+                graph.add((predicate, RDF.type, OWL.AnnotationProperty))
+
         record = None
         if provenance != "none":
             stage = "transformation provenance"
