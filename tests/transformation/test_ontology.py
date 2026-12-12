@@ -594,7 +594,10 @@ def _assert_no_generated_artifact_locations(
 @pytest.mark.parametrize('language',[None,'fr'],ids=['source_languages','override'])
 def test_external_selected_metadata_is_untagged_separate_and_independent_of_provenance(
         run, source_json, tmp_path, mode, language):
-    """Rules: DK-GEN-04, DK-GEN-08, DK-GEN-09, DK-GEN-10, DK-GEN-11, DK-IRI-09, DK-LBL-02; §15."""
+    """Rules: DK-GEN-04, DK-GEN-08, DK-GEN-09, DK-GEN-10, DK-GEN-11, DK-IRI-09, DK-LBL-02; §15.
+
+    #58 A F1/F2 cover the exact declaration and import sets for this fixture.
+    """
     document=source_json('shared/base_iri');document.update(name='Source Project',description='Source description',languages=['nl'])
     options={'language':language} if language else {}
     version = URIRef('urn:directkg:test:metadata-version')
@@ -612,13 +615,9 @@ def test_external_selected_metadata_is_untagged_separate_and_independent_of_prov
     assert (BASE.Person, DCTERMS.identifier, Literal('C17')) in graph
     assert (ONTOLOGY, OWL.versionIRI, version) in graph
     assert_dkgm_vocabulary(graph, ONTOLOGY, 'import')
-    assert set(graph.objects(ONTOLOGY, OWL.imports)) == {DKGM_ONTOLOGY}
+    assert set(graph.subject_objects(OWL.imports)) == {(ONTOLOGY, DKGM_ONTOLOGY)}
     eligible = {DCTERMS.identifier, *SELECTED_METADATA.values()}
-    for predicate in eligible:
-        assert (predicate, RDF.type, OWL.AnnotationProperty) in graph
-    for predicate in (RDFS.label, RDFS.comment, OWL.versionIRI, DCTERMS.description,
-                      PROV.wasGeneratedBy, PROV.value, DCTERMS.format, SPDX.checksum):
-        assert (predicate, RDF.type, OWL.AnnotationProperty) not in graph
+    assert set(graph.subjects(RDF.type, OWL.AnnotationProperty)) == eligible
     if mode == 'sidecar':
         assert not list(result.provenance.subjects(RDF.type, OWL.AnnotationProperty))
     for _,_,value in expected:

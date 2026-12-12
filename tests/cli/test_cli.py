@@ -605,10 +605,11 @@ def _assert_dkgm_cli_diagnostics(invoke, process, report_path, python, mode):
 @pytest.mark.parametrize('provenance', ['embedded', 'sidecar'])
 @pytest.mark.parametrize('mode', [None, 'import', 'embed', 'none'],
                          ids=['default', 'import', 'embed', 'none'])
-def test_dkgm_vocabulary_cli_python_parity_and_effective_configuration(invoke, tmp_path, mode, provenance):
+def test_dkgm_vocabulary_cli_python_parity_and_effective_configuration(invoke, tmp_path, monkeypatch, mode, provenance):
     """Rules: DK-GEN-03, DK-GEN-04, DK-GEN-09, DK-GEN-10, DK-GEN-11, DK-REL-09, DK-REL-10, DK-REL-11, DK-REL-19, DK-DIAG-01, DK-DIAG-04, DK-DIAG-05; §15 defaults and parity.
 
     Configurable DKGM vocabulary delivery, Alternative A, 31ee95dbc43cd411987862a81b80f6f8383e2761.
+    #58 A F1/F2 cover exact declarations and imports and observe network attempts.
     """
     document = load_json('shared/binary_relation')
     source_element(document, 'rFocus')['stereotype'] = 'memberOf'
@@ -624,20 +625,21 @@ def test_dkgm_vocabulary_cli_python_parity_and_effective_configuration(invoke, t
     destination = tmp_path / 'output.ttl'
     report_path = tmp_path / 'report.json'
     process = invoke.cli(source, options={**options, 'console_level': 'error'}, workdir=tmp_path,
-                         output_path=destination, diagnostics_path=report_path)
+                         output_path=destination, diagnostics_path=report_path,
+                         faults=(Fault('network', 'unavailable'),))
+    assert process.execution_trace['network_probe'] == {'active': True, 'attempts': []}
     assert process.returncode == 0, process.stderr.decode('utf-8', errors='replace')
     assert process.conversion_started is True
-    python = invoke.convert(source, options=options, workdir=tmp_path)
+    python = _convert_without_network(invoke, monkeypatch, source, options, tmp_path)
     assert python.outcome == process.observation.outcome == 'completed'
     actual = Graph().parse(destination, format='turtle')
     expected_mode = 'import' if mode is None else mode
+    expected_imports = {(ONTOLOGY, DKGM_ONTOLOGY)} if expected_mode == 'import' else set()
     for graph in (actual, python.ontology):
         assert_dkgm_vocabulary(graph, ONTOLOGY, expected_mode, bridges={(BASE.tFocus, DKGM.memberOf)})
+        assert set(graph.subject_objects(OWL.imports)) == expected_imports
         assert (ONTOLOGY, DCTERMS.title, Literal('External Ontology Title')) in graph
-        for predicate in METADATA_ANNOTATIONS:
-            assert (predicate, RDF.type, OWL.AnnotationProperty) in graph
-        for predicate in (DCTERMS.identifier, DCTERMS.description, PROV.wasGeneratedBy):
-            assert (predicate, RDF.type, OWL.AnnotationProperty) not in graph
+        assert set(graph.subjects(RDF.type, OWL.AnnotationProperty)) == METADATA_ANNOTATIONS
         for owner, prop, qualifier, bound in (
                 (BASE.cA, BASE.tFocus, BASE.cB, 2), (BASE.cB, BASE.sFocus, BASE.cA, 1)):
             assert set(graph.objects(prop, RDFS.domain)) == {owner}
@@ -1672,7 +1674,7 @@ def test_c11_dkgm_ontology_identity_cli_python_parity(invoke, tmp_path, monkeypa
     cli_dir.mkdir()
     destination, report = cli_dir / "out.ttl", cli_dir / "report.json"
     sidecar = cli_dir / "out.provenance.ttl"
-    programmatic = _c11_convert_without_network(invoke, monkeypatch, source, options, python_dir)
+    programmatic = _convert_without_network(invoke, monkeypatch, source, options, python_dir)
     process = invoke.cli(source, options=options, workdir=cli_dir, output_path=destination,
                          diagnostics_path=report, faults=(Fault("network", "unavailable"),))
     assert process.execution_trace["network_probe"] == {"active": True, "attempts": []}
@@ -1735,7 +1737,7 @@ def test_c11_dkgm_ontology_identity_cli_python_parity(invoke, tmp_path, monkeypa
             assert not notices
 
 
-def _c11_convert_without_network(invoke, monkeypatch, source, options, workdir):
+def _convert_without_network(invoke, monkeypatch, source, options, workdir):
     """Observe actual native conversion with network access unavailable."""
     attempts = []
 
@@ -1748,7 +1750,7 @@ def _c11_convert_without_network(invoke, monkeypatch, source, options, workdir):
         offline.setattr(socket.socket, "connect", refuse_network)
         offline.setattr(socket.socket, "connect_ex", refuse_network)
         result = invoke.convert(source, options=options, workdir=workdir)
-    assert not attempts
+    assert not attempts, attempts
     return result
 
 
@@ -1819,7 +1821,7 @@ def test_c11_dkgm_identity_restriction_preserves_other_valid_iris(invoke, tmp_pa
     if version is not None:
         options["ontology_version_iri"] = version
     source = fixture_path("shared/base_iri")
-    programmatic = _c11_convert_without_network(invoke, monkeypatch, source, options, python_dir)
+    programmatic = _convert_without_network(invoke, monkeypatch, source, options, python_dir)
     process = invoke.cli(source, options=options, workdir=cli_dir, output_path=destination,
                          diagnostics_path=report, faults=(Fault("network", "unavailable"),))
     assert process.execution_trace["network_probe"] == {"active": True, "attempts": []}
