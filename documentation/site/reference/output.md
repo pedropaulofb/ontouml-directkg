@@ -44,7 +44,7 @@ This **specification illustration**, not converter output or publication, assume
     owl:versionIRI <https://example.org/model/versions/1> .
 ```
 
-The caller assigns version identifiers. Do not derive one from a filename, execution timestamp, checksum, or DirectKG software version. This control adds no field to the [external metadata whitelist](../guides/metadata-and-provenance.md#external-field-whitelist).
+The caller assigns version identifiers. Do not derive one from a filename, execution timestamp, checksum, or DirectKG software version. This control adds no field to the [supported metadata fields](../guides/metadata-and-provenance.md#external-field-whitelist).
 
 Supplying or changing only the version IRI retains the ontology IRI derivation, generated entity IRIs and selected DKGM vocabulary mode. The version statement is an ontology-header contribution independent of provenance mode.
 

@@ -6,9 +6,40 @@ Use descriptive metadata to describe the ontology and transformation provenance 
 
 Source `Project.name` supplies the generated ontology's `rdfs:label`, and supported `Project.description` supplies its `rdfs:comment`, with the [source-text language rules](../reference/text.md#language-resolution). Absent/null/empty source text produces neither a fallback annotation nor a diagnostic solely for that condition. Project naming does not select ontology identity, mint a project resource, or add a project-ID annotation.
 
-External enrichment requires the explicitly supplied `--metadata-file PATH` identifying a file named **`metadata.yaml`**. There is no automatic discovery. JSON, RDF, Ion, and other formats are not accepted through this mechanism. Python must expose an equivalent optional metadata-file control of type `str | os.PathLike[str] | None` without a prescribed parameter name; `None` denotes no explicitly supplied metadata file. Path-like objects must provide a string-valued filesystem path; raw `bytes` and bytes-valued path-like objects are not accepted or automatically decoded. Supplying an unsupported Python input representation or a path whose filename is not `metadata.yaml` is rejected **before conversion starts** under every input policy (CLI exit `2`; Python programmatic configuration error; no conversion start, outcome, ontology, provenance sidecar, or conversion-diagnostics report), remaining distinct from file-existence, read, YAML-parse, or content failures on an explicit `metadata.yaml` path.
+### External metadata file
 
-### External-field whitelist
+DirectKG supports optional external descriptive metadata in a YAML file to enrich the generated ontology with publication-level annotations. External descriptive metadata is distinct from both source-project metadata (`Project.name` and `Project.description`) and [transformation provenance](#provenance-modes), and remains in the generated ontology in every provenance mode.
+
+The supported YAML field structure follows the model-level `metadata.yaml` files maintained alongside model representations in the [OntoUML/UFO Catalog](https://w3id.org/ontouml-models). You can reuse an existing OntoUML/UFO Catalog metadata file or create your own compatible file. Your OntoUML model does not need to belong to the OntoUML/UFO Catalog, and the complete OntoUML/UFO Catalog metadata schema is not required. DirectKG ingests only the seven [supported metadata fields](#external-field-whitelist), all of which are optional.
+
+External enrichment requires explicitly supplying a file named **`metadata.yaml`** through `--metadata-file PATH` on the command-line interface (CLI) or through the equivalent optional Python control. DirectKG does not discover or load `metadata.yaml` automatically. JSON, RDF, Ion, and other formats are not accepted through this mechanism. Python must expose an equivalent optional metadata-file control of type `str | os.PathLike[str] | None` without a prescribed parameter name; `None` denotes no explicitly supplied metadata file. In the current implementation, [`convert()`](../reference/api/index.md#ontouml_directkg.convert) exposes this control as `metadata_file`. Path-like objects must provide a string-valued filesystem path; raw `bytes` and bytes-valued path-like objects are not accepted or automatically decoded. Supplying an unsupported Python input representation or a path whose filename is not `metadata.yaml` is rejected **before conversion starts** under every input policy (CLI exit `2`; Python programmatic configuration error; no conversion start, outcome, ontology, provenance sidecar, or conversion-diagnostics report), remaining distinct from file-existence, read, YAML-parse, or content failures on an explicit `metadata.yaml` path (see [Metadata input](#metadata-input)).
+
+The following snippets are **illustrative usage examples**, not actual captured execution outputs. They show how to supply an explicit `metadata.yaml` file through both supported interfaces:
+
+**CLI:**
+
+```bash
+ontouml-directkg model.json --output ontology.ttl --metadata-file metadata.yaml
+```
+
+See the [Command-line interface](cli.md) guide and [Configuration options](../reference/controls.md#established-controls) for full invocation options, output-path requirements, and exit codes.
+
+**Python:**
+
+```python
+from ontouml_directkg import convert
+
+result = convert(
+    "model.json",
+    metadata_file="metadata.yaml",
+)
+```
+
+In Python, `convert()` performs the conversion in memory and writes no files; writing the generated ontology (and any active provenance sidecar) requires explicit artifact delivery such as `result.deliver(...)`. See the [Python library](python.md) guide and the [Python API reference](../reference/api/index.md) for delivery, serialization, and diagnostic-export operations.
+
+Unlike the illustrative snippets above, the historically captured [ROSE evaluation](https://github.com/pedropaulofb/ontouml-directkg/tree/main/examples/oliveira2022rose) demonstrates external metadata ingestion on a real-world model using its actual [input `metadata.yaml` file](https://github.com/pedropaulofb/ontouml-directkg/blob/main/examples/oliveira2022rose/input/metadata.yaml).
+
+### Supported metadata fields { #external-field-whitelist }
 
 Only these seven fields are ingested from the supported OntoUML/UFO Catalog metadata structure:
 
