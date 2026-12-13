@@ -8,7 +8,7 @@ Explore the downloadable introductory example, an inline binary-relation mapping
 
 The example retains two banking-model classes, `Operação` and `Recibo`, each with a distinct attribute named `valor`. It illustrates [class declarations](../mapping/classes.md#classes-and-disjointness), [unspecified attribute typing](../mapping/attributes-and-datatypes.md#untyped-and-void), and [source-ID identity](../reference/identifiers.md#strategy-and-renaming).
 
-The JSON is a complete, small adaptation of a project from the OntoUML/UFO Catalog. The adapted input follows the [exporter contract](../reference/input.md#exporter-contract) and runs in the introductory example. The exporter version used for the original project is unverified.
+The JSON is a complete, small adaptation of a project from the OntoUML/UFO Catalog. The adapted input follows the [supported exporters](../reference/input.md#exporter-contract) baseline and runs in the introductory example. The exporter version used for the original project is unverified.
 
 ### Source model and adaptation { #catalog-source-and-adaptation }
 
@@ -47,7 +47,7 @@ The [default DKGM import example](../mapping/mereology.md#canonical-vocabulary-a
 
 ### Ordinary binary relation
 
-This example shows the specified mapping for an ordinary binary relation, including the primary property, its named inverse, and their qualified object cardinalities. It uses the same original model as an earlier verified `ontouml-directkg` CLI conversion with `0.0.0.dev1`. The capture from that run uses unqualified object cardinalities. The model follows the OntoUML Visual Paradigm plugin (`ontouml-vp-plugin`) 0.5.3 [input contract](../reference/input.md#exporter-contract) and is distributed under the repository's Apache License 2.0.
+This example shows the specified mapping for an ordinary binary relation, including the primary property, its named inverse, and their qualified object cardinalities. It uses the same original model as an earlier verified `ontouml-directkg` CLI conversion with `0.0.0.dev1`. The capture from that run uses unqualified object cardinalities. The model follows the OntoUML Visual Paradigm plugin (`ontouml-vp-plugin`) 0.5.3 [input requirements](../reference/input.md#exporter-contract) and is distributed under the repository's Apache License 2.0.
 
 #### Source model summary
 

@@ -1,8 +1,8 @@
-# Input contract
+# Input requirements { #input-contract }
 
 Check the input file, exporter version, and supported model structure before running OntoUML DirectKG.
 
-## Exporter contract
+## Supported exporters { #exporter-contract }
 
 The supported baseline is JSON exported from Visual Paradigm by the official [OntoUML Visual Paradigm plugin release 0.5.3](https://github.com/OntoUML/ontouml-vp-plugin/releases/tag/0.5.3), within DirectKG's accepted transformation scope. Its Project/model structure, element variants, identifiers, nesting, and references remain the baseline. The bounded language extension below does not replace that structure.
 

@@ -23,11 +23,11 @@ Use the [Command-line interface](guides/cli.md) and [Python library](guides/pyth
 | Is information preserved without loss? | No. Some constructs have partial mappings, comment-only preservation, or intentional omission. |
 | Is an OWL profile guaranteed? | No general OWL profile guarantee is established. |
 
-## Find the relevant contract
+## Explore the documentation { #find-the-relevant-contract }
 
 - Start with [Getting started](getting-started.md) to install the development package and run the downloadable example outside the checkout; read [Semantics and limitations](concepts/semantics.md) to interpret the graph and its preservation boundaries.
-- Read the [Input contract](reference/input.md) before preparing an export.
-- Read the [Output contract](reference/output.md) to understand ontology identity, artifact formats, and graph-versus-text guarantees.
+- Read [Input requirements](reference/input.md) before preparing an export.
+- Read [Output formats and guarantees](reference/output.md) to understand ontology identity, artifact formats, and graph-versus-text guarantees.
 - Use [Configuration options](reference/controls.md) for the accepted option values, defaults, and interface boundaries. Read [Diagnostics and recovery](reference/diagnostics.md) for policies, outcomes, complete diagnostic access, and multiplicity recovery.
 - Follow [Classes and enumerations](mapping/classes.md), [Higher-order classification](mapping/higher-order.md), and [Attributes and datatypes](mapping/attributes-and-datatypes.md) to interpret classifier and value mappings.
 - Follow [Binary relations](mapping/relations.md), [Inverse properties](mapping/inverses.md), and [Property features](mapping/property-features.md) for relation direction, constraints, and partial property mappings.

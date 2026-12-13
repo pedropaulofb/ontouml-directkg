@@ -1,4 +1,4 @@
-# Output contract
+# Output formats and guarantees { #output-contract }
 
 Use this reference to interpret the ontology and other artifacts produced by OntoUML DirectKG. Artifact delivery depends on the transformation outcome and selected controls.
 

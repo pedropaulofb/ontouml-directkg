@@ -47,7 +47,7 @@ Python must also expose semantically equivalent metadata/provenance controls wit
 
 The stereotype policy takes precedence for valid absent/`null` and nonempty string stereotypes. `strict` input handling cannot reject a custom nonempty string stereotype accepted by `allow-custom`; `best-effort` cannot continue after a stereotype condition rejected by the selected stereotype policy. Accepted missing stereotypes do not produce a warning solely for absence. Acceptance does not invent stereotype-specific semantics or validate semantic appropriateness. By contrast, malformed `stereotype` values (non-`null`, non-string JSON values and empty or whitespace-only strings) are **not** governed by `--stereotype-policy`: they are structural **ERROR**s governed by `--input-policy` ([Malformed stereotype values](diagnostics.md#malformed-stereotype-values)).
 
-Under every input policy, duplicate declaration IDs in the defined scope abort conversion, and failures preventing meaningful document processing abort. Existing explicitly nonfatal fallbacks retain their behavior even under `strict`. Intentional omissions do not become unknown-information errors merely because stricter input handling is selected. See [Input contract](input.md).
+Under every input policy, duplicate declaration IDs in the defined scope abort conversion, and failures preventing meaningful document processing abort. Existing explicitly nonfatal fallbacks retain their behavior even under `strict`. Intentional omissions do not become unknown-information errors merely because stricter input handling is selected. See [Input requirements](input.md).
 
 ### Named inverse selection does not disable inverse expressions
 
@@ -71,7 +71,7 @@ Changing console thresholds must not change diagnostic production/severity, reco
 
 On the CLI, failure to serialize, create, or write a requested diagnostics file (including I/O errors, export-time/late aliasing, and unexpected export/serialization errors) returns `4`, taking precedence over transformation codes `0`, `1`, and `3` and delivery-failure codes `5` and `6`; code `4` is strictly reserved for diagnostics-file delivery failures and must never be triggered by console-only failures. JSON mirrors diagnostics actually produced; it does not generate reports of every known semantic loss. A quiet console therefore does not establish full preservation.
 
-Transformation outcome remains distinct from delivery failure. See [CLI exit codes and delivery failures](../guides/cli.md#exit-codes-and-delivery-failures) for the complete `0`–`7` code table and precedence; the available [Output contract](output.md#delivery-boundaries) summarizes artifact eligibility.
+Transformation outcome remains distinct from delivery failure. See [CLI exit codes and delivery failures](../guides/cli.md#exit-codes-and-delivery-failures) for the complete `0`–`7` code table and precedence; [Output formats and guarantees](output.md#delivery-boundaries) summarizes artifact eligibility.
 
 ### Controls that are not established
 

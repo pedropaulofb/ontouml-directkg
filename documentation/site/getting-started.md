@@ -29,7 +29,7 @@ With the installation environment still active, create or choose a separate work
 ontouml-directkg classes-and-attributes.json --output example.ttl --base-iri https://example.org/directkg-example# --iri-strategy id --language pt-BR --provenance none --diagnostics-file example-diagnostics.json
 ```
 
-The command requires the concrete input file. It writes the ontology as Turtle and explicitly requests a JSON diagnostic report. Provenance is disabled for this example; other conversions default to embedded provenance. The [input contract](reference/input.md) and [control catalog](reference/controls.md) describe the wider accepted scope and defaults.
+The command requires the concrete input file. It writes the ontology as Turtle and explicitly requests a JSON diagnostic report. Provenance is disabled for this example; other conversions default to embedded provenance. The [input requirements](reference/input.md) and [control catalog](reference/controls.md) describe the wider accepted scope and defaults.
 
 ## Inspecting the result
 
