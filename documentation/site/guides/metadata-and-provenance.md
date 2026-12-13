@@ -180,7 +180,7 @@ dcterms:format a owl:DatatypeProperty .
 
 ### Execution-provenance declarations
 
-The specified mapping requires a compatible `rdf:type` declaration for each term below when an emitted provenance statement uses it in the listed role. The prefixes in the table refer to `http://www.w3.org/ns/prov#` (`prov:`), `https://schema.org/` (`schema:`), `http://spdx.org/rdf/terms#` (`spdx:`), and `http://purl.org/dc/terms/` (`dcterms:`).
+The specified mapping requires a compatible `rdf:type` declaration for each term used in the listed role.
 
 | Declaration type | Terms |
 | --- | --- |
@@ -189,11 +189,13 @@ The specified mapping requires a compatible `rdf:type` declaration for each term
 | `owl:DatatypeProperty` | `prov:endedAtTime`, `prov:value`, `schema:name`, `schema:softwareVersion`, `dcterms:format`, `spdx:checksumValue` |
 | `owl:ObjectProperty` | `dcterms:isFormatOf`, only when the delivered sidecar links a concrete output file to the ontology |
 
-The CLI and Python use the same placement rules. In the default `embedded` mode, the generated ontology carries both the provenance facts and their declarations. In `sidecar` mode, the separate provenance graph carries them, including when you access that graph in Python before delivery. Delivery adds the concrete output artifact to the sidecar, including its `dcterms:isFormatOf` link and the corresponding declaration when needed. The main ontology receives no declarations solely for sidecar provenance. Mode `none` produces no execution-provenance declarations.
+Namespace IRIs are `http://www.w3.org/ns/prov#` (`prov:`), `https://schema.org/` (`schema:`), `http://spdx.org/rdf/terms#` (`spdx:`), and `http://purl.org/dc/terms/` (`dcterms:`).
 
-An OWL built-in type for the role, a compatible declaration in the receiving graph, or one guaranteed by that graph's active import contract satisfies the requirement. Otherwise, the mapping adds one local triple per required term and type. Declarations in a separate artifact do not count. If the receiving graph or its guaranteed imports already give a required property a different OWL property type (object, datatype, or annotation), or type a required class IRI as a datatype, the mapping omits the conflicting new declaration and preserves the facts, mappings, diagnostics, and transformation outcome. It adds no imports and does not fetch vocabularies to check typing.
+Both interfaces place declarations in the graph carrying the corresponding facts. The default `embedded` mode puts them in the ontology. In `sidecar` mode, they appear only in the separate provenance graph, which Python can access before delivery. Mode `none` produces no provenance declarations.
 
-These declarations add triples to the asserted RDF while preserving existing provenance facts, resource identities, literal representations, and domain axioms. The generated ontology's `prov:wasGeneratedBy` link remains an object property assertion. Built-in terms, XSD datatypes, resource identities, and the reference to `spdx:checksumAlgorithm_sha256` do not independently trigger declarations. See [OWL profile conformance](../reference/output.md#owl-profile-conformance) for the limits of these declarations.
+Built-in typing for the role, a compatible declaration in the receiving graph, or one guaranteed by that graph's active import contract is sufficient. Declarations in separate artifacts do not count. Otherwise, the mapping adds one local triple per required term and type without adding imports or fetching vocabularies. If the graph or its guaranteed imports already assign a different OWL property kind or type a required class IRI as a datatype, the mapping skips the conflicting declaration and preserves the facts, mappings, diagnostics, and outcome.
+
+These declarations add RDF triples while preserving the original assertions and domain axioms. The ontology's `prov:wasGeneratedBy` link remains an object property assertion. See [OWL profile conformance](../reference/output.md#owl-profile-conformance).
 
 ### Optional automatic enrichment
 
