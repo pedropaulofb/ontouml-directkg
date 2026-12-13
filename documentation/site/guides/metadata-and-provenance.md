@@ -150,7 +150,7 @@ These identifiers represent the transformation execution itself, distinct from b
 
 Because `urn:uuid:` identifiers are Uniform Resource Names (URNs) rather than web addresses (HTTP or HTTPS URLs), they do not need to resolve to web resources. Their purpose is to provide a globally unique, location-independent identifier inside the RDF graph for an individual transformation run, not a dereferenceable page or hosted artifact.
 
-The following **illustrative fragment** (not captured converter output) shows how the generated ontology resource, the per-execution `urn:uuid:` `prov:Activity`, and the source JSON input artifact remain separate. It omits domain axioms, the software-agent description, SPDX checksum details, the effective configuration entity, and any sidecar output-file entity:
+This **specification illustration** shows the generated ontology resource, the per-execution `urn:uuid:` activity, the source JSON input artifact, and the declarations for the provenance terms shown. It omits domain axioms, the software-agent description, SPDX checksum details, the effective configuration entity, and any sidecar output-file entity.
 
 ```turtle
 @prefix dcterms: <http://purl.org/dc/terms/> .
@@ -168,7 +168,32 @@ The following **illustrative fragment** (not captured converter output) shows ho
         a prov:Entity ;
         dcterms:format "application/json"
     ] .
+
+prov:Activity a owl:Class .
+prov:Entity a owl:Class .
+prov:wasGeneratedBy a owl:ObjectProperty .
+prov:wasAssociatedWith a owl:ObjectProperty .
+prov:used a owl:ObjectProperty .
+prov:endedAtTime a owl:DatatypeProperty .
+dcterms:format a owl:DatatypeProperty .
 ```
+
+### Execution-provenance declarations
+
+The specified mapping requires a compatible `rdf:type` declaration for each term below when an emitted provenance statement uses it in the listed role. The prefixes in the table refer to `http://www.w3.org/ns/prov#` (`prov:`), `https://schema.org/` (`schema:`), `http://spdx.org/rdf/terms#` (`spdx:`), and `http://purl.org/dc/terms/` (`dcterms:`).
+
+| Declaration type | Terms |
+| --- | --- |
+| `owl:Class` | `prov:Activity`, `prov:Entity`, `prov:SoftwareAgent`, `schema:SoftwareApplication`, `spdx:Checksum` |
+| `owl:ObjectProperty` | `prov:used`, `prov:wasAssociatedWith`, `prov:wasGeneratedBy`, `spdx:checksum`, `spdx:algorithm` |
+| `owl:DatatypeProperty` | `prov:endedAtTime`, `prov:value`, `schema:name`, `schema:softwareVersion`, `dcterms:format`, `spdx:checksumValue` |
+| `owl:ObjectProperty` | `dcterms:isFormatOf`, only when the delivered sidecar links a concrete output file to the ontology |
+
+The CLI and Python use the same placement rules. In the default `embedded` mode, the generated ontology carries both the provenance facts and their declarations. In `sidecar` mode, the separate provenance graph carries them, including when you access that graph in Python before delivery. Delivery adds the concrete output artifact to the sidecar, including its `dcterms:isFormatOf` link and the corresponding declaration when needed. The main ontology receives no declarations solely for sidecar provenance. Mode `none` produces no execution-provenance declarations.
+
+An OWL built-in type for the role, a compatible declaration in the receiving graph, or one guaranteed by that graph's active import contract satisfies the requirement. Otherwise, the mapping adds one local triple per required term and type. Declarations in a separate artifact do not count. If the receiving graph or its guaranteed imports already give a required property a different OWL property type (object, datatype, or annotation), or type a required class IRI as a datatype, the mapping omits the conflicting new declaration and preserves the facts, mappings, diagnostics, and transformation outcome. It adds no imports and does not fetch vocabularies to check typing.
+
+These declarations add triples to the asserted RDF while preserving existing provenance facts, resource identities, literal representations, and domain axioms. The generated ontology's `prov:wasGeneratedBy` link remains an object property assertion. Built-in terms, XSD datatypes, resource identities, and the reference to `spdx:checksumAlgorithm_sha256` do not independently trigger declarations. See [OWL profile conformance](../reference/output.md#owl-profile-conformance) for the limits of these declarations.
 
 ### Optional automatic enrichment
 

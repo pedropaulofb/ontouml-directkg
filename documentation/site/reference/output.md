@@ -88,7 +88,9 @@ Assess conformance for the particular ontology and its **axiom closure**, which 
 | `embed` | Include the fixed local DKGM core as part of the generated graph. |
 | `none` | Include separately supplied axioms only when assessing the consumer's combined ontology. |
 
-The [annotation declaration rule](../guides/metadata-and-provenance.md#annotation-property-declarations) supplies missing types for eligible annotations in the generated ontology. These type triples are observable in RDF graph comparisons. Assess remaining profile findings against the actual axiom closure and check where they originate, including embedded provenance or the resolved DKGM Vocabulary. Assess a separate provenance sidecar as its own artifact.
+The [annotation declaration rule](../guides/metadata-and-provenance.md#annotation-property-declarations) supplies missing types for eligible annotations in the generated ontology. The [execution-provenance declaration rule](../guides/metadata-and-provenance.md#execution-provenance-declarations) supplies missing class, object property, and datatype property declarations in the graph carrying the corresponding provenance facts. These rules add observable RDF triples while preserving the original assertions and domain axioms.
+
+Local declarations address specific typing requirements. Assess any remaining profile findings against the actual axiom closure, including incompatible typing in the receiving graph or in imports resolved by the consumer, such as the DKGM Vocabulary. An embedded execution record is part of the ontology graph. A separate provenance sidecar is its own artifact and has no standalone OWL 2 DL conformance requirement. If you combine it with the ontology, assess the combined axiom closure.
 
 DirectKG distinguishes three compatibility mechanisms with separate scopes:
 
