@@ -23,6 +23,7 @@ from tests.support.invocation import (Diagnostic, ImplementationUnavailable, Ope
                                      transformation_failure_diagnostic)
 from tests.support.data import write_input, fixture_issues, source_element
 from tests.support.dkgm import assert_dkgm_vocabulary
+from tests.support.provenance import OUTPUT_DECLARATION, PROVENANCE_DECLARATIONS, SCHEMA, entity_declarations
 from tests.support.rdf import assert_contains, assert_graph_equal, assert_selected_equal, load_graph, property_chains
 
 
@@ -736,6 +737,44 @@ def test_external_annotation_declaration_respects_logical_property_typing(
     assert_graph_equal(graph, expected)
 
 
+@pytest.mark.parametrize('predicate,role_type,source_id,existing_type', [
+    pytest.param(PROV.used, OWL.ObjectProperty, 'aAddress', OWL.ObjectProperty, id='compatible_object'),
+    pytest.param(PROV.used, OWL.ObjectProperty, 'aAge', OWL.DatatypeProperty, id='conflicting_data'),
+    pytest.param(SCHEMA.name, OWL.DatatypeProperty, 'aAge', OWL.DatatypeProperty, id='compatible_data'),
+    pytest.param(SCHEMA.name, OWL.DatatypeProperty, 'aAddress', OWL.ObjectProperty, id='conflicting_object'),
+])
+def test_embedded_provenance_respects_existing_property_typing(
+        run, source_json, tmp_path, predicate, role_type, source_id, existing_type):
+    """Rules: DK-GEN-10, DK-ATT-01, DK-IRI-01, DK-IRI-05. #58 Problem C."""
+    base, separator, identifier = str(predicate).rpartition('#' if predicate == PROV.used else '/')
+    document = source_json('shared/core_model')
+    source_element(document, source_id)['id'] = identifier
+    assert not fixture_issues(document)
+    source = write_input(tmp_path, document)
+    options = {'base_iri': base + separator, 'iri_strategy': 'id', 'dkgm_vocabulary': 'none'}
+    baseline = run(path=source, **options)
+    result = run(path=source, provenance='embedded', **options)
+    assert baseline.outcome == result.outcome == 'completed'
+    assert diagnostic_signatures(baseline.diagnostics) == diagnostic_signatures(result.diagnostics)
+
+    graph = result.ontology
+    assert_contains(graph, baseline.ontology)
+    assert set(graph.objects(predicate, RDF.type)) == {existing_type}
+    assert entity_declarations(graph) == entity_declarations(baseline.ontology) | (
+        PROVENANCE_DECLARATIONS - {(predicate, RDF.type, role_type)}
+    )
+    ontology = URIRef(base if separator == '#' else base + separator)
+    activity = one_object(graph, ontology, PROV.wasGeneratedBy)
+    assert (activity, RDF.type, PROV.Activity) in graph
+    if predicate == PROV.used:
+        inputs = set(graph.objects(activity, predicate))
+        assert inputs and all((entity, RDF.type, PROV.Entity) in graph for entity in inputs)
+    else:
+        software = one_object(graph, activity, PROV.wasAssociatedWith)
+        assert any(isinstance(name, Literal) and 'directkg' in str(name).casefold()
+                   for name in graph.objects(software, predicate))
+
+
 @pytest.mark.parametrize('failure',['missing','permission','malformed','invalid_date','root_list','root_null','root_scalar'])
 @pytest.mark.parametrize('input_policy',['strict','tolerant','best-effort'])
 def test_metadata_file_failure_aborts_or_omits_every_external_contribution_without_salvage(invoke,source_json,tmp_path,failure,input_policy):
@@ -1097,6 +1136,7 @@ def test_provenance_omits_local_filesystem_locations_and_keeps_required_records(
     sidecar output artifacts across relative and absolute paths, while
     retaining all required provenance records, sidecar filename, exact-byte
     digests, effective configuration, caller metadata, and mode boundaries.
+    #58 Problem C adds the exact local declaration sets across these graphs.
     """
     run_root = tmp_path / 'run_root'
     src_dir = run_root / 'src_loc_sentinel'
@@ -1158,10 +1198,21 @@ def test_provenance_omits_local_filesystem_locations_and_keeps_required_records(
         artifact_paths.append((metadata_arg, abs_metadata.resolve()))
 
     actual_mode = mode or 'embedded'
+    main_declarations = {(BASE.Person, RDF.type, OWL.Class),
+                         (DCTERMS.identifier, RDF.type, OWL.AnnotationProperty)}
+    if with_metadata:
+        main_declarations.update((predicate, RDF.type, OWL.AnnotationProperty)
+                                 for predicate in SELECTED_METADATA.values())
+    if actual_mode == 'embedded':
+        main_declarations.update(PROVENANCE_DECLARATIONS)
+    assert entity_declarations(result.ontology) == main_declarations
+    assert set(result.ontology.subject_objects(OWL.imports)) == {(ONTOLOGY, DKGM_ONTOLOGY)}
     expected_metadata_config = str(metadata_arg) if metadata_arg is not None else None
     if actual_mode == 'sidecar':
         # Check pre-delivery programmatic provenance before explicit delivery adds the output artifact.
         pre_graph, _, _ = _provenance(result, 'sidecar', source_bytes, abs_metadata)
+        assert entity_declarations(pre_graph) == PROVENANCE_DECLARATIONS
+        assert not list(pre_graph.subject_objects(OWL.imports))
         serialized_pre = invoke.serialize(result, target='provenance')
         assert serialized_pre.failure is None and serialized_pre.data is not None
         parsed_pre = _parse_turtle_exact(monkeypatch, data=serialized_pre.data)
@@ -1183,6 +1234,8 @@ def test_provenance_omits_local_filesystem_locations_and_keeps_required_records(
     assert abs_destination.is_file()
     parsed_ontology = _parse_turtle_exact(monkeypatch, abs_destination)
     assert_graph_equal(parsed_ontology, delivered.observation.ontology)
+    assert entity_declarations(parsed_ontology) == main_declarations
+    assert set(parsed_ontology.subject_objects(OWL.imports)) == {(ONTOLOGY, DKGM_ONTOLOGY)}
     assert (ONTOLOGY, RDFS.label, Literal('Caller Project Name')) in parsed_ontology
     assert (ONTOLOGY, RDFS.comment, Literal('Caller Project Description')) in parsed_ontology
     if with_metadata:
@@ -1231,6 +1284,8 @@ def test_provenance_omits_local_filesystem_locations_and_keeps_required_records(
     parsed_sidecar = _parse_turtle_exact(monkeypatch, sidecar_path)
     assert delivered.observation.provenance is not None
     assert_graph_equal(parsed_sidecar, delivered.observation.provenance)
+    assert entity_declarations(parsed_sidecar) == PROVENANCE_DECLARATIONS | {OUTPUT_DECLARATION}
+    assert not list(parsed_sidecar.subject_objects(OWL.imports))
     _provenance(delivered.observation, 'sidecar', source_bytes, abs_metadata)
     post_evidence = read_rdf_provenance(parsed_ontology, parsed_sidecar, 'sidecar')
     assert post_evidence['directkg_metadata_predicates'] == ()

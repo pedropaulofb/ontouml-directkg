@@ -18,6 +18,7 @@ from rdflib.namespace import DCAT, DCTERMS, OWL, RDF, RDFS, XSD
 
 from tests.support.data import fixture_path, fixture_issues, load_json, mixed_hierarchy_document, package_contents_document, source_element, source_elements, write_input
 from tests.support.dkgm import DKGM, DKGM_CHAINS, DKGM_ONTOLOGY, DKGM_STEREOTYPES, assert_dkgm_vocabulary
+from tests.support.provenance import OUTPUT_DECLARATION, PROVENANCE_DECLARATIONS, entity_declarations
 from tests.support.invocation import (DKGM_CHAIN_WARNING_FACTS, Fault, ImplementationUnavailable,
                                       absent_attribute_property_type_error,
                                       console_covers_diagnostic_records,
@@ -5671,6 +5672,7 @@ def test_cli_provenance_omits_local_filesystem_locations_and_keeps_required_reco
     ontology output artifacts across relative and absolute local paths, while
     preserving required provenance records, output filename, exact-byte
     checksums, effective configuration, caller metadata, and mode boundaries.
+    #58 Problem C adds the exact local declaration sets across these graphs.
     """
     run_root = tmp_path / "run_root"
     src_dir = run_root / "src_loc_sentinel"
@@ -5746,6 +5748,15 @@ def test_cli_provenance_omits_local_filesystem_locations_and_keeps_required_reco
         artifact_paths.append((metadata_arg, abs_metadata.resolve()))
 
     actual_mode = mode or "embedded"
+    main_declarations = {(BASE.Person, RDF.type, OWL.Class),
+                         (DCTERMS.identifier, RDF.type, OWL.AnnotationProperty)}
+    if with_metadata:
+        main_declarations.update((predicate, RDF.type, OWL.AnnotationProperty)
+                                 for predicate in METADATA_ANNOTATIONS)
+    if actual_mode == "embedded":
+        main_declarations.update(PROVENANCE_DECLARATIONS)
+    assert entity_declarations(delivered_ontology) == main_declarations
+    assert set(delivered_ontology.subject_objects(OWL.imports)) == {(ONTOLOGY, DKGM_ONTOLOGY)}
     if actual_mode == "none":
         assert not sidecar_path.exists()
         assert process.observation.transformation_provenance_output == ()
@@ -5774,6 +5785,8 @@ def test_cli_provenance_omits_local_filesystem_locations_and_keeps_required_reco
         assert not list(delivered_ontology.subjects(RDF.type, PROV.Activity))
         assert not list(delivered_ontology.triples((None, PROV.atLocation, None)))
         prov_graph = Graph().parse(sidecar_path, format="turtle")
+        assert entity_declarations(prov_graph) == PROVENANCE_DECLARATIONS | {OUTPUT_DECLARATION}
+        assert not list(prov_graph.subject_objects(OWL.imports))
         evidence = read_rdf_provenance(delivered_ontology, prov_graph, "sidecar")
         assert evidence["output_filename"] == abs_destination.name
         assert evidence["output_format"] == "turtle"

@@ -5070,6 +5070,8 @@ def read_rdf_provenance(ontology_graph, provenance_graph=None, provenance_mode=N
         URIRef("https://schema.org/SoftwareApplication"),
     }
     provenance_links = {PROV.wasGeneratedBy, PROV.used, PROV.wasAssociatedWith, spdx.checksum}
+    dcterms_declarations = {(DCTERMS.format, RDF.type, OWL.DatatypeProperty),
+                           (DCTERMS.isFormatOf, RDF.type, OWL.ObjectProperty)}
 
     def ontology_provenance_triples(graph):
         if graph is None:
@@ -5083,6 +5085,7 @@ def read_rdf_provenance(ontology_graph, provenance_graph=None, provenance_mode=N
         found = []
         for s, p, o in graph:
             if (s in subjects or p in {DCTERMS.isFormatOf, DCTERMS.format}
+                    or (s, p, o) in dcterms_declarations
                     or any(isinstance(term, URIRef) and (
                         str(term).startswith(prov_ns) or str(term).startswith(spdx_ns)
                         or str(term).startswith(schema_prefixes)

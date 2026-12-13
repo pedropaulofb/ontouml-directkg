@@ -12,6 +12,7 @@ from tests.support.data import source_element, write_input, fixture_issues, mixe
 from tests.support.invocation import (_observed_diagnostics, diagnostic_record_counts, diagnostic_signatures,
                                       generated_comment_meanings, hierarchy_condition_error, mixed_hierarchy_error,
                                       nonclassifier_hierarchy_error, read_rdf_provenance, unusable_categorizer_diagnostic)
+from tests.support.provenance import PROVENANCE_DECLARATIONS
 from tests.support.rdf import assert_contains, assert_graph_equal, assert_selected_equal, load_graph, one_object, rdf_list
 
 
@@ -1360,8 +1361,13 @@ def _instantiation_warning_and_nonrepresentation(result, categories, *, invoke, 
     graphs=[result.ontology]+([result.provenance] if result.provenance is not None else [])
     counts={OWL.minCardinality,OWL.maxCardinality,OWL.cardinality,OWL.minQualifiedCardinality,OWL.maxQualifiedCardinality,OWL.qualifiedCardinality}
     for graph in graphs:
-        for ptype in (OWL.ObjectProperty, OWL.DatatypeProperty, OWL.Restriction, OWL.Axiom, RDF.Statement):
+        for ptype in (OWL.Restriction, OWL.Axiom, RDF.Statement):
             assert not list(graph.subjects(RDF.type, ptype))
+        carries_provenance = provenance_mode == 'embedded' or graph is result.provenance
+        for ptype in (OWL.ObjectProperty, OWL.DatatypeProperty):
+            allowed = {term for term, _, kind in PROVENANCE_DECLARATIONS
+                       if carries_provenance and kind == ptype}
+            assert set(graph.subjects(RDF.type, ptype)) <= allowed
         has_identifiers = graph is result.ontology and next(graph.subject_objects(DCTERMS.identifier), None)
         assert set(graph.subjects(RDF.type, OWL.AnnotationProperty)) <= (
             {DCTERMS.identifier} if has_identifiers else set()
