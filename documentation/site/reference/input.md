@@ -26,7 +26,7 @@ Alternative source-input mechanisms are outside the current version's scope, wit
 
 ## Language enrichment
 
-In textual fields already supported by DirectKG, both plain strings and the schema-defined `languageString` representation are accepted. The schema-defined top-level `Project.languages` field supplies project-level language information. Top-level `Project.description` is supported in plain-string or accepted localized form and maps to an ontology comment when nonempty.
+In textual fields already supported by DirectKG, both plain strings and the schema-defined `languageString` representation are accepted. The schema-defined top-level `Project.languages` field supplies project-level language information. Top-level `Project.description` is supported in plain-string or accepted localized form and maps to an ontology `dcterms:description` annotation when nonempty under the accepted mapping ([Description targets](text.md#description-targets)).
 
 The following is a **JSON field fragment illustrating a localized name**. It is not a complete OntoUML Visual Paradigm plugin input document and has not been executed through DirectKG.
 

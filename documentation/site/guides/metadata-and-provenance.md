@@ -4,7 +4,7 @@ Use descriptive metadata to describe the ontology and transformation provenance 
 
 ## Descriptive metadata
 
-Source `Project.name` supplies the generated ontology's `rdfs:label`, and supported `Project.description` supplies its `rdfs:comment`, with the [source-text language rules](../reference/text.md#language-resolution). Absent/null/empty source text produces neither a fallback annotation nor a diagnostic solely for that condition. Project naming does not select ontology identity, mint a project resource, or add a project-ID annotation.
+Source `Project.name` supplies the generated ontology's `rdfs:label`, and under the accepted mapping supported `Project.description` supplies its `dcterms:description` ([Description targets](../reference/text.md#description-targets)), with the [source-text language rules](../reference/text.md#language-resolution). Absent/null/empty source text produces neither a fallback annotation nor a diagnostic solely for that condition. Project naming does not select ontology identity, mint a project resource, or add a project-ID annotation.
 
 ### External metadata file
 
@@ -55,15 +55,15 @@ Only these seven fields are ingested from the supported OntoUML/UFO Catalog meta
 
 `mod:acronym` denotes `https://w3id.org/mod#acronym`. All these statements describe the generated **ontology resource**. Optional absent/null/empty values add no annotation. Emit separate statements for list members, preserving supplied text and IRIs rather than concatenating values, inventing contributor identities, or looking up names externally.
 
-Ignore all other fields, including `issued`, `modified`, `theme`, `editorialNote`, `ontologyType`, `language`, `designedForTask`, `context`, and `representationStyle`. They supply neither annotations, language information, nor transformation settings. Validate the supported subset rather than requiring unrelated OntoUML/UFO Catalog fields. The YAML document must nevertheless parse as a top-level mapping.
+Ignore all other fields, including `description`, `issued`, `modified`, `theme`, `editorialNote`, `ontologyType`, `language`, `designedForTask`, `context`, and `representationStyle`. They supply neither annotations, language information, nor transformation settings (source-authored descriptions come from the OntoUML model itself through `dcterms:description`). Validate the supported subset rather than requiring unrelated OntoUML/UFO Catalog fields. The YAML document must nevertheless parse as a top-level mapping.
 
 External YAML text is **untagged**: neither `Project.languages` nor the user language override propagates to it. An external title supplements the source project label through `dcterms:title`; it never replaces that label or supplies another `rdfs:label`, even when the project name is absent.
 
 ### Annotation-property declarations
 
-The specified mapping adds one local `rdf:type owl:AnnotationProperty` triple per non-built-in annotation predicate actually used in the generated ontology. This applies to both literal and IRI values, including the seven metadata predicates above and [source identifiers](../reference/identifiers.md#source-identifiers). Multiple values or subjects using the same predicate share one declaration. A field that contributes no annotation because its value is absent, omitted, or rejected does not trigger a declaration.
+The specified mapping adds one local `rdf:type owl:AnnotationProperty` triple per non-built-in annotation predicate actually used in the generated ontology. This applies to both literal and IRI values, including the seven metadata predicates above, `dcterms:description` for [source-authored descriptions](../reference/text.md#description-targets), and `dcterms:identifier` for [source identifiers](../reference/identifiers.md#source-identifiers). Multiple values or subjects using the same predicate share one declaration. A field or source description that contributes no annotation because its value is absent, omitted, or rejected does not trigger a declaration.
 
-An existing compatible declaration in the generated ontology or one guaranteed by the active import contract suffices. A prefix binding by itself supplies no declaration. OWL 2 already declares built-ins such as `rdfs:label` and `rdfs:comment`. The `owl:versionIRI` statement identifies the ontology version as part of the ontology structure.
+An existing compatible declaration in the generated ontology or one guaranteed by the active import contract suffices. A prefix binding by itself supplies no declaration. OWL 2 already declares built-ins such as `rdfs:label` and `rdfs:comment` (used for labels and transformation-generated explanatory comments). The `owl:versionIRI` statement identifies the ontology version as part of the ontology structure.
 
 If the generated ontology uses the IRI as an object or data property, or the selected vocabulary contract gives it either type, DirectKG omits the new declaration and preserves the annotation and logical property mapping. This check uses the generated ontology and the existing vocabulary contract. The usual controls and reporting apply. See [OWL profile conformance](../reference/output.md#owl-profile-conformance) for the limits of local declarations.
 

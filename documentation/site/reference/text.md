@@ -29,21 +29,42 @@ Generated fallback labels receive no automatic source-language propagation, incl
 
 ### Description targets
 
-Preserve nonempty supported descriptions as `rdfs:comment`, without translation, summarization, or automatic removal of embedded markup. RDF escaping may change the serialization while preserving lexical content. Absent/null/empty descriptions produce no description annotation or diagnostic solely for that condition.
+Under the accepted mapping, DirectKG preserves nonempty supported source-authored descriptions as `dcterms:description` (`http://purl.org/dc/terms/description`) annotations, without translation, summarization, or automatic removal of embedded markup. RDF serialization escaping may change the serialization while preserving lexical content. Absent, null, or empty descriptions produce no description annotation and no diagnostic solely for that condition.
+
+DirectKG distinguishes source-authored descriptions (`dcterms:description`) from transformation-generated explanatory comments (`rdfs:comment`) by the **origin** of each value. It does not duplicate source descriptions as `rdfs:comment` for compatibility or classify text from its wording. Existing transformation-generated explanatory comments (such as derived-status, abstractness, extensionality, classifier-order, read-only, aggregation, ordering, and boundary-stereotype comments) continue to use `rdfs:comment` with their established wording, language, placement, occurrence conditions, and diagnostics. When a source description and a transformation-generated explanatory comment have identical literal content on the same resource, both annotations are emitted with their respective predicates if both mappings apply.
+
+Because `dcterms:description` is not a built-in OWL 2 annotation property, emitting it in the generated ontology follows the [annotation-property declaration rules](../guides/metadata-and-provenance.md#annotation-property-declarations): DirectKG reuses a compatible declaration already present in the receiving ontology or guaranteed by the active import contract, or otherwise adds one local `dcterms:description a owl:AnnotationProperty` statement (subject to the object/data property typing-conflict guard, without adding imports or performing runtime vocabulary lookups). Absent, omitted, or rejected descriptions do not trigger a declaration.
 
 | Description source | Target, when successfully generated |
 | --- | --- |
-| Top-level `Project.description` | Ontology resource |
-| Class | Corresponding local class |
+| Top-level `Project.description` | Generated ontology resource |
+| Class, including an enumeration or custom datatype mapped to a local class | Corresponding local class |
 | Enumeration literal | Corresponding enumeration-value individual |
-| Attribute | Attribute property |
-| Relation | Primary relation property |
-| Target association end | Primary relation property |
+| Attribute | Corresponding attribute property |
+| Relation | Corresponding primary relation property |
+| Target association end | Corresponding primary relation property |
 | Source association end | Corresponding named inverse property, if generated |
 
-Relation and target-end descriptions are separate comments on the primary property; do not concatenate them. Do not automatically copy the relation description to its inverse. A source-end description does not itself cause inverse generation; if no named inverse exists—including for compatible [datatype-valued relations](../mapping/relations.md#datatype-valued-relations-and-compatibility)—omit it without an extra diagnostic solely for that omission. (An explicit, nonempty source-end role name on a compatible datatype-valued relation still triggers a nonfatal warning for the unavailable inverse role.)
+Relation and target-end descriptions are emitted independently as separate `dcterms:description` values on the primary property; do not concatenate them. Do not automatically copy the enclosing relation's description to its generated inverse. A source-end description does not itself cause inverse generation; if no named inverse exists—including for compatible [datatype-valued relations](../mapping/relations.md#datatype-valued-relations-and-compatibility)—omit it without an extra diagnostic solely for that omission. (An explicit, nonempty source-end role name on a compatible datatype-valued relation still triggers a nonfatal warning for the unavailable inverse role.)
 
-Do not create a resource solely to host a description or attach primitive-datatype descriptions to shared external datatype IRIs. Package descriptions and custom `propertyAssignments` retain their recognized-omission rules. `Project.description` accepts the supported plain/localized forms within the [bounded input contract](input.md#language-enrichment); that does not establish additional metadata mappings.
+Do not create a resource solely to host a description or attach primitive-datatype descriptions to shared external datatype IRIs. Package descriptions and custom `propertyAssignments` retain their recognized-omission rules. `Project.description` accepts the supported plain and localized forms within the [bounded input contract](input.md#language-enrichment); that does not establish additional metadata mappings, and the [external `metadata.yaml` field whitelist](../guides/metadata-and-provenance.md#external-field-whitelist) does not include `description`.
+
+The following **specification illustration** (not captured converter output) assumes entity base `https://example.org/model#`, a class `Person` with the localized source description `"A human being."@en`, and an explicit `isAbstract: false` declaration. It omits the ontology header, default DKGM import, labels, source-ID annotations, and provenance:
+
+```turtle
+@prefix : <https://example.org/model#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+:Person a owl:Class ;
+    dcterms:description "A human being."@en ;
+    rdfs:comment "OntoUML class isAbstract: false."@en .
+
+dcterms:description a owl:AnnotationProperty .
+```
+
+**Querying asserted RDF and earlier output.** Direct queries against output governed by this mapping retrieve source-authored descriptions through `dcterms:description`, while transformation-generated explanatory comments remain under `rdfs:comment`. Consumers that previously queried `rdfs:comment` to retrieve source descriptions must update those queries to use `dcterms:description` for new output. Earlier output (including `0.0.0.dev1` development output) may contain both source-authored descriptions and transformation-generated explanatory comments under `rdfs:comment`, so consumers cannot reliably recover the origin of a text value from `rdfs:comment` alone.
 
 ## Language resolution
 
@@ -77,7 +98,7 @@ External descriptive metadata retains its separate [accepted whitelist and mappi
 
 ## Derived-status comments
 
-Explicit Boolean `isDerived` values, **both `true` and `false`**, are preserved as comments when their eligible local target is successfully generated.
+Explicit Boolean `isDerived` values, **both `true` and `false`**, are preserved as transformation-generated `rdfs:comment` annotations when their eligible local target is successfully generated.
 
 | Source occurrence | Comment target |
 | --- | --- |
