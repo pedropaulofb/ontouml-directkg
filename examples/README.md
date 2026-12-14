@@ -13,7 +13,7 @@ For a concise overview and links back to the mapping reference, see the [OntoUML
 | **Person Birth** (Health-RI Ontology extract) | [`barcelos2026person-birth/`](barcelos2026person-birth/README.md) | Human birth and biological parentage (medicine) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 1 | Baseline completed |
 | **Sex and Gender** (Health-RI Ontology extract) | [`barcelos2026sex-and-gender/`](barcelos2026sex-and-gender/README.md) | Sex and gender modeling (medicine) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 2 | Baseline completed; supplementary run completed |
 
-Together, these four models and nine executions demonstrate 81 distinct transformation cases across class hierarchies, generalization sets, enumerations, higher-order powertypes and instantiation declarations, typed and untyped attributes, binary relations, stereotype mappings, mereology bridges, inverse-property modes, IRI strategies, external metadata ingestion, and diagnostic recovery and policy rejection.
+The nine captures use development revision [`938e014b35ed6775ace08ecbcace0968e758ea60`](https://github.com/pedropaulofb/ontouml-directkg/commit/938e014b35ed6775ace08ecbcace0968e758ea60). The [refresh verification record](../documentation/verification/pre-release-example-refresh/README.md) records the artifact checksums and the observed effects of the object cardinality, annotation and provenance updates. The [historical evaluation](https://github.com/pedropaulofb/ontouml-directkg/blob/f29af98b8c9049061b1c2a6ef35ffe0488625034/documentation/verification/real-world-examples/evaluation-record.md) records 81 of 131 evaluated cases at the original execution baseline. The refresh compared outputs on the same configurations without repeating the full coverage audit.
 
 ## Package organization
 
@@ -29,7 +29,7 @@ Each model directory follows a consistent layout:
 
 ## Reproducing the executions
 
-Run the commands documented in each package from the repository root with an installed `ontouml-directkg` executable (`0.0.0.dev1`). From a source checkout without an installed executable, replace `ontouml-directkg` with `PYTHONPATH=src python -m ontouml_directkg`.
+Run the commands documented in each package from the repository root with the pinned development revision installed. The version string `0.0.0.dev1` is shared by multiple revisions. From a source checkout without an installed executable, replace `ontouml-directkg` with `PYTHONPATH=src python -m ontouml_directkg`.
 
 When reproducing conversions, always direct `--output` and `--diagnostics-file` to non-colliding paths (for example, under a temporary directory) so that you do not overwrite files under `input/` or the captured reference outputs. Exact RDF graph content is reproducible modulo blank-node identifiers and serialization order; provenance sidecars vary in execution timestamp, activity UUID, and the output-file SHA-256 digest when Turtle serialization details differ.
 

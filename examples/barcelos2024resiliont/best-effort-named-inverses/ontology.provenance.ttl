@@ -4,15 +4,47 @@
 @prefix spdx: <http://spdx.org/rdf/terms#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-<https://example.org/directkg/examples/barcelos2024resiliont> prov:wasGeneratedBy <urn:uuid:67095a43-218b-408d-ae8d-14c710593488> .
+dcterms:format a <http://www.w3.org/2002/07/owl#DatatypeProperty> .
+
+dcterms:isFormatOf a <http://www.w3.org/2002/07/owl#ObjectProperty> .
+
+spdx:algorithm a <http://www.w3.org/2002/07/owl#ObjectProperty> .
+
+spdx:checksum a <http://www.w3.org/2002/07/owl#ObjectProperty> .
+
+spdx:checksumValue a <http://www.w3.org/2002/07/owl#DatatypeProperty> .
+
+prov:endedAtTime a <http://www.w3.org/2002/07/owl#DatatypeProperty> .
+
+prov:used a <http://www.w3.org/2002/07/owl#ObjectProperty> .
+
+prov:value a <http://www.w3.org/2002/07/owl#DatatypeProperty> .
+
+prov:wasAssociatedWith a <http://www.w3.org/2002/07/owl#ObjectProperty> .
+
+prov:wasGeneratedBy a <http://www.w3.org/2002/07/owl#ObjectProperty> .
+
+schema:name a <http://www.w3.org/2002/07/owl#DatatypeProperty> .
+
+schema:softwareVersion a <http://www.w3.org/2002/07/owl#DatatypeProperty> .
+
+prov:Activity a <http://www.w3.org/2002/07/owl#Class> .
+
+prov:SoftwareAgent a <http://www.w3.org/2002/07/owl#Class> .
+
+<https://example.org/directkg/examples/barcelos2024resiliont> prov:wasGeneratedBy <urn:uuid:6082b28c-720e-4ae1-8917-87f382c59a15> .
 
 <https://github.com/pedropaulofb/ontouml-directkg> a prov:SoftwareAgent,
         schema:SoftwareApplication ;
     schema:name "OntoUML DirectKG" ;
     schema:softwareVersion "0.0.0.dev1" .
 
-<urn:uuid:67095a43-218b-408d-ae8d-14c710593488> a prov:Activity ;
-    prov:endedAtTime "2026-12-09T09:16:58.242653+00:00"^^xsd:dateTime ;
+schema:SoftwareApplication a <http://www.w3.org/2002/07/owl#Class> .
+
+spdx:Checksum a <http://www.w3.org/2002/07/owl#Class> .
+
+<urn:uuid:6082b28c-720e-4ae1-8917-87f382c59a15> a prov:Activity ;
+    prov:endedAtTime "2026-12-14T13:22:28.719040+00:00"^^xsd:dateTime ;
     prov:used [ a prov:Entity ;
             dcterms:format "application/yaml" ;
             prov:value """base_iri: https://example.org/directkg/examples/barcelos2024resiliont#
@@ -38,12 +70,14 @@ stereotype_relation_naming: true
                     spdx:checksumValue "bc8c3e99670dfea5b504f2cb609ae0414bfd03eea866de30c283217b85e5c93e"^^xsd:hexBinary ] ] ;
     prov:wasAssociatedWith <https://github.com/pedropaulofb/ontouml-directkg> .
 
+prov:Entity a <http://www.w3.org/2002/07/owl#Class> .
+
 [] a prov:Entity ;
     dcterms:format "text/turtle" ;
     dcterms:isFormatOf <https://example.org/directkg/examples/barcelos2024resiliont> ;
     spdx:checksum [ a spdx:Checksum ;
             spdx:algorithm spdx:checksumAlgorithm_sha256 ;
-            spdx:checksumValue "7782d5d721178b10ac842ce3fcfb6baf831b02702663e23d2641f34b89ecf4c8"^^xsd:hexBinary ] ;
-    prov:wasGeneratedBy <urn:uuid:67095a43-218b-408d-ae8d-14c710593488> ;
+            spdx:checksumValue "1be0d4646b32e0dc9c0f183ae104fb02bb7b24e8361c8cd538f4e5ba95fdf0ca"^^xsd:hexBinary ] ;
+    prov:wasGeneratedBy <urn:uuid:6082b28c-720e-4ae1-8917-87f382c59a15> ;
     schema:name "ontology.ttl" .
 

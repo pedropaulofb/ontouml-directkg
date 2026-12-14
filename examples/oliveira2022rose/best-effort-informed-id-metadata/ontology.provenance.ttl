@@ -4,20 +4,55 @@
 @prefix spdx: <http://spdx.org/rdf/terms#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-<https://example.org/directkg/examples/oliveira2022rose> prov:wasGeneratedBy <urn:uuid:b2d81689-0b24-4067-aaf2-14caa265868d> .
+dcterms:format a <http://www.w3.org/2002/07/owl#DatatypeProperty> .
+
+dcterms:isFormatOf a <http://www.w3.org/2002/07/owl#ObjectProperty> .
+
+spdx:algorithm a <http://www.w3.org/2002/07/owl#ObjectProperty> .
+
+spdx:checksum a <http://www.w3.org/2002/07/owl#ObjectProperty> .
+
+spdx:checksumValue a <http://www.w3.org/2002/07/owl#DatatypeProperty> .
+
+prov:endedAtTime a <http://www.w3.org/2002/07/owl#DatatypeProperty> .
+
+prov:used a <http://www.w3.org/2002/07/owl#ObjectProperty> .
+
+prov:value a <http://www.w3.org/2002/07/owl#DatatypeProperty> .
+
+prov:wasAssociatedWith a <http://www.w3.org/2002/07/owl#ObjectProperty> .
+
+prov:wasGeneratedBy a <http://www.w3.org/2002/07/owl#ObjectProperty> .
+
+schema:name a <http://www.w3.org/2002/07/owl#DatatypeProperty> .
+
+schema:softwareVersion a <http://www.w3.org/2002/07/owl#DatatypeProperty> .
+
+prov:Activity a <http://www.w3.org/2002/07/owl#Class> .
+
+prov:SoftwareAgent a <http://www.w3.org/2002/07/owl#Class> .
+
+<https://example.org/directkg/examples/oliveira2022rose> prov:wasGeneratedBy <urn:uuid:6fe164a8-d274-4289-8f94-2e7cbd4b7db1> .
 
 <https://github.com/pedropaulofb/ontouml-directkg> a prov:SoftwareAgent,
         schema:SoftwareApplication ;
     schema:name "OntoUML DirectKG" ;
     schema:softwareVersion "0.0.0.dev1" .
 
-<urn:uuid:b2d81689-0b24-4067-aaf2-14caa265868d> a prov:Activity ;
-    prov:endedAtTime "2026-12-09T09:16:59.646633+00:00"^^xsd:dateTime ;
+schema:SoftwareApplication a <http://www.w3.org/2002/07/owl#Class> .
+
+<urn:uuid:6fe164a8-d274-4289-8f94-2e7cbd4b7db1> a prov:Activity ;
+    prov:endedAtTime "2026-12-14T13:22:29.259691+00:00"^^xsd:dateTime ;
     prov:used [ a prov:Entity ;
             dcterms:format "application/yaml" ;
             spdx:checksum [ a spdx:Checksum ;
                     spdx:algorithm spdx:checksumAlgorithm_sha256 ;
                     spdx:checksumValue "26500ac5dd353c8d2539b38db641a084c04af0a2fc6897b9ca50df0229806408"^^xsd:hexBinary ] ],
+        [ a prov:Entity ;
+            dcterms:format "application/json" ;
+            spdx:checksum [ a spdx:Checksum ;
+                    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+                    spdx:checksumValue "4d05dad4c4fb93d87bc0f5cf039dded6cf3124af437e57b89e0067bbdba6a9d5"^^xsd:hexBinary ] ],
         [ a prov:Entity ;
             dcterms:format "application/yaml" ;
             prov:value """base_iri: https://example.org/directkg/examples/oliveira2022rose#
@@ -35,20 +70,19 @@ provenance: sidecar
 relation_labels: generated
 stereotype_policy: allow-custom
 stereotype_relation_naming: true
-""" ],
-        [ a prov:Entity ;
-            dcterms:format "application/json" ;
-            spdx:checksum [ a spdx:Checksum ;
-                    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
-                    spdx:checksumValue "4d05dad4c4fb93d87bc0f5cf039dded6cf3124af437e57b89e0067bbdba6a9d5"^^xsd:hexBinary ] ] ;
+""" ] ;
     prov:wasAssociatedWith <https://github.com/pedropaulofb/ontouml-directkg> .
+
+spdx:Checksum a <http://www.w3.org/2002/07/owl#Class> .
+
+prov:Entity a <http://www.w3.org/2002/07/owl#Class> .
 
 [] a prov:Entity ;
     dcterms:format "text/turtle" ;
     dcterms:isFormatOf <https://example.org/directkg/examples/oliveira2022rose> ;
     spdx:checksum [ a spdx:Checksum ;
             spdx:algorithm spdx:checksumAlgorithm_sha256 ;
-            spdx:checksumValue "ead58fe3957822aa84d9e830f501296bd9604c85471a695a243a8acf4b175135"^^xsd:hexBinary ] ;
-    prov:wasGeneratedBy <urn:uuid:b2d81689-0b24-4067-aaf2-14caa265868d> ;
+            spdx:checksumValue "c1c5ee63659e9f48ba80156f809b3e623d775072a58448e8c6d72ba1c965f923"^^xsd:hexBinary ] ;
+    prov:wasGeneratedBy <urn:uuid:6fe164a8-d274-4289-8f94-2e7cbd4b7db1> ;
     schema:name "ontology.ttl" .
 

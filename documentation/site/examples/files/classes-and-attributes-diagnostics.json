@@ -1,0 +1,33 @@
+{
+  "outcome": "completed",
+  "diagnostics": [
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[0]",
+          "identifier": "1H9APOGFS_j2pNya",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    },
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        {
+          "path": "$.model.contents[0].contents[1]",
+          "identifier": "1H9APOGFS_j2pNye",
+          "element_type": "Class"
+        }
+      ],
+      "generated_iri": null
+    }
+  ]
+}

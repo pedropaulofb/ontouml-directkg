@@ -5,6 +5,8 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
+dcterms:identifier a owl:AnnotationProperty .
+
 <https://example.org/directkg/examples/barcelos2024resiliont> a owl:Ontology ;
     rdfs:label "Resilience Core Ontology" ;
     owl:imports <https://w3id.org/directkg/vocab/dkgm> .
@@ -189,7 +191,8 @@
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Disposition ;
             owl:onProperty :enables ],
         :Disposition ;
     owl:disjointWith :Event,
@@ -200,26 +203,6 @@
         :Situation,
         :Successful_Threat_Event,
         :Threat_Event,
-        :Threatening_Situation,
-        :Unsuccessful_Threat_Event .
-
-:Loss_Event_Type a owl:Class ;
-    rdfs:label "Loss Event Type" ;
-    dcterms:identifier "1tYIYPGGAqAECByk" ;
-    rdfs:comment "OntoUML class isAbstract: false."@en,
-        "OntoUML class isDerived: false."@en,
-        "OntoUML classifier order: 2."@en ;
-    owl:disjointWith :Event,
-        :Event_Type,
-        :Loss_Event,
-        :Loss_Situation,
-        :Risk_Event,
-        :Risk_Experience,
-        :Situation,
-        :Situation_Type,
-        :Successful_Threat_Event,
-        :Threat_Event,
-        :Threat_Event_Type,
         :Threatening_Situation,
         :Unsuccessful_Threat_Event .
 
@@ -489,7 +472,8 @@
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Disposition ;
             owl:onProperty :disables_Disabling_Disposition ],
         :Disposition ;
     owl:disjointWith :Event,
@@ -503,48 +487,23 @@
         :Threatening_Situation,
         :Unsuccessful_Threat_Event .
 
-:Resilience_Producer_Threat_Object a owl:Class ;
-    rdfs:label "Resilience-Producer Threat Object" ;
-    dcterms:identifier "1Or1oPGGAqAECBiz" ;
+:Loss_Event_Type a owl:Class ;
+    rdfs:label "Loss Event Type" ;
+    dcterms:identifier "1tYIYPGGAqAECByk" ;
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en,
-        "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :inheres_in_Resilience_Producer_Threat_Capability ] ],
-        :Resilience_Producer_Object,
-        :Threat_Object ;
+        "OntoUML classifier order: 2."@en ;
     owl:disjointWith :Event,
+        :Event_Type,
         :Loss_Event,
         :Loss_Situation,
         :Risk_Event,
         :Risk_Experience,
         :Situation,
+        :Situation_Type,
         :Successful_Threat_Event,
         :Threat_Event,
-        :Threatening_Situation,
-        :Unsuccessful_Threat_Event .
-
-:Risk_Subject a owl:Class ;
-    rdfs:label "Risk Subject" ;
-    dcterms:identifier "6cH_Jt6GAqACCieo" ;
-    rdfs:comment "OntoUML class isAbstract: true."@en,
-        "OntoUML class isDerived: false."@en,
-        "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :intention_risk_Subject ] ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :participatesIn_Risk_Subject ] ;
-    owl:disjointWith :Event,
-        :Loss_Event,
-        :Loss_Situation,
-        :Risk_Event,
-        :Risk_Experience,
-        :Situation,
-        :Successful_Threat_Event,
-        :Threat_Event,
+        :Threat_Event_Type,
         :Threatening_Situation,
         :Unsuccessful_Threat_Event .
 
@@ -869,16 +828,18 @@
     rdfs:domain :Threat_Event_Type ;
     rdfs:range :Object_at_Risk .
 
-:Non_Resilient_Object_at_Risk a owl:Class ;
-    rdfs:label "Non-Resilient Object at Risk" ;
-    dcterms:identifier "7oSQ3omGAqAECBoK" ;
+:Resilience_Producer_Threat_Object a owl:Class ;
+    rdfs:label "Resilience-Producer Threat Object" ;
+    dcterms:identifier "1Or1oPGGAqAECBiz" ;
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :inheres_in_Active_Object_at_Risk_s_Vulnerability_1 ] ],
-        :Object_at_Risk ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Resilience_Producer_Threat_Capability ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Resilience_Producer_Threat_Capability ] ],
+        :Resilience_Producer_Object,
+        :Threat_Object ;
     owl:disjointWith :Event,
         :Loss_Event,
         :Loss_Situation,
@@ -897,8 +858,9 @@
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inheres_in_Risk_Inhibitor_s_Vulnerability ],
+            owl:onClass :Risk_Inhibitor ;
+            owl:onProperty :inheres_in_Risk_Inhibitor_s_Vulnerability ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         :Vulnerability ;
     owl:disjointWith :Event,
         :Loss_Event,
@@ -924,27 +886,6 @@
         :Risk_Event,
         :Situation,
         :Suppressible_Disposition,
-        :Threat_Event,
-        :Threatening_Situation,
-        :Unsuccessful_Threat_Event .
-
-:Vulnerable_Capability a owl:Class ;
-    rdfs:label "Vulnerable Capability" ;
-    dcterms:identifier "2iq0oPGGAqAECBBj" ;
-    rdfs:comment "OntoUML class isAbstract: false."@en,
-        "OntoUML class isDerived: false."@en,
-        "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :actively_exposes ] ],
-        :Functional_Object_at_Risk_s_Capability ;
-    owl:disjointWith :Event,
-        :Loss_Event,
-        :Loss_Situation,
-        :Risk_Event,
-        :Risk_Experience,
-        :Situation,
-        :Successful_Threat_Event,
         :Threat_Event,
         :Threatening_Situation,
         :Unsuccessful_Threat_Event .
@@ -1039,21 +980,49 @@
         :Threatening_Situation,
         :Unsuccessful_Threat_Event .
 
-:Risk_Inhibitor_s_Capability a owl:Class ;
-    rdfs:label "Risk Inhibitor's Capability" ;
-    dcterms:identifier "AS.RfomGAqAECBcK" ;
-    rdfs:comment "OntoUML class isAbstract: false."@en,
+:Risk_Subject a owl:Class ;
+    rdfs:label "Risk Subject" ;
+    dcterms:identifier "6cH_Jt6GAqACCieo" ;
+    rdfs:comment "OntoUML class isAbstract: true."@en,
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inheres_in_Risk_Inhibitor_s_Capability ],
-        :Capability ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Risk_Experience ;
+            owl:onProperty :participatesIn_Risk_Subject ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Intention ;
+            owl:onProperty [ owl:inverseOf :intention_risk_Subject ] ] ;
     owl:disjointWith :Event,
         :Loss_Event,
         :Loss_Situation,
         :Risk_Event,
+        :Risk_Experience,
         :Situation,
+        :Successful_Threat_Event,
+        :Threat_Event,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Vulnerable_Capability a owl:Class ;
+    rdfs:label "Vulnerable Capability" ;
+    dcterms:identifier "2iq0oPGGAqAECBBj" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Active_Object_at_Risk_s_Vulnerability ;
+            owl:onProperty [ owl:inverseOf :actively_exposes ] ],
+        :Functional_Object_at_Risk_s_Capability ;
+    owl:disjointWith :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Risk_Event,
+        :Risk_Experience,
+        :Situation,
+        :Successful_Threat_Event,
         :Threat_Event,
         :Threatening_Situation,
         :Unsuccessful_Threat_Event .
@@ -1083,30 +1052,44 @@
     rdfs:range :Object_at_Risk ;
     rdfs:subPropertyOf :inheres_in_Vulnerability_3 .
 
-:Threat_Event_Type a owl:Class ;
-    rdfs:label "Threat Event Type" ;
-    dcterms:identifier "2BFtAfGEEWQeCzf1" ;
+:Non_Resilient_Object_at_Risk a owl:Class ;
+    rdfs:label "Non-Resilient Object at Risk" ;
+    dcterms:identifier "7oSQ3omGAqAECBoK" ;
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en,
-        "OntoUML classifier order: 2."@en ;
+        "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :defines ] ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :hazards ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :threatens ] ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Active_Object_at_Risk_s_Vulnerability ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Active_Object_at_Risk_s_Vulnerability_1 ] ],
+        :Object_at_Risk ;
     owl:disjointWith :Event,
-        :Event_Type,
         :Loss_Event,
         :Loss_Situation,
         :Risk_Event,
         :Risk_Experience,
         :Situation,
-        :Situation_Type,
         :Successful_Threat_Event,
+        :Threat_Event,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Risk_Inhibitor_s_Capability a owl:Class ;
+    rdfs:label "Risk Inhibitor's Capability" ;
+    dcterms:identifier "AS.RfomGAqAECBcK" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:onClass :Risk_Inhibitor ;
+            owl:onProperty :inheres_in_Risk_Inhibitor_s_Capability ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        :Capability ;
+    owl:disjointWith :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Risk_Event,
+        :Situation,
         :Threat_Event,
         :Threatening_Situation,
         :Unsuccessful_Threat_Event .
@@ -1142,6 +1125,21 @@
         :Threatening_Situation,
         :Unsuccessful_Threat_Event .
 
+:Capability a owl:Class ;
+    rdfs:label "Capability" ;
+    dcterms:identifier "J8zWlt6GAqACChqO" ;
+    rdfs:comment "OntoUML class isAbstract: true."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf :Disposition ;
+    owl:disjointWith :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Risk_Event,
+        :Situation,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
 :Object_at_Risk_s_Capability a owl:Class ;
     rdfs:label "Object at Risk's Capability" ;
     dcterms:identifier "D.I8oPGGAqAECBK8" ;
@@ -1149,8 +1147,9 @@
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inheres_in_Object_at_Risk_s_Capability ],
+            owl:onClass :Object_at_Risk ;
+            owl:onProperty :inheres_in_Object_at_Risk_s_Capability ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Class ;
             owl:unionOf ( :Functional_Object_at_Risk_s_Capability :Resilience ) ],
         :Capability ;
@@ -1170,8 +1169,9 @@
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inheres_in_Resilience_Producer_Risk_Inhibitor_s_Capability ],
+            owl:onClass :Resilience_Producer_Risk_Inhibitor ;
+            owl:onProperty :inheres_in_Resilience_Producer_Risk_Inhibitor_s_Capability ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         :Active_Risk_Inhibitor_s_Capability,
         :Resilience_Producer_Capability ;
     owl:disjointWith :Event,
@@ -1188,8 +1188,9 @@
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inheres_in_Resilience_Producer_Threat_Capability ],
+            owl:onClass :Resilience_Producer_Threat_Object ;
+            owl:onProperty :inheres_in_Resilience_Producer_Threat_Capability ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         :Active_Threat_Capability,
         :Resilience_Producer_Capability ;
     owl:disjointWith :Event,
@@ -1199,18 +1200,59 @@
         :Threatening_Situation,
         :Unsuccessful_Threat_Event .
 
-:Capability a owl:Class ;
-    rdfs:label "Capability" ;
-    dcterms:identifier "J8zWlt6GAqACChqO" ;
+:Threat_Event_Type a owl:Class ;
+    rdfs:label "Threat Event Type" ;
+    dcterms:identifier "2BFtAfGEEWQeCzf1" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML classifier order: 2."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Object_at_Risk_s_Vulnerability ;
+            owl:onProperty [ owl:inverseOf :defines ] ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Functional_Object_at_Risk_s_Capability ;
+            owl:onProperty :hazards ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Object_at_Risk ;
+            owl:onProperty :threatens ] ;
+    owl:disjointWith :Event,
+        :Event_Type,
+        :Loss_Event,
+        :Loss_Situation,
+        :Risk_Event,
+        :Risk_Experience,
+        :Situation,
+        :Situation_Type,
+        :Successful_Threat_Event,
+        :Threat_Event,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Resilience_Producer_Object a owl:Class ;
+    rdfs:label "Resilience-Producer Object" ;
+    dcterms:identifier "E6dcoPGGAqAECBJP" ;
     rdfs:comment "OntoUML class isAbstract: true."@en,
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf :Disposition ;
+    rdfs:subClassOf [ a owl:Class ;
+            owl:unionOf ( :Resilience_Producer_Threat_Object :Resilience_Producer_Object_at_Risk :Resilience_Producer_Risk_Inhibitor ) ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Resilience_Producer_Capability ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Resilience_Producer_Capability ] ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Resilience ;
+            owl:onProperty :produces ] ;
     owl:disjointWith :Event,
         :Loss_Event,
         :Loss_Situation,
         :Risk_Event,
         :Situation,
+        :Threat_Event,
         :Threatening_Situation,
         :Unsuccessful_Threat_Event .
 
@@ -1235,93 +1277,12 @@
         :Threatening_Situation,
         :Unsuccessful_Threat_Event .
 
-:Resilience_Producer_Object a owl:Class ;
-    rdfs:label "Resilience-Producer Object" ;
-    dcterms:identifier "E6dcoPGGAqAECBJP" ;
+:Mode a owl:Class ;
+    rdfs:label "Mode" ;
+    dcterms:identifier "q8eGlt6GAqACChiM" ;
     rdfs:comment "OntoUML class isAbstract: true."@en,
         "OntoUML class isDerived: false."@en,
-        "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :produces ],
-        [ a owl:Class ;
-            owl:unionOf ( :Resilience_Producer_Threat_Object :Resilience_Producer_Object_at_Risk :Resilience_Producer_Risk_Inhibitor ) ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :inheres_in_Resilience_Producer_Capability ] ] ;
-    owl:disjointWith :Event,
-        :Loss_Event,
-        :Loss_Situation,
-        :Risk_Event,
-        :Situation,
-        :Threat_Event,
-        :Threatening_Situation,
-        :Unsuccessful_Threat_Event .
-
-:Disabled_Object_at_Risk_s_Vulnerability a owl:Class ;
-    rdfs:label "Disabled Object at Risk's Vulnerability" ;
-    dcterms:identifier "9Oyy_omGAqAECBT." ;
-    rdfs:comment "OntoUML class isAbstract: false."@en,
-        "OntoUML class isDerived: false."@en,
-        "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inheres_in_Disabled_Object_at_Risk_s_Vulnerability ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inactively_exposes_Disabled_Object_at_Risk_s_Vulnerability_1 ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :disables_Resilience_Producer_Capability ] ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :preserves_despite ] ],
-        :Disabled_Disposition,
-        :Object_at_Risk_s_Vulnerability ;
-    owl:disjointWith :Active_Object_at_Risk_s_Vulnerability,
-        :Event,
-        :Loss_Event,
-        :Loss_Situation,
-        :Risk_Event,
-        :Situation,
-        :Threat_Event,
-        :Threatening_Situation,
-        :Unsuccessful_Threat_Event .
-
-:Resilience a owl:Class ;
-    rdfs:label "Resilience" ;
-    dcterms:identifier "EMXIoPGGAqAECA9h" ;
-    rdfs:comment "OntoUML class isAbstract: false."@en,
-        "OntoUML class isDerived: false."@en,
-        "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :sustains ] ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :produces ] ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :preserves ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :preserves_despite ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :prevents ],
-        [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inheres_in_Resilience ],
-        :Capability,
-        :Object_at_Risk_s_Capability ;
-    owl:disjointWith :Event,
-        :Loss_Event,
-        :Loss_Situation,
-        :Risk_Event,
-        :Situation,
-        :Threat_Event,
-        :Threatening_Situation,
-        :Unsuccessful_Threat_Event .
+        "OntoUML class isExtensional: false."@en .
 
 :Resilience_Producer_Object_at_Risk a owl:Class ;
     rdfs:label "Resilience-Producer Object at Risk" ;
@@ -1330,7 +1291,8 @@
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Resilience_Producer_Object_at_Risk_s_Capability ;
             owl:onProperty [ owl:inverseOf :inheres_in_Resilience_Producer_Object_at_Risk_s_Capability ] ],
         :Object_at_Risk,
         :Resilience_Producer_Object ;
@@ -1344,60 +1306,13 @@
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inheres_in_Resilience_Producer_Object_at_Risk_s_Capability ],
+            owl:onClass :Resilience_Producer_Object_at_Risk ;
+            owl:onProperty :inheres_in_Resilience_Producer_Object_at_Risk_s_Capability ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         :Active_Object_at_Risk_s_Capability,
         :Resilience_Producer_Capability ;
     owl:disjointWith :Loss_Event,
         :Threatening_Situation .
-
-:Resilient_Capability a owl:Class ;
-    rdfs:label "Resilient Capability" ;
-    dcterms:identifier "PDmQoPGGAqAECA8i" ;
-    rdfs:comment "OntoUML class isAbstract: false."@en,
-        "OntoUML class isDerived: false."@en,
-        "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :inactively_exposes_Disabled_Object_at_Risk_s_Vulnerability_2 ] ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :preserves ] ],
-        [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inheres_in_Resilient_Capability ],
-        :Functional_Object_at_Risk_s_Capability ;
-    owl:disjointWith :Loss_Event,
-        :Loss_Situation,
-        :Situation,
-        :Threatening_Situation,
-        :Unsuccessful_Threat_Event .
-
-:Resilient_Object_at_Risk a owl:Class ;
-    rdfs:label "Resilient Object at Risk" ;
-    dcterms:identifier "LnpYYPGGAqAECB8o" ;
-    rdfs:comment "OntoUML class isAbstract: false."@en,
-        "OntoUML class isDerived: false."@en,
-        "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :inheres_in_Resilience ] ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :resilient_to ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :inheres_in_Disabled_Object_at_Risk_s_Vulnerability ] ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :inheres_in_Resilient_Capability ] ],
-        :Object_at_Risk ;
-    owl:disjointWith :Event,
-        :Loss_Event,
-        :Loss_Situation,
-        :Situation,
-        :Threatening_Situation,
-        :Unsuccessful_Threat_Event .
 
 :Vulnerability a owl:Class ;
     rdfs:label "Vulnerability" ;
@@ -1406,13 +1321,16 @@
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Risk_Enabler ;
             owl:onProperty :inheres_in_Vulnerability_1 ],
         [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Object_at_Risk ;
             owl:onProperty :inheres_in_Vulnerability_3 ],
         [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Risk_Inhibitor ;
             owl:onProperty :inheres_in_Vulnerability_2 ],
         :Disposition ;
     owl:disjointWith :Event,
@@ -1421,13 +1339,6 @@
         :Situation,
         :Threatening_Situation,
         :Unsuccessful_Threat_Event .
-
-:Mode a owl:Class ;
-    rdfs:label "Mode" ;
-    dcterms:identifier "q8eGlt6GAqACChiM" ;
-    rdfs:comment "OntoUML class isAbstract: true."@en,
-        "OntoUML class isDerived: false."@en,
-        "OntoUML class isExtensional: false."@en .
 
 :Disabled_Disposition a owl:Class ;
     rdfs:label "Disabled Disposition" ;
@@ -1439,17 +1350,30 @@
         :Suppressible_Disposition ;
     owl:disjointWith :Enabled_Disposition .
 
-:Resilience_Producer_Risk_Inhibitor a owl:Class ;
-    rdfs:label "Resilience-Producer Risk Inhibitor" ;
-    dcterms:identifier "sV9QNImGAqAECBW8" ;
+:Resilient_Capability a owl:Class ;
+    rdfs:label "Resilient Capability" ;
+    dcterms:identifier "PDmQoPGGAqAECA8i" ;
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :inheres_in_Resilience_Producer_Risk_Inhibitor_s_Capability ] ],
-        :Resilience_Producer_Object,
-        :Risk_Inhibitor .
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Resilience ;
+            owl:onProperty [ owl:inverseOf :preserves ] ],
+        [ a owl:Restriction ;
+            owl:onClass :Resilient_Object_at_Risk ;
+            owl:onProperty :inheres_in_Resilient_Capability ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Disabled_Object_at_Risk_s_Vulnerability ;
+            owl:onProperty [ owl:inverseOf :inactively_exposes_Disabled_Object_at_Risk_s_Vulnerability_2 ] ],
+        :Functional_Object_at_Risk_s_Capability ;
+    owl:disjointWith :Loss_Event,
+        :Loss_Situation,
+        :Situation,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
 
 :Situation_Type a owl:Class ;
     rdfs:label "Situation Type" ;
@@ -1466,8 +1390,9 @@
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inheres_in_Active_Object_at_Risk_s_Capability ],
+            owl:onClass :Object_at_Risk ;
+            owl:onProperty :inheres_in_Active_Object_at_Risk_s_Capability ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         :Active_Disposition,
         :Object_at_Risk_s_Capability .
 
@@ -1478,47 +1403,58 @@
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inheres_in_Active_Risk_Inhibitor_s_Capability ],
+            owl:onClass :Risk_Inhibitor ;
+            owl:onProperty :inheres_in_Active_Risk_Inhibitor_s_Capability ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         :Active_Disposition,
         :Risk_Inhibitor_s_Capability .
 
-:Intention a owl:Class ;
-    rdfs:label "Intention" ;
-    dcterms:identifier "lqrnet6GAqACCghS" ;
-    rdfs:comment "OntoUML class isAbstract: true."@en,
-        "OntoUML class isDerived: false."@en,
-        "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :intention_risk_Subject ] .
-
-:Risk_Enabler a owl:Class ;
-    rdfs:label "Risk Enabler" ;
-    dcterms:identifier "qqagpt6GAqACCiit" ;
-    rdfs:comment "OntoUML class isAbstract: true."@en,
-        "OntoUML class isDerived: false."@en,
-        "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :participatesIn_Risk_Enabler ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :participated_in_Risk_Enabler ] .
-
-:Risk_Inhibitor a owl:Class ;
-    rdfs:label "Risk Inhibitor" ;
-    dcterms:identifier "Sflg4omGAqAECA8t" ;
+:Disabled_Object_at_Risk_s_Vulnerability a owl:Class ;
+    rdfs:label "Disabled Object at Risk's Vulnerability" ;
+    dcterms:identifier "9Oyy_omGAqAECBT." ;
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :inheres_in_Risk_Inhibitor_s_Capability ] ],
-        :Value_Object ;
-    owl:disjointWith :Loss_Event,
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Resilient_Object_at_Risk ;
+            owl:onProperty :inheres_in_Disabled_Object_at_Risk_s_Vulnerability ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Functional_Object_at_Risk_s_Capability ;
+            owl:onProperty :inactively_exposes_Disabled_Object_at_Risk_s_Vulnerability_1 ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Resilience_Producer_Capability ;
+            owl:onProperty [ owl:inverseOf :disables_Resilience_Producer_Capability ] ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Resilience ;
+            owl:onProperty [ owl:inverseOf :preserves_despite ] ],
+        :Disabled_Disposition,
+        :Object_at_Risk_s_Vulnerability ;
+    owl:disjointWith :Active_Object_at_Risk_s_Vulnerability,
+        :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Risk_Event,
+        :Situation,
+        :Threat_Event,
         :Threatening_Situation,
         :Unsuccessful_Threat_Event .
+
+:Resilience_Producer_Risk_Inhibitor a owl:Class ;
+    rdfs:label "Resilience-Producer Risk Inhibitor" ;
+    dcterms:identifier "sV9QNImGAqAECBW8" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Resilience_Producer_Risk_Inhibitor_s_Capability ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Resilience_Producer_Risk_Inhibitor_s_Capability ] ],
+        :Resilience_Producer_Object,
+        :Risk_Inhibitor .
 
 :Suppressible_Disposition a owl:Class ;
     rdfs:label "Suppressible Disposition" ;
@@ -1547,6 +1483,103 @@
         :Disposition,
         :Suppressible_Disposition .
 
+:Resilient_Object_at_Risk a owl:Class ;
+    rdfs:label "Resilient Object at Risk" ;
+    dcterms:identifier "LnpYYPGGAqAECB8o" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Threat_Event_Type ;
+            owl:onProperty :resilient_to ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Resilience ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Resilience ] ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Resilient_Capability ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Resilient_Capability ] ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Disabled_Object_at_Risk_s_Vulnerability ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Disabled_Object_at_Risk_s_Vulnerability ] ],
+        :Object_at_Risk ;
+    owl:disjointWith :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Situation,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
+:Risk_Enabler a owl:Class ;
+    rdfs:label "Risk Enabler" ;
+    dcterms:identifier "qqagpt6GAqACCiit" ;
+    rdfs:comment "OntoUML class isAbstract: true."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Risk_Event ;
+            owl:onProperty :participated_in_Risk_Enabler ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Risk_Experience ;
+            owl:onProperty :participatesIn_Risk_Enabler ] .
+
+:Intention a owl:Class ;
+    rdfs:label "Intention" ;
+    dcterms:identifier "lqrnet6GAqACCghS" ;
+    rdfs:comment "OntoUML class isAbstract: true."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Risk_Subject ;
+            owl:onProperty :intention_risk_Subject ] .
+
+:Resilience a owl:Class ;
+    rdfs:label "Resilience" ;
+    dcterms:identifier "EMXIoPGGAqAECA9h" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Disabled_Object_at_Risk_s_Vulnerability ;
+            owl:onProperty :preserves_despite ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Resilience_Producer_Object ;
+            owl:onProperty [ owl:inverseOf :produces ] ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Loss_Event_Type ;
+            owl:onProperty :prevents ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Resilience_Producer_Capability ;
+            owl:onProperty [ owl:inverseOf :sustains ] ],
+        [ a owl:Restriction ;
+            owl:onClass :Resilient_Object_at_Risk ;
+            owl:onProperty :inheres_in_Resilience ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Resilient_Capability ;
+            owl:onProperty :preserves ],
+        :Capability,
+        :Object_at_Risk_s_Capability ;
+    owl:disjointWith :Event,
+        :Loss_Event,
+        :Loss_Situation,
+        :Risk_Event,
+        :Situation,
+        :Threat_Event,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
 :Threat_Capability a owl:Class ;
     rdfs:label "Threat Capability" ;
     dcterms:identifier "zJYIpt6GAqACCir4" ;
@@ -1554,12 +1587,83 @@
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inheres_in_Threat_Capability ],
+            owl:onClass :Threat_Object ;
+            owl:onProperty :inheres_in_Threat_Capability ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Object_at_Risk_s_Vulnerability ;
             owl:onProperty :can_exploit ],
         :Capability .
+
+:Successful_Threat_Event a owl:Class ;
+    rdfs:label "Successful Threat Event" ;
+    dcterms:identifier "8hqt4PGGAqAECEMt" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Non_Resilient_Object_at_Risk ;
+            owl:onProperty [ owl:inverseOf :participated_in_Non_Resilient_Object_at_Risk ] ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Active_Threat_Capability ;
+            owl:onProperty [ owl:inverseOf :manifested_in_Active_Threat_Capability_3 ] ],
+        :Threat_Event ;
+    owl:disjointWith :Active_Object_at_Risk_s_Capability,
+        :Active_Object_at_Risk_s_Vulnerability,
+        :Active_Risk_Inhibitor_s_Capability,
+        :Active_Threat_Capability,
+        :Capability,
+        :Disabled_Disposition,
+        :Disabled_Object_at_Risk_s_Vulnerability,
+        :Disposition,
+        :Enabled_Disposition,
+        :Event_Type,
+        :Intention,
+        :Loss_Situation,
+        :Mode,
+        :Object_at_Risk,
+        :Object_at_Risk_s_Capability,
+        :Object_at_Risk_s_Vulnerability,
+        :Resilience,
+        :Resilience_Producer_Capability,
+        :Resilience_Producer_Object,
+        :Resilience_Producer_Object_at_Risk,
+        :Resilience_Producer_Object_at_Risk_s_Capability,
+        :Resilience_Producer_Risk_Inhibitor,
+        :Resilience_Producer_Risk_Inhibitor_s_Capability,
+        :Resilience_Producer_Threat_Capability,
+        :Resilient_Capability,
+        :Resilient_Object_at_Risk,
+        :Risk_Enabler,
+        :Risk_Inhibitor,
+        :Risk_Inhibitor_s_Capability,
+        :Risk_Inhibitor_s_Vulnerability,
+        :Situation,
+        :Situation_Type,
+        :Suppressible_Disposition,
+        :Threat_Capability,
+        :Threat_Object,
+        :Threatening_Situation,
+        :Unsuppressible_Disposition,
+        :Value_Object,
+        :Vulnerability .
+
+:Risk_Inhibitor a owl:Class ;
+    rdfs:label "Risk Inhibitor" ;
+    dcterms:identifier "Sflg4omGAqAECA8t" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Risk_Inhibitor_s_Capability ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Risk_Inhibitor_s_Capability ] ],
+        :Value_Object ;
+    owl:disjointWith :Loss_Event,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
 
 :Object_at_Risk_s_Vulnerability a owl:Class ;
     rdfs:label "Object at Risk's Vulnerability" ;
@@ -1570,14 +1674,17 @@
     rdfs:subClassOf [ a owl:Class ;
             owl:unionOf ( :Disabled_Object_at_Risk_s_Vulnerability :Active_Object_at_Risk_s_Vulnerability ) ],
         [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Functional_Object_at_Risk_s_Capability ;
+            owl:onProperty :exposes ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Threat_Event_Type ;
             owl:onProperty :defines ],
         [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inheres_in_Object_at_Risk_s_Vulnerability ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :exposes ],
+            owl:onClass :Object_at_Risk ;
+            owl:onProperty :inheres_in_Object_at_Risk_s_Vulnerability ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         :Vulnerability ;
     owl:disjointWith :Threatening_Situation .
 
@@ -1588,19 +1695,72 @@
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inheres_in_Resilience_Producer_Capability ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Resilience ;
             owl:onProperty :sustains ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :disables_Resilience_Producer_Capability ],
         [ a owl:Class ;
             owl:unionOf ( :Resilience_Producer_Risk_Inhibitor_s_Capability :Resilience_Producer_Threat_Capability :Resilience_Producer_Object_at_Risk_s_Capability ) ],
+        [ a owl:Restriction ;
+            owl:onClass :Resilience_Producer_Object ;
+            owl:onProperty :inheres_in_Resilience_Producer_Capability ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Disabled_Object_at_Risk_s_Vulnerability ;
+            owl:onProperty :disables_Resilience_Producer_Capability ],
         :Disabling_Disposition ;
     owl:disjointWith :Loss_Event,
         :Threatening_Situation .
+
+:Threat_Object a owl:Class ;
+    rdfs:label "Threat Object" ;
+    dcterms:identifier "lj__Jt6GAqACCifQ" ;
+    rdfs:comment "OntoUML class isAbstract: true."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Threat_Capability ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Threat_Capability ] ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Risk_Experience ;
+            owl:onProperty :participatesIn_Threat_Object ],
+        :Value_Object .
+
+:Active_Object_at_Risk_s_Vulnerability a owl:Class ;
+    rdfs:label "Active Object at Risk's Vulnerability" ;
+    dcterms:identifier "tGSy_omGAqAECBTz" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:onClass :Object_at_Risk ;
+            owl:onProperty :inheres_in_Active_Object_at_Risk_s_Vulnerability_2 ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:onClass :Non_Resilient_Object_at_Risk ;
+            owl:onProperty :inheres_in_Active_Object_at_Risk_s_Vulnerability_1 ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Vulnerable_Capability ;
+            owl:onProperty :actively_exposes ],
+        :Active_Disposition,
+        :Object_at_Risk_s_Vulnerability .
+
+:Active_Threat_Capability a owl:Class ;
+    rdfs:label "Active Threat Capability" ;
+    dcterms:identifier "wK7enomGAqAECBJp" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:onClass :Threat_Object ;
+            owl:onProperty :inheres_in_Active_Threat_Capability ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        :Active_Disposition,
+        :Threat_Capability .
 
 :Risk_Experience a owl:Class ;
     rdfs:label "Risk Experience" ;
@@ -1608,13 +1768,16 @@
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :participatesIn_Object_at_Risk ] ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Risk_Subject ;
             owl:onProperty [ owl:inverseOf :participatesIn_Risk_Subject ] ],
         [ a owl:Restriction ;
-            owl:minCardinality "2"^^xsd:nonNegativeInteger ;
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Object_at_Risk ;
+            owl:onProperty [ owl:inverseOf :participatesIn_Object_at_Risk ] ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "2"^^xsd:nonNegativeInteger ;
+            owl:onClass :Risk_Event ;
             owl:onProperty [ owl:inverseOf :risk_Event_risk_Experience ] ] ;
     owl:disjointWith :Active_Object_at_Risk_s_Capability,
         :Active_Object_at_Risk_s_Vulnerability,
@@ -1656,132 +1819,6 @@
         :Value_Object,
         :Vulnerability .
 
-:Successful_Threat_Event a owl:Class ;
-    rdfs:label "Successful Threat Event" ;
-    dcterms:identifier "8hqt4PGGAqAECEMt" ;
-    rdfs:comment "OntoUML class isAbstract: false."@en,
-        "OntoUML class isDerived: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :manifested_in_Active_Threat_Capability_3 ] ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :participated_in_Non_Resilient_Object_at_Risk ] ],
-        :Threat_Event ;
-    owl:disjointWith :Active_Object_at_Risk_s_Capability,
-        :Active_Object_at_Risk_s_Vulnerability,
-        :Active_Risk_Inhibitor_s_Capability,
-        :Active_Threat_Capability,
-        :Capability,
-        :Disabled_Disposition,
-        :Disabled_Object_at_Risk_s_Vulnerability,
-        :Disposition,
-        :Enabled_Disposition,
-        :Event_Type,
-        :Intention,
-        :Loss_Situation,
-        :Mode,
-        :Object_at_Risk,
-        :Object_at_Risk_s_Capability,
-        :Object_at_Risk_s_Vulnerability,
-        :Resilience,
-        :Resilience_Producer_Capability,
-        :Resilience_Producer_Object,
-        :Resilience_Producer_Object_at_Risk,
-        :Resilience_Producer_Object_at_Risk_s_Capability,
-        :Resilience_Producer_Risk_Inhibitor,
-        :Resilience_Producer_Risk_Inhibitor_s_Capability,
-        :Resilience_Producer_Threat_Capability,
-        :Resilient_Capability,
-        :Resilient_Object_at_Risk,
-        :Risk_Enabler,
-        :Risk_Inhibitor,
-        :Risk_Inhibitor_s_Capability,
-        :Risk_Inhibitor_s_Vulnerability,
-        :Situation,
-        :Situation_Type,
-        :Suppressible_Disposition,
-        :Threat_Capability,
-        :Threat_Object,
-        :Threatening_Situation,
-        :Unsuppressible_Disposition,
-        :Value_Object,
-        :Vulnerability .
-
-:Threat_Object a owl:Class ;
-    rdfs:label "Threat Object" ;
-    dcterms:identifier "lj__Jt6GAqACCifQ" ;
-    rdfs:comment "OntoUML class isAbstract: true."@en,
-        "OntoUML class isDerived: false."@en,
-        "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :inheres_in_Threat_Capability ] ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :participatesIn_Threat_Object ],
-        :Value_Object .
-
-:Active_Object_at_Risk_s_Vulnerability a owl:Class ;
-    rdfs:label "Active Object at Risk's Vulnerability" ;
-    dcterms:identifier "tGSy_omGAqAECBTz" ;
-    rdfs:comment "OntoUML class isAbstract: false."@en,
-        "OntoUML class isDerived: false."@en,
-        "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :actively_exposes ],
-        [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inheres_in_Active_Object_at_Risk_s_Vulnerability_1 ],
-        [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inheres_in_Active_Object_at_Risk_s_Vulnerability_2 ],
-        :Active_Disposition,
-        :Object_at_Risk_s_Vulnerability .
-
-:Object_at_Risk a owl:Class ;
-    rdfs:label "Object at Risk" ;
-    dcterms:identifier "NpVQpt6GAqACCim9" ;
-    rdfs:comment "OntoUML class isAbstract: true."@en,
-        "OntoUML class isDerived: false."@en,
-        "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :participatesIn_Object_at_Risk ],
-        [ a owl:Class ;
-            owl:unionOf ( :Non_Resilient_Object_at_Risk :Resilient_Object_at_Risk ) ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :inheres_in_Object_at_Risk_s_Vulnerability ] ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :inheres_in_Vulnerability_3 ] ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :inheres_in_Object_at_Risk_s_Capability ] ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :threatens ] ],
-        :Value_Object ;
-    owl:disjointWith :Loss_Event,
-        :Loss_Situation,
-        :Situation,
-        :Threatening_Situation,
-        :Unsuccessful_Threat_Event .
-
-:Active_Threat_Capability a owl:Class ;
-    rdfs:label "Active Threat Capability" ;
-    dcterms:identifier "wK7enomGAqAECBJp" ;
-    rdfs:comment "OntoUML class isAbstract: false."@en,
-        "OntoUML class isDerived: false."@en,
-        "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inheres_in_Active_Threat_Capability ],
-        :Active_Disposition,
-        :Threat_Capability .
-
 :Disposition a owl:Class ;
     rdfs:label "Disposition" ;
     dcterms:identifier "u0O4.t6GAqACCgyY" ;
@@ -1790,13 +1827,49 @@
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf :Mode .
 
+:Object_at_Risk a owl:Class ;
+    rdfs:label "Object at Risk" ;
+    dcterms:identifier "NpVQpt6GAqACCim9" ;
+    rdfs:comment "OntoUML class isAbstract: true."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Vulnerability ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Vulnerability_3 ] ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Object_at_Risk_s_Capability ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Object_at_Risk_s_Capability ] ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Risk_Experience ;
+            owl:onProperty :participatesIn_Object_at_Risk ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Threat_Event_Type ;
+            owl:onProperty [ owl:inverseOf :threatens ] ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Object_at_Risk_s_Vulnerability ;
+            owl:onProperty [ owl:inverseOf :inheres_in_Object_at_Risk_s_Vulnerability ] ],
+        [ a owl:Class ;
+            owl:unionOf ( :Non_Resilient_Object_at_Risk :Resilient_Object_at_Risk ) ],
+        :Value_Object ;
+    owl:disjointWith :Loss_Event,
+        :Loss_Situation,
+        :Situation,
+        :Threatening_Situation,
+        :Unsuccessful_Threat_Event .
+
 :Risk_Event a owl:Class ;
     rdfs:label "Risk Event" ;
     dcterms:identifier "JXzApt6GAqACCihK" ;
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Risk_Experience ;
             owl:onProperty :risk_Event_risk_Experience ] ;
     owl:disjointWith :Active_Object_at_Risk_s_Capability,
         :Active_Object_at_Risk_s_Vulnerability,
@@ -1835,11 +1908,13 @@
     rdfs:comment "OntoUML class isAbstract: true."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :bringsAbout_Event ],
+            owl:onClass :Situation ;
+            owl:onProperty :bringsAbout_Event ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :triggers ] ] ;
+            owl:onClass :Situation ;
+            owl:onProperty [ owl:inverseOf :triggers ] ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ] ;
     owl:disjointWith :Active_Object_at_Risk_s_Capability,
         :Active_Object_at_Risk_s_Vulnerability,
         :Active_Risk_Inhibitor_s_Capability,
@@ -1873,40 +1948,13 @@
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :bringsAbout_Loss_Event ] ],
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Intention ;
+            owl:onProperty [ owl:inverseOf :hurt_by_loss_situation ] ],
         [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :hurt_by_loss_situation ] ] ;
-    owl:disjointWith :Active_Object_at_Risk_s_Capability,
-        :Active_Object_at_Risk_s_Vulnerability,
-        :Active_Risk_Inhibitor_s_Capability,
-        :Active_Threat_Capability,
-        :Disabled_Disposition,
-        :Disposition,
-        :Enabled_Disposition,
-        :Intention,
-        :Loss_Event,
-        :Mode,
-        :Object_at_Risk_s_Vulnerability,
-        :Resilience_Producer_Capability,
-        :Resilience_Producer_Object_at_Risk,
-        :Resilience_Producer_Object_at_Risk_s_Capability,
-        :Resilience_Producer_Risk_Inhibitor,
-        :Risk_Enabler,
-        :Risk_Inhibitor,
-        :Situation_Type,
-        :Suppressible_Disposition,
-        :Threat_Capability,
-        :Threat_Object,
-        :Unsuccessful_Threat_Event,
-        :Value_Object .
-
-:Situation a owl:Class ;
-    rdfs:label "Situation" ;
-    dcterms:identifier "RASEVt6GAqACCiSc" ;
-    rdfs:comment "OntoUML class isAbstract: false."@en,
-        "OntoUML class isDerived: false."@en ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Loss_Event ;
+            owl:onProperty [ owl:inverseOf :bringsAbout_Loss_Event ] ] ;
     owl:disjointWith :Active_Object_at_Risk_s_Capability,
         :Active_Object_at_Risk_s_Vulnerability,
         :Active_Risk_Inhibitor_s_Capability,
@@ -1937,19 +1985,23 @@
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :hazarded ],
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Object_at_Risk ;
+            owl:onProperty :threatened ],
         [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty [ owl:inverseOf :triggered ] ],
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Loss_Event ;
+            owl:onProperty :caused_by_Threat_Event ],
         [ a owl:Class ;
             owl:unionOf ( :Successful_Threat_Event :Unsuccessful_Threat_Event ) ],
         [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :caused_by_Threat_Event ],
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Threatening_Situation ;
+            owl:onProperty [ owl:inverseOf :triggered ] ],
         [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :threatened ],
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Functional_Object_at_Risk_s_Capability ;
+            owl:onProperty :hazarded ],
         :Risk_Event ;
     owl:disjointWith :Active_Object_at_Risk_s_Capability,
         :Active_Object_at_Risk_s_Vulnerability,
@@ -1989,7 +2041,8 @@
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Resilient_Object_at_Risk ;
             owl:onProperty [ owl:inverseOf :unsuccessfully_threatened ] ],
         :Threat_Event ;
     owl:disjointWith :Active_Object_at_Risk_s_Capability,
@@ -2014,20 +2067,52 @@
         :Threatening_Situation,
         :Value_Object .
 
+:Situation a owl:Class ;
+    rdfs:label "Situation" ;
+    dcterms:identifier "RASEVt6GAqACCiSc" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    owl:disjointWith :Active_Object_at_Risk_s_Capability,
+        :Active_Object_at_Risk_s_Vulnerability,
+        :Active_Risk_Inhibitor_s_Capability,
+        :Active_Threat_Capability,
+        :Disabled_Disposition,
+        :Disposition,
+        :Enabled_Disposition,
+        :Intention,
+        :Loss_Event,
+        :Mode,
+        :Object_at_Risk_s_Vulnerability,
+        :Resilience_Producer_Capability,
+        :Resilience_Producer_Object_at_Risk,
+        :Resilience_Producer_Object_at_Risk_s_Capability,
+        :Resilience_Producer_Risk_Inhibitor,
+        :Risk_Enabler,
+        :Risk_Inhibitor,
+        :Situation_Type,
+        :Suppressible_Disposition,
+        :Threat_Capability,
+        :Threat_Object,
+        :Unsuccessful_Threat_Event,
+        :Value_Object .
+
 :Loss_Event a owl:Class ;
     rdfs:label "Loss Event" ;
     dcterms:identifier "Zd4tJt6GAqACCiVo" ;
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Loss_Situation ;
+            owl:onProperty :bringsAbout_Loss_Event ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Threat_Event ;
             owl:onProperty [ owl:inverseOf :caused_by_Threat_Event ] ],
         [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Successful_Threat_Event ;
             owl:onProperty :caused_by_Loss_Event ],
-        [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :bringsAbout_Loss_Event ],
         :Risk_Event ;
     owl:disjointWith :Active_Object_at_Risk_s_Capability,
         :Active_Object_at_Risk_s_Vulnerability,

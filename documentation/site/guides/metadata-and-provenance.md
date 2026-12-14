@@ -37,7 +37,7 @@ result = convert(
 
 In Python, `convert()` performs the conversion in memory and writes no files; writing the generated ontology (and any active provenance sidecar) requires explicit artifact delivery such as `result.deliver(...)`. See the [Python library](python.md) guide and the [Python API reference](../reference/api/index.md) for delivery, serialization, and diagnostic-export operations.
 
-Unlike the illustrative snippets above, the historically captured [ROSE evaluation](https://github.com/pedropaulofb/ontouml-directkg/tree/main/examples/oliveira2022rose) demonstrates external metadata ingestion on a real-world model using its actual [input `metadata.yaml` file](https://github.com/pedropaulofb/ontouml-directkg/blob/main/examples/oliveira2022rose/input/metadata.yaml).
+The [ROSE result package](https://github.com/pedropaulofb/ontouml-directkg/tree/main/examples/oliveira2022rose) demonstrates external metadata ingestion on a real-world model using its actual [input `metadata.yaml` file](https://github.com/pedropaulofb/ontouml-directkg/blob/main/examples/oliveira2022rose/input/metadata.yaml).
 
 ### Supported metadata fields { #external-field-whitelist }
 

@@ -1,10 +1,12 @@
 # Internal verification record — Issue #27 inline binary-relation example
 
+**Historical record.** The claims below describe the original #27 execution and its dependency-matched follow-up. Retrieve the [original captured files](https://github.com/pedropaulofb/ontouml-directkg/tree/916857900279956abebc956995d8aa3eac2bd8af/documentation/verification/binary-relation-example) from their publication revision. See the [pre-release refresh](../pre-release-example-refresh/README.md) for the later capture now served at the current output paths.
+
 **Date:** 2026-12-07  
 **Assignment:** [Issue #27 — Add a verified binary-relation conversion example](https://github.com/pedropaulofb/ontouml-directkg/issues/27)  
 **Approved scope revision:** [Issue #27 scope revision comment](https://github.com/pedropaulofb/ontouml-directkg/issues/27#issuecomment-7483015098)  
 **Stage A dependency acceptance:** [Issue #9 Stage A completion comment](https://github.com/pedropaulofb/ontouml-directkg/issues/9#issuecomment-7485203050)  
-**Public documentation target:** `documentation/site/examples/index.md#ordinary-binary-relation` (cross-referenced from `documentation/site/mapping/relations.md#primary-direction-and-naming`)
+**Public documentation target:** [`documentation/site/examples/index.md#ordinary-binary-relation`](https://github.com/pedropaulofb/ontouml-directkg/blob/916857900279956abebc956995d8aa3eac2bd8af/documentation/site/examples/index.md#ordinary-binary-relation) (cross-referenced from `documentation/site/mapping/relations.md#primary-direction-and-naming`)
 
 This internal verification record resides outside `documentation/site/` so that exact Git revisions, reproducible execution evidence, complete captured outputs, and specification traceability remain preserved without cluttering the user-facing website (DC03, DC07, DC08, DC10).
 
@@ -84,8 +86,8 @@ For the recorded capture stored alongside this file, `--output` targeted `docume
 
 - **CLI exit code:** `0`
 - **Transformation outcome:** `completed`
-- **Captured Turtle output:** [`output.ttl`](output.ttl) (SHA-256: `9d800bbea7eb138815de5d4dbc765815fb506e1871b1199b8a7381b1ba3c53ef`; parsed cleanly with RDFlib 7.6.0; **36 triples**)
-- **Captured JSON diagnostics report:** [`diagnostics.json`](diagnostics.json) (SHA-256: `1a0b0a9ee31f0b66f2126d6a7366be2cf8b23f6619692e0a3b292ceedd54378d`; **3 `INFO` diagnostics**, **0 `WARNING`**, **0 `ERROR`**)
+- **Captured Turtle output:** [`output.ttl`](https://github.com/pedropaulofb/ontouml-directkg/blob/916857900279956abebc956995d8aa3eac2bd8af/documentation/verification/binary-relation-example/output.ttl) (SHA-256: `9d800bbea7eb138815de5d4dbc765815fb506e1871b1199b8a7381b1ba3c53ef`; parsed cleanly with RDFlib 7.6.0; **36 triples**)
+- **Captured JSON diagnostics report:** [`diagnostics.json`](https://github.com/pedropaulofb/ontouml-directkg/blob/916857900279956abebc956995d8aa3eac2bd8af/documentation/verification/binary-relation-example/diagnostics.json) (SHA-256: `1a0b0a9ee31f0b66f2126d6a7366be2cf8b23f6619692e0a3b292ceedd54378d`; **3 `INFO` diagnostics**, **0 `WARNING`**, **0 `ERROR`**)
 
 Observed console output:
 
@@ -116,7 +118,7 @@ Additional verification assertions confirmed:
 2. **Diagnostics (`DK-DIAG-04`, `DK-DIAG-15`, `DK-DIAG-16`):** Exactly three `INFO` diagnostics with code `ABSTRACTNESS_ANNOTATION` are produced (for `cls_person`, `cls_organization`, and `rel_works_for`); explicit `isDerived: false` produces comments without an `INFO` diagnostic; zero warnings and zero errors occur.
 3. **Strict-policy check:** Re-running the CLI with `--input-policy strict --stereotype-policy require-known` produced exit code `0`, an RDF-isomorphic 36-triple graph, and an identical JSON diagnostics report.
 4. **Disabled-inverse check:** Re-running the CLI with `--inverse-properties none` produced exit code `0`, omitted `:employee`, and replaced `owl:onProperty :employee` on `:Organization`'s `owl:minCardinality` restriction with an anonymous `[ owl:inverseOf :worksFor ]` expression (`DK-REL-09`, `DK-INV-04`).
-5. **Public excerpt fidelity:** The 25-triple inline Turtle code block in `documentation/site/examples/index.md#ordinary-binary-relation` parses cleanly with RDFlib 7.6.0 and is an exact subgraph of the parsed 36-triple `output.ttl` (modulo blank-node relabeling).
+5. **Public excerpt fidelity:** The 25-triple inline Turtle code block in [`documentation/site/examples/index.md#ordinary-binary-relation`](https://github.com/pedropaulofb/ontouml-directkg/blob/916857900279956abebc956995d8aa3eac2bd8af/documentation/site/examples/index.md#ordinary-binary-relation) parses cleanly with RDFlib 7.6.0 and is an exact subgraph of the parsed 36-triple `output.ttl` (modulo blank-node relabeling).
 
 ## Follow-up verification with exact declared runtime dependencies
 
@@ -142,21 +144,21 @@ All applicable CLI conversions and programmatic RDF verification checks were rep
 
 1. **Default conversion** (same CLI invocation and effective configuration recorded above):
    - Exit code: `0`; transformation outcome: `completed` (`stdout`: `Transformation outcome: completed`; `stderr`: the same three `[INFO] ABSTRACTNESS_ANNOTATION` lines for `cls_person`, `cls_organization`, and `rel_works_for`).
-   - Generated Turtle output: **byte-identical** (SHA-256: `9d800bbea7eb138815de5d4dbc765815fb506e1871b1199b8a7381b1ba3c53ef`) and **RDF-isomorphic** (36 triples, parsed with RDFlib 7.6.0) to committed [`output.ttl`](output.ttl).
-   - Generated JSON diagnostics report: **byte-identical** (SHA-256: `1a0b0a9ee31f0b66f2126d6a7366be2cf8b23f6619692e0a3b292ceedd54378d`; 3 `INFO`, 0 `WARNING`, 0 `ERROR`) to committed [`diagnostics.json`](diagnostics.json).
+   - Generated Turtle output: **byte-identical** (SHA-256: `9d800bbea7eb138815de5d4dbc765815fb506e1871b1199b8a7381b1ba3c53ef`) and **RDF-isomorphic** (36 triples, parsed with RDFlib 7.6.0) to committed [`output.ttl`](https://github.com/pedropaulofb/ontouml-directkg/blob/916857900279956abebc956995d8aa3eac2bd8af/documentation/verification/binary-relation-example/output.ttl).
+   - Generated JSON diagnostics report: **byte-identical** (SHA-256: `1a0b0a9ee31f0b66f2126d6a7366be2cf8b23f6619692e0a3b292ceedd54378d`; 3 `INFO`, 0 `WARNING`, 0 `ERROR`) to committed [`diagnostics.json`](https://github.com/pedropaulofb/ontouml-directkg/blob/916857900279956abebc956995d8aa3eac2bd8af/documentation/verification/binary-relation-example/diagnostics.json).
 2. **Strict-policy check** (`--input-policy strict --stereotype-policy require-known`):
    - Exit code: `0`; outcome: `completed`.
-   - Generated Turtle output: **byte-identical** (SHA-256: `9d800bbea7eb138815de5d4dbc765815fb506e1871b1199b8a7381b1ba3c53ef`) and **RDF-isomorphic** (36 triples) to committed [`output.ttl`](output.ttl).
-   - Generated JSON diagnostics report: **byte-identical** (SHA-256: `1a0b0a9ee31f0b66f2126d6a7366be2cf8b23f6619692e0a3b292ceedd54378d`) to committed [`diagnostics.json`](diagnostics.json).
+   - Generated Turtle output: **byte-identical** (SHA-256: `9d800bbea7eb138815de5d4dbc765815fb506e1871b1199b8a7381b1ba3c53ef`) and **RDF-isomorphic** (36 triples) to committed [`output.ttl`](https://github.com/pedropaulofb/ontouml-directkg/blob/916857900279956abebc956995d8aa3eac2bd8af/documentation/verification/binary-relation-example/output.ttl).
+   - Generated JSON diagnostics report: **byte-identical** (SHA-256: `1a0b0a9ee31f0b66f2126d6a7366be2cf8b23f6619692e0a3b292ceedd54378d`) to committed [`diagnostics.json`](https://github.com/pedropaulofb/ontouml-directkg/blob/916857900279956abebc956995d8aa3eac2bd8af/documentation/verification/binary-relation-example/diagnostics.json).
 3. **Disabled-inverse check** (`--inverse-properties none`):
    - Exit code: `0`; outcome: `completed`.
    - Generated Turtle output: 31-triple graph (SHA-256: `c2de2c8437c869b65fa3e38b42752e2e411089f7497a2fb643189fef890792f8`), omitting `:employee` and replacing `owl:onProperty :employee` on `:Organization`'s `owl:minCardinality` restriction with `[ owl:inverseOf :worksFor ]` (`DK-REL-09`, `DK-INV-04`).
-   - Generated JSON diagnostics report: **byte-identical** to committed [`diagnostics.json`](diagnostics.json).
+   - Generated JSON diagnostics report: **byte-identical** to committed [`diagnostics.json`](https://github.com/pedropaulofb/ontouml-directkg/blob/916857900279956abebc956995d8aa3eac2bd8af/documentation/verification/binary-relation-example/diagnostics.json).
 4. **Normative assertions and public excerpt fidelity:**
    - Directed inverse confirmed (`(:employee, owl:inverseOf, :worksFor)` present; reciprocal triple absent under `DK-INV-04`).
    - Exact diagnostic set confirmed (3 `INFO` `ABSTRACTNESS_ANNOTATION` entries for `cls_person`, `cls_organization`, and `rel_works_for`; 0 `WARNING`; 0 `ERROR`).
-   - Public excerpt fidelity confirmed: the 25-triple inline Turtle code block in `documentation/site/examples/index.md#ordinary-binary-relation` parses cleanly with RDFlib 7.6.0 and is an exact subgraph (modulo blank-node relabeling) of the verified 36-triple graph (omitting only the 3 ontology-header triples and 8 `rdfs:comment` triples).
+   - Public excerpt fidelity confirmed: the 25-triple inline Turtle code block in [`documentation/site/examples/index.md#ordinary-binary-relation`](https://github.com/pedropaulofb/ontouml-directkg/blob/916857900279956abebc956995d8aa3eac2bd8af/documentation/site/examples/index.md#ordinary-binary-relation) parses cleanly with RDFlib 7.6.0 and is an exact subgraph (modulo blank-node relabeling) of the verified 36-triple graph (omitting only the 3 ontology-header triples and 8 `rdfs:comment` triples).
 
 ### Follow-up disposition
 
-Re-running with the exact declared runtime dependencies (`rdflib==7.6.0`, `PyYAML==6.0.4`) produced byte-identical and RDF-isomorphic outputs and diagnostics. Therefore, [`output.ttl`](output.ttl), [`diagnostics.json`](diagnostics.json), and the public documentation (`documentation/site/examples/index.md` and `documentation/site/mapping/relations.md`) require no factual correction and remain unchanged.
+Re-running with the exact declared runtime dependencies (`rdflib==7.6.0`, `PyYAML==6.0.4`) produced byte-identical and RDF-isomorphic outputs and diagnostics. Therefore, [`output.ttl`](https://github.com/pedropaulofb/ontouml-directkg/blob/916857900279956abebc956995d8aa3eac2bd8af/documentation/verification/binary-relation-example/output.ttl), [`diagnostics.json`](https://github.com/pedropaulofb/ontouml-directkg/blob/916857900279956abebc956995d8aa3eac2bd8af/documentation/verification/binary-relation-example/diagnostics.json), and the public documentation (`documentation/site/examples/index.md` and `documentation/site/mapping/relations.md`) require no factual correction and remain unchanged.

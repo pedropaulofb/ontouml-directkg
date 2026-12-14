@@ -2,6 +2,8 @@
 
 This result package documents OntoUML DirectKG (`ontouml-directkg` `0.0.0.dev1`) executions on **Health-RI Semantic Interoperability Initiative's Sex and Gender Model**, a domain OntoUML model covering sex axes and outcomes, gender contexts, outcomes, and modalities, and the shared sex-gender outcome layer. It retains the unmodified source JSON export, two actual CLI executions (one baseline and one targeted supplementary run), and all delivered artifacts.
 
+These captures were produced by `ontouml-directkg 0.0.0.dev1` at [`938e014b35ed6775ace08ecbcace0968e758ea60`](https://github.com/pedropaulofb/ontouml-directkg/commit/938e014b35ed6775ace08ecbcace0968e758ea60). See the [refresh verification record](../../documentation/verification/pre-release-example-refresh/README.md) for SHA-256 digests and the [historical result package](https://github.com/pedropaulofb/ontouml-directkg/tree/f29af98b8c9049061b1c2a6ef35ffe0488625034/examples/barcelos2026sex-and-gender) for the original captures.
+
 ## Source model, attribution, and licensing
 
 - **Source catalog entry:** [OntoUML/UFO Catalog — `barcelos2026sex-and-gender`](https://github.com/OntoUML/ontouml-models/tree/master/models/barcelos2026sex-and-gender)
@@ -21,8 +23,8 @@ Both runs use `--base-iri https://example.org/directkg/examples/barcelos2026sex-
 
 | Execution | Additional CLI options | Exit code | Outcome | Delivered artifacts | Diagnostics (`ERROR` / `WARNING` / `INFO`) |
 | --- | --- | ---: | --- | --- | --- |
-| **Baseline** | None (defaults) | `0` | `completed` | [Ontology (4,342 triples)](baseline/ontology.ttl), [Provenance sidecar](baseline/ontology.provenance.ttl), [Diagnostics](baseline/ontology-diagnostics.json) | 0 / 136 / 243 |
-| **No DKGM import and no stereotype relation naming** | `--dkgm-vocabulary none --no-stereotype-relation-naming` | `0` | `completed` | [Ontology (4,342 triples)](no-dkgm-no-stereotype-naming/ontology.ttl), [Provenance sidecar](no-dkgm-no-stereotype-naming/ontology.provenance.ttl), [Diagnostics](no-dkgm-no-stereotype-naming/ontology-diagnostics.json) | 0 / 148 / 243 |
+| **Baseline** | None (defaults) | `0` | `completed` | [Ontology (4,493 triples)](baseline/ontology.ttl), [Provenance sidecar](baseline/ontology.provenance.ttl), [Diagnostics](baseline/ontology-diagnostics.json) | 0 / 136 / 243 |
+| **No DKGM import and no stereotype relation naming** | `--dkgm-vocabulary none --no-stereotype-relation-naming` | `0` | `completed` | [Ontology (4,493 triples)](no-dkgm-no-stereotype-naming/ontology.ttl), [Provenance sidecar](no-dkgm-no-stereotype-naming/ontology.provenance.ttl), [Diagnostics](no-dkgm-no-stereotype-naming/ontology-diagnostics.json) | 0 / 148 / 243 |
 
 ## Reproducible CLI invocations
 
@@ -52,7 +54,7 @@ ontouml-directkg examples/barcelos2026sex-and-gender/input/ontology.json \
 
 ## Representative mappings and observed behavior
 
-Both executions complete cleanly (`exit 0`, 4,342 triples) with 149 `owl:Class` declarations, 8 `owl:DatatypeProperty` declarations, 47 punned `owl:NamedIndividual` classes, and 78 named `owl:inverseOf` properties, while contrasting vocabulary delivery and relation naming:
+Both executions complete cleanly (`exit 0`, 4,493 triples) with 149 `owl:Class` declarations, 8 `owl:DatatypeProperty` declarations, 47 punned `owl:NamedIndividual` classes, and 78 named `owl:inverseOf` properties, while contrasting vocabulary delivery and relation naming:
 
 - **Higher-order powertypes and OWL 2 punning:** Higher-order powertype categorizers (such as generalization set `5MyklDmGAqAEHCMh` with categorizer `4BKMwjmGAqAEHDiM`) classify both the common general class and modeled specializations beyond the listed set members via `rdf:type`. All 47 `owl:NamedIndividual` resources in the ontology are punned `owl:Class` resources whose class and individual facets remain logically separate under OWL 2 punning. Seven explicit `instantiation` relations map to `rdf:type` without emitting ordinary properties (`WARNING:DISCARDED_INSTANTIATION_INFORMATION`).
 - **Complete singleton class generalization sets:** Complete singleton class sets (such as `8MzSJDmAUygefiCM` on `:Sex_at_birth_assigned_Person` and `:Sex_at_birth_Determinate_sex_Person`) emit both forward and reverse `rdfs:subClassOf` axioms alongside `INFO:SINGLETON_COMPLETENESS` (2 info diagnostics).
@@ -63,6 +65,8 @@ Both executions complete cleanly (`exit 0`, 4,342 triples) with 149 `owl:Class` 
 - **Stereotype-derived relation naming (`--no-stereotype-relation-naming` comparison):**
   - *Baseline:* Unnamed stereotyped relations receive stereotype-derived IRIs (for example, `componentOf` relation `j7vxuemGAqAEHBpO` maps to `:componentOf_Person`), while unnamed relations without a target role or stereotype name fall back to endpoint synthesis with `WARNING:RELATION_NAMING` (45 warnings).
   - *Supplementary (`--no-stereotype-relation-naming`):* Disabling stereotype-derived naming shifts those relations to endpoint-synthesized IRIs (for example, `j7vxuemGAqAEHBpO` shifts from `:componentOf_Person` to `:person_visual_Sex_Characteristic`) and raises `WARNING:RELATION_NAMING` from 45 to 57 (+12 warnings).
+
+Each ontology contains 149 qualified object restrictions, seven datatype restrictions, and 149 source descriptions under the locally declared `dcterms:description`. The two 45-triple sidecars each contain 17 execution-provenance declarations. The baseline import closure retains 32 profile findings from DKGM v0.1.4. The supplementary graph omits that import and returned zero findings from OWL API 4.5.29.
 
 ## Diagnostics and limitations
 

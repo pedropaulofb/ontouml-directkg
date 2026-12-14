@@ -1,0 +1,1443 @@
+{
+  "environment": {
+    "git_revision": "938e014b35ed6775ace08ecbcace0968e758ea60",
+    "repo_url": "https://github.com/pedropaulofb/ontouml-directkg",
+    "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+    "requires_python": ">=3.12",
+    "declared_dependencies": [
+      "rdflib==7.6.0",
+      "PyYAML==6.0.4"
+    ],
+    "installed_distributions": {
+      "rdflib": "7.6.0",
+      "pyparsing": "3.3.3",
+      "PyYAML": "6.0.4",
+      "ontouml-directkg": "0.0.0.dev1",
+      "pip": "26.3.1"
+    },
+    "software_version": "0.0.0.dev1",
+    "pip_check": "No broken requirements found.",
+    "installation": "Non-editable pip wheel build from a complete git archive of the pinned tree",
+    "observed_date": "2026-12-14",
+    "evidence_status": "development revision, pre-release empirical evidence"
+  },
+  "inputs": {
+    "documentation/site/examples/files/classes-and-attributes.json": {
+      "path": "documentation/site/examples/files/classes-and-attributes.json",
+      "revisions_and_git_blobs": {
+        "25bf7b2259331d0c439fe0f79f826bae0218b8f7": "5aa0d8dfa2bc07b2f5e71deb85e37487fa80d68c",
+        "9cd4101611974235e19a51db62b09eddbb615b30": "5aa0d8dfa2bc07b2f5e71deb85e37487fa80d68c",
+        "938e014b35ed6775ace08ecbcace0968e758ea60": "5aa0d8dfa2bc07b2f5e71deb85e37487fa80d68c"
+      },
+      "sha256": "2b7e103a7bc3f984527c4ec0a3e2abb615c046a8c566b2f24b0c98ac4f1bfa47",
+      "bytes": 2781,
+      "recorded_sha256": null
+    },
+    "documentation/verification/binary-relation-example/input.json": {
+      "path": "documentation/verification/binary-relation-example/input.json",
+      "revisions_and_git_blobs": {
+        "916857900279956abebc956995d8aa3eac2bd8af": "67e74f5af2bfe58b597be6a2a325f6749b6fc63a",
+        "938e014b35ed6775ace08ecbcace0968e758ea60": "67e74f5af2bfe58b597be6a2a325f6749b6fc63a"
+      },
+      "sha256": "f5ba330d598f62c46fa1e4a590c9100ed379e75642fd5ddf1ab3fda0d15be0c5",
+      "bytes": 2636,
+      "recorded_sha256": "f5ba330d598f62c46fa1e4a590c9100ed379e75642fd5ddf1ab3fda0d15be0c5"
+    },
+    "examples/barcelos2024resiliont/input/ontology.json": {
+      "path": "examples/barcelos2024resiliont/input/ontology.json",
+      "revisions_and_git_blobs": {
+        "8eef83024e0b1375d703a32c5b9f3a7a7362fb54": "19f198a641989c84fe9d445890a450fbff784795",
+        "f29af98b8c9049061b1c2a6ef35ffe0488625034": "19f198a641989c84fe9d445890a450fbff784795",
+        "938e014b35ed6775ace08ecbcace0968e758ea60": "19f198a641989c84fe9d445890a450fbff784795"
+      },
+      "sha256": "bc8c3e99670dfea5b504f2cb609ae0414bfd03eea866de30c283217b85e5c93e",
+      "bytes": 453931,
+      "recorded_sha256": "bc8c3e99670dfea5b504f2cb609ae0414bfd03eea866de30c283217b85e5c93e"
+    },
+    "examples/oliveira2022rose/input/ontology.json": {
+      "path": "examples/oliveira2022rose/input/ontology.json",
+      "revisions_and_git_blobs": {
+        "8eef83024e0b1375d703a32c5b9f3a7a7362fb54": "dcd10391d2417897f1016e407c1f16edcf235890",
+        "f29af98b8c9049061b1c2a6ef35ffe0488625034": "dcd10391d2417897f1016e407c1f16edcf235890",
+        "938e014b35ed6775ace08ecbcace0968e758ea60": "dcd10391d2417897f1016e407c1f16edcf235890"
+      },
+      "sha256": "4d05dad4c4fb93d87bc0f5cf039dded6cf3124af437e57b89e0067bbdba6a9d5",
+      "bytes": 285234,
+      "recorded_sha256": "4d05dad4c4fb93d87bc0f5cf039dded6cf3124af437e57b89e0067bbdba6a9d5"
+    },
+    "examples/oliveira2022rose/input/metadata.yaml": {
+      "path": "examples/oliveira2022rose/input/metadata.yaml",
+      "revisions_and_git_blobs": {
+        "8eef83024e0b1375d703a32c5b9f3a7a7362fb54": "abac1ddaad348848bc9640ad0b87322d0c46cef0",
+        "f29af98b8c9049061b1c2a6ef35ffe0488625034": "abac1ddaad348848bc9640ad0b87322d0c46cef0",
+        "938e014b35ed6775ace08ecbcace0968e758ea60": "abac1ddaad348848bc9640ad0b87322d0c46cef0"
+      },
+      "sha256": "26500ac5dd353c8d2539b38db641a084c04af0a2fc6897b9ca50df0229806408",
+      "bytes": 864,
+      "recorded_sha256": "26500ac5dd353c8d2539b38db641a084c04af0a2fc6897b9ca50df0229806408"
+    },
+    "examples/barcelos2026person-birth/input/ontology.json": {
+      "path": "examples/barcelos2026person-birth/input/ontology.json",
+      "revisions_and_git_blobs": {
+        "8eef83024e0b1375d703a32c5b9f3a7a7362fb54": "d93b019d642e3026bce075cf9feea90c7c0aafca",
+        "f29af98b8c9049061b1c2a6ef35ffe0488625034": "d93b019d642e3026bce075cf9feea90c7c0aafca",
+        "938e014b35ed6775ace08ecbcace0968e758ea60": "d93b019d642e3026bce075cf9feea90c7c0aafca"
+      },
+      "sha256": "5f79ef4212672d38a8de890355879bda771bb60fcc92965efe4748b956218a08",
+      "bytes": 94801,
+      "recorded_sha256": "5f79ef4212672d38a8de890355879bda771bb60fcc92965efe4748b956218a08"
+    },
+    "examples/barcelos2026sex-and-gender/input/ontology.json": {
+      "path": "examples/barcelos2026sex-and-gender/input/ontology.json",
+      "revisions_and_git_blobs": {
+        "8eef83024e0b1375d703a32c5b9f3a7a7362fb54": "8a055da54d0b150f125726b2a5e3fef269ba90be",
+        "f29af98b8c9049061b1c2a6ef35ffe0488625034": "8a055da54d0b150f125726b2a5e3fef269ba90be",
+        "938e014b35ed6775ace08ecbcace0968e758ea60": "8a055da54d0b150f125726b2a5e3fef269ba90be"
+      },
+      "sha256": "0a03dea2599744650118e4a74cafeff753c659ce9ed33fc46ed2e5dcd59e5622",
+      "bytes": 1232048,
+      "recorded_sha256": "0a03dea2599744650118e4a74cafeff753c659ce9ed33fc46ed2e5dcd59e5622"
+    }
+  },
+  "executions": [
+    {
+      "example": "introductory",
+      "configuration": "getting-started",
+      "execution_started": "2026-12-14T14:22:28.006408+01:00",
+      "source": "documentation/site/examples/files/classes-and-attributes.json",
+      "external_metadata": null,
+      "command_source": "documentation/site/getting-started.md",
+      "effective_configuration": {
+        "base_iri": "https://example.org/directkg-example#",
+        "ontology_version_iri": null,
+        "iri_strategy": "id",
+        "input_policy": "tolerant",
+        "stereotype_policy": "allow-custom",
+        "inverse_properties": "all",
+        "stereotype_relation_naming": true,
+        "relation_labels": "source-only",
+        "material_property_chains": "none",
+        "dkgm_vocabulary": "import",
+        "language": "pt-BR",
+        "omit_identifiers": false,
+        "metadata_file": null,
+        "provenance": "none",
+        "effective_base_iri": "https://example.org/directkg-example#"
+      },
+      "exit_code": 0,
+      "outcome": "completed",
+      "diagnostics_errors_warnings_info": [
+        0,
+        0,
+        2
+      ],
+      "artifacts": {
+        "ontology": {
+          "path": "documentation/site/examples/files/classes-and-attributes-output.ttl",
+          "bytes": 1086,
+          "sha256": "d54f8cca66ce70fe2a6bda31e0ae831966ed62889c5ab9b2b0e2f118de07a956"
+        },
+        "diagnostics": {
+          "path": "documentation/site/examples/files/classes-and-attributes-diagnostics.json",
+          "bytes": 1028,
+          "sha256": "69d7d40694d8000966cd7012cbb4b4138ec5ab5e007fbb69678648cddfe03592"
+        }
+      },
+      "historical_evidence": {
+        "type": "dependency-matched historical-revision rerun",
+        "git_revision": "9cd4101611974235e19a51db62b09eddbb615b30",
+        "illustration_triples_shared_by_both_runs": 10,
+        "committed_artifacts": {},
+        "exit_code": 0
+      },
+      "ontology_triples": 20,
+      "new_local_annotation_properties": [],
+      "qualified_object_cardinalities": 0,
+      "retained_data_cardinalities": 0,
+      "migrated_descriptions": 0,
+      "retained_generated_comments": 6
+    },
+    {
+      "example": "binary-relation",
+      "configuration": "primary",
+      "execution_started": "2026-12-14T14:22:28.190641+01:00",
+      "source": "documentation/verification/binary-relation-example/input.json",
+      "external_metadata": null,
+      "command_source": "documentation/verification/binary-relation-example/verification-record.md",
+      "effective_configuration": {
+        "base_iri": "https://example.org/employment#",
+        "ontology_version_iri": null,
+        "iri_strategy": "name",
+        "input_policy": "tolerant",
+        "stereotype_policy": "allow-custom",
+        "inverse_properties": "all",
+        "stereotype_relation_naming": true,
+        "relation_labels": "source-only",
+        "material_property_chains": "none",
+        "dkgm_vocabulary": "import",
+        "language": null,
+        "omit_identifiers": false,
+        "metadata_file": null,
+        "provenance": "none",
+        "effective_base_iri": "https://example.org/employment#"
+      },
+      "exit_code": 0,
+      "outcome": "completed",
+      "diagnostics_errors_warnings_info": [
+        0,
+        0,
+        3
+      ],
+      "artifacts": {
+        "ontology": {
+          "path": "documentation/verification/binary-relation-example/output.ttl",
+          "bytes": 1801,
+          "sha256": "fb45d7b29e98765bd9aaf54959ed1ebef8741f132bc5694da7dca373d4812a44"
+        },
+        "diagnostics": {
+          "path": "documentation/verification/binary-relation-example/diagnostics.json",
+          "bytes": 1482,
+          "sha256": "1a0b0a9ee31f0b66f2126d6a7366be2cf8b23f6619692e0a3b292ceedd54378d"
+        }
+      },
+      "historical_evidence": {
+        "type": "committed captured artifacts",
+        "git_revision": "916857900279956abebc956995d8aa3eac2bd8af",
+        "committed_artifacts": {
+          "ontology": {
+            "path": "documentation/verification/binary-relation-example/output.ttl",
+            "sha256": "9d800bbea7eb138815de5d4dbc765815fb506e1871b1199b8a7381b1ba3c53ef",
+            "git_blob": "9e03af26d681704d09b896c49d4837e9115fb567"
+          },
+          "diagnostics": {
+            "path": "documentation/verification/binary-relation-example/diagnostics.json",
+            "sha256": "1a0b0a9ee31f0b66f2126d6a7366be2cf8b23f6619692e0a3b292ceedd54378d",
+            "git_blob": "febdd22f8350d884faa958724ec21b7a8f49a9f4"
+          }
+        },
+        "exit_code": 0
+      },
+      "ontology_triples": 39,
+      "new_local_annotation_properties": [
+        {
+          "predicate": "http://purl.org/dc/terms/identifier",
+          "assertions": 4,
+          "property_types": [
+            "http://www.w3.org/2002/07/owl#AnnotationProperty"
+          ]
+        }
+      ],
+      "qualified_object_cardinalities": 2,
+      "retained_data_cardinalities": 0,
+      "migrated_descriptions": 0,
+      "retained_generated_comments": 8
+    },
+    {
+      "example": "barcelos2024resiliont",
+      "configuration": "baseline",
+      "execution_started": "2026-12-14T14:22:28.392807+01:00",
+      "source": "examples/barcelos2024resiliont/input/ontology.json",
+      "external_metadata": null,
+      "command_source": "examples/barcelos2024resiliont/README.md",
+      "effective_configuration": {
+        "base_iri": "https://example.org/directkg/examples/barcelos2024resiliont#",
+        "ontology_version_iri": null,
+        "iri_strategy": "name",
+        "input_policy": "tolerant",
+        "stereotype_policy": "allow-custom",
+        "inverse_properties": "all",
+        "stereotype_relation_naming": true,
+        "relation_labels": "source-only",
+        "material_property_chains": "none",
+        "dkgm_vocabulary": "import",
+        "language": null,
+        "omit_identifiers": false,
+        "metadata_file": null,
+        "provenance": "sidecar",
+        "effective_base_iri": "https://example.org/directkg/examples/barcelos2024resiliont#"
+      },
+      "exit_code": 3,
+      "outcome": "aborted",
+      "diagnostics_errors_warnings_info": [
+        1,
+        16,
+        56
+      ],
+      "artifacts": {
+        "diagnostics": {
+          "path": "examples/barcelos2024resiliont/baseline/ontology-diagnostics.json",
+          "bytes": 35317,
+          "sha256": "d23d12e9ba12ba3f1cb23307dad111cf9354afa80dd5445dfcad3f4fbf57b6ed"
+        }
+      },
+      "historical_evidence": {
+        "type": "committed captured artifacts",
+        "git_revision": "f29af98b8c9049061b1c2a6ef35ffe0488625034",
+        "committed_artifacts": {
+          "diagnostics": {
+            "path": "examples/barcelos2024resiliont/baseline/ontology-diagnostics.json",
+            "sha256": "d23d12e9ba12ba3f1cb23307dad111cf9354afa80dd5445dfcad3f4fbf57b6ed",
+            "git_blob": "031835d108c0ce859f9ac6682a6461affe3375fc"
+          }
+        },
+        "exit_code": 3
+      }
+    },
+    {
+      "example": "barcelos2024resiliont",
+      "configuration": "best-effort-named-inverses",
+      "execution_started": "2026-12-14T14:22:28.567321+01:00",
+      "source": "examples/barcelos2024resiliont/input/ontology.json",
+      "external_metadata": null,
+      "command_source": "examples/barcelos2024resiliont/README.md",
+      "effective_configuration": {
+        "base_iri": "https://example.org/directkg/examples/barcelos2024resiliont#",
+        "ontology_version_iri": null,
+        "iri_strategy": "name",
+        "input_policy": "best-effort",
+        "stereotype_policy": "allow-custom",
+        "inverse_properties": "named",
+        "stereotype_relation_naming": true,
+        "relation_labels": "source-only",
+        "material_property_chains": "none",
+        "dkgm_vocabulary": "import",
+        "language": null,
+        "omit_identifiers": false,
+        "metadata_file": null,
+        "provenance": "sidecar",
+        "effective_base_iri": "https://example.org/directkg/examples/barcelos2024resiliont#"
+      },
+      "exit_code": 1,
+      "outcome": "completed-with-errors",
+      "diagnostics_errors_warnings_info": [
+        1,
+        73,
+        156
+      ],
+      "artifacts": {
+        "ontology": {
+          "path": "examples/barcelos2024resiliont/best-effort-named-inverses/ontology.ttl",
+          "bytes": 92731,
+          "sha256": "1be0d4646b32e0dc9c0f183ae104fb02bb7b24e8361c8cd538f4e5ba95fdf0ca"
+        },
+        "provenance": {
+          "path": "examples/barcelos2024resiliont/best-effort-named-inverses/ontology.provenance.ttl",
+          "bytes": 3274,
+          "sha256": "776136dc5ffaff17a09caeac1d58ea9ddecf4af8a55a9e837e42f25b90327370"
+        },
+        "diagnostics": {
+          "path": "examples/barcelos2024resiliont/best-effort-named-inverses/ontology-diagnostics.json",
+          "bytes": 118013,
+          "sha256": "0294c08c0ebbd6668e7887086559113b4255d43cdde0bc1ddfaf29f4ad1c9a3b"
+        }
+      },
+      "historical_evidence": {
+        "type": "committed captured artifacts",
+        "git_revision": "f29af98b8c9049061b1c2a6ef35ffe0488625034",
+        "committed_artifacts": {
+          "ontology": {
+            "path": "examples/barcelos2024resiliont/best-effort-named-inverses/ontology.ttl",
+            "sha256": "7782d5d721178b10ac842ce3fcfb6baf831b02702663e23d2641f34b89ecf4c8",
+            "git_blob": "6483fcecf3a7bfca16a4c5aba22026891266315f"
+          },
+          "provenance": {
+            "path": "examples/barcelos2024resiliont/best-effort-named-inverses/ontology.provenance.ttl",
+            "sha256": "52199b329f32c463179712422dac88e502062f6c19e1d1ae79d82a2c949e3607",
+            "git_blob": "0be4b3f0ce06119352841458a4950dba22210e5c"
+          },
+          "diagnostics": {
+            "path": "examples/barcelos2024resiliont/best-effort-named-inverses/ontology-diagnostics.json",
+            "sha256": "0294c08c0ebbd6668e7887086559113b4255d43cdde0bc1ddfaf29f4ad1c9a3b",
+            "git_blob": "6ca1e1dbe761285e826f372c4ea520f45a5fc33a"
+          }
+        },
+        "exit_code": 1
+      },
+      "ontology_triples": 2181,
+      "new_local_annotation_properties": [
+        {
+          "predicate": "http://purl.org/dc/terms/identifier",
+          "assertions": 132,
+          "property_types": [
+            "http://www.w3.org/2002/07/owl#AnnotationProperty"
+          ]
+        }
+      ],
+      "qualified_object_cardinalities": 83,
+      "retained_data_cardinalities": 0,
+      "migrated_descriptions": 0,
+      "retained_generated_comments": 523,
+      "sidecar_triples": 45,
+      "provenance_activity": "urn:uuid:6082b28c-720e-4ae1-8917-87f382c59a15",
+      "provenance_checksum_values": {
+        "application/json": "bc8c3e99670dfea5b504f2cb609ae0414bfd03eea866de30c283217b85e5c93e",
+        "text/turtle": "1be0d4646b32e0dc9c0f183ae104fb02bb7b24e8361c8cd538f4e5ba95fdf0ca"
+      }
+    },
+    {
+      "example": "barcelos2024resiliont",
+      "configuration": "allow-missing-stereotypes",
+      "execution_started": "2026-12-14T14:22:28.790130+01:00",
+      "source": "examples/barcelos2024resiliont/input/ontology.json",
+      "external_metadata": null,
+      "command_source": "examples/barcelos2024resiliont/README.md",
+      "effective_configuration": {
+        "base_iri": "https://example.org/directkg/examples/barcelos2024resiliont#",
+        "ontology_version_iri": null,
+        "iri_strategy": "name",
+        "input_policy": "tolerant",
+        "stereotype_policy": "allow-missing",
+        "inverse_properties": "all",
+        "stereotype_relation_naming": true,
+        "relation_labels": "source-only",
+        "material_property_chains": "none",
+        "dkgm_vocabulary": "import",
+        "language": null,
+        "omit_identifiers": false,
+        "metadata_file": null,
+        "provenance": "sidecar",
+        "effective_base_iri": "https://example.org/directkg/examples/barcelos2024resiliont#"
+      },
+      "exit_code": 3,
+      "outcome": "aborted",
+      "diagnostics_errors_warnings_info": [
+        1,
+        0,
+        0
+      ],
+      "artifacts": {
+        "diagnostics": {
+          "path": "examples/barcelos2024resiliont/allow-missing-stereotypes/ontology-diagnostics.json",
+          "bytes": 472,
+          "sha256": "a4edd95569a47d2881fa6b390c062db01b11fb09ce48ea0b1f8df5763886778c"
+        }
+      },
+      "historical_evidence": {
+        "type": "committed captured artifacts",
+        "git_revision": "f29af98b8c9049061b1c2a6ef35ffe0488625034",
+        "committed_artifacts": {
+          "diagnostics": {
+            "path": "examples/barcelos2024resiliont/allow-missing-stereotypes/ontology-diagnostics.json",
+            "sha256": "a4edd95569a47d2881fa6b390c062db01b11fb09ce48ea0b1f8df5763886778c",
+            "git_blob": "4eb9f251d7077065a459b347aff8a8023475f43e"
+          }
+        },
+        "exit_code": 3
+      }
+    },
+    {
+      "example": "oliveira2022rose",
+      "configuration": "baseline",
+      "execution_started": "2026-12-14T14:22:28.927831+01:00",
+      "source": "examples/oliveira2022rose/input/ontology.json",
+      "external_metadata": null,
+      "command_source": "examples/oliveira2022rose/README.md",
+      "effective_configuration": {
+        "base_iri": "https://example.org/directkg/examples/oliveira2022rose#",
+        "ontology_version_iri": null,
+        "iri_strategy": "name",
+        "input_policy": "tolerant",
+        "stereotype_policy": "allow-custom",
+        "inverse_properties": "all",
+        "stereotype_relation_naming": true,
+        "relation_labels": "source-only",
+        "material_property_chains": "none",
+        "dkgm_vocabulary": "import",
+        "language": null,
+        "omit_identifiers": false,
+        "metadata_file": null,
+        "provenance": "sidecar",
+        "effective_base_iri": "https://example.org/directkg/examples/oliveira2022rose#"
+      },
+      "exit_code": 3,
+      "outcome": "aborted",
+      "diagnostics_errors_warnings_info": [
+        1,
+        29,
+        66
+      ],
+      "artifacts": {
+        "diagnostics": {
+          "path": "examples/oliveira2022rose/baseline/ontology-diagnostics.json",
+          "bytes": 46420,
+          "sha256": "a19eb4d8738baa0d07ed4c9f58c41eb5900c6789971da17e507ba6e9c3c327ba"
+        }
+      },
+      "historical_evidence": {
+        "type": "committed captured artifacts",
+        "git_revision": "f29af98b8c9049061b1c2a6ef35ffe0488625034",
+        "committed_artifacts": {
+          "diagnostics": {
+            "path": "examples/oliveira2022rose/baseline/ontology-diagnostics.json",
+            "sha256": "a19eb4d8738baa0d07ed4c9f58c41eb5900c6789971da17e507ba6e9c3c327ba",
+            "git_blob": "47b4ff4a133c16fdd1bd8d7cfacb60bb3424edc3"
+          }
+        },
+        "exit_code": 3
+      }
+    },
+    {
+      "example": "oliveira2022rose",
+      "configuration": "best-effort-informed-id-metadata",
+      "execution_started": "2026-12-14T14:22:29.093007+01:00",
+      "source": "examples/oliveira2022rose/input/ontology.json",
+      "external_metadata": "examples/oliveira2022rose/input/metadata.yaml",
+      "command_source": "examples/oliveira2022rose/README.md",
+      "effective_configuration": {
+        "base_iri": "https://example.org/directkg/examples/oliveira2022rose#",
+        "ontology_version_iri": null,
+        "iri_strategy": "id",
+        "input_policy": "best-effort",
+        "stereotype_policy": "allow-custom",
+        "inverse_properties": "informed",
+        "stereotype_relation_naming": true,
+        "relation_labels": "generated",
+        "material_property_chains": "none",
+        "dkgm_vocabulary": "import",
+        "language": null,
+        "omit_identifiers": false,
+        "metadata_file": "examples/oliveira2022rose/input/metadata.yaml",
+        "provenance": "sidecar",
+        "effective_base_iri": "https://example.org/directkg/examples/oliveira2022rose#"
+      },
+      "exit_code": 1,
+      "outcome": "completed-with-errors",
+      "diagnostics_errors_warnings_info": [
+        1,
+        88,
+        144
+      ],
+      "artifacts": {
+        "ontology": {
+          "path": "examples/oliveira2022rose/best-effort-informed-id-metadata/ontology.ttl",
+          "bytes": 116196,
+          "sha256": "c1c5ee63659e9f48ba80156f809b3e623d775072a58448e8c6d72ba1c965f923"
+        },
+        "provenance": {
+          "path": "examples/oliveira2022rose/best-effort-informed-id-metadata/ontology.provenance.ttl",
+          "bytes": 3607,
+          "sha256": "ae1941936bc17e5fdd7f742ec91fdc2fa28d8f17355519656398217c4e043cca"
+        },
+        "diagnostics": {
+          "path": "examples/oliveira2022rose/best-effort-informed-id-metadata/ontology-diagnostics.json",
+          "bytes": 116031,
+          "sha256": "14dbd13dfa78a8c4ef802661039041138c8373b2f3ab98fe477178051bdc6175"
+        }
+      },
+      "historical_evidence": {
+        "type": "committed captured artifacts",
+        "git_revision": "f29af98b8c9049061b1c2a6ef35ffe0488625034",
+        "committed_artifacts": {
+          "ontology": {
+            "path": "examples/oliveira2022rose/best-effort-informed-id-metadata/ontology.ttl",
+            "sha256": "ead58fe3957822aa84d9e830f501296bd9604c85471a695a243a8acf4b175135",
+            "git_blob": "f3a9580bf1fd6e0187c6496cb986e8e4a85fb755"
+          },
+          "provenance": {
+            "path": "examples/oliveira2022rose/best-effort-informed-id-metadata/ontology.provenance.ttl",
+            "sha256": "bfaf45509144fcba3db4b1f0306179dcf3a81f797d954ddd637efcfb4548ff8e",
+            "git_blob": "914ad4f47bc1fc4085b1a3fb58b7dea66f5c31ae"
+          },
+          "diagnostics": {
+            "path": "examples/oliveira2022rose/best-effort-informed-id-metadata/ontology-diagnostics.json",
+            "sha256": "14dbd13dfa78a8c4ef802661039041138c8373b2f3ab98fe477178051bdc6175",
+            "git_blob": "ff7c5253e6530ec6b1ccb3b88f783542cbda907d"
+          }
+        },
+        "exit_code": 1
+      },
+      "ontology_triples": 2973,
+      "new_local_annotation_properties": [
+        {
+          "predicate": "http://purl.org/dc/terms/contributor",
+          "assertions": 5,
+          "property_types": [
+            "http://www.w3.org/2002/07/owl#AnnotationProperty"
+          ]
+        },
+        {
+          "predicate": "http://purl.org/dc/terms/license",
+          "assertions": 1,
+          "property_types": [
+            "http://www.w3.org/2002/07/owl#AnnotationProperty"
+          ]
+        },
+        {
+          "predicate": "http://purl.org/dc/terms/source",
+          "assertions": 1,
+          "property_types": [
+            "http://www.w3.org/2002/07/owl#AnnotationProperty"
+          ]
+        },
+        {
+          "predicate": "http://purl.org/dc/terms/title",
+          "assertions": 1,
+          "property_types": [
+            "http://www.w3.org/2002/07/owl#AnnotationProperty"
+          ]
+        },
+        {
+          "predicate": "http://www.w3.org/ns/dcat#keyword",
+          "assertions": 4,
+          "property_types": [
+            "http://www.w3.org/2002/07/owl#AnnotationProperty"
+          ]
+        },
+        {
+          "predicate": "http://www.w3.org/ns/dcat#landingPage",
+          "assertions": 1,
+          "property_types": [
+            "http://www.w3.org/2002/07/owl#AnnotationProperty"
+          ]
+        },
+        {
+          "predicate": "https://w3id.org/mod#acronym",
+          "assertions": 1,
+          "property_types": [
+            "http://www.w3.org/2002/07/owl#AnnotationProperty"
+          ]
+        }
+      ],
+      "qualified_object_cardinalities": 98,
+      "retained_data_cardinalities": 0,
+      "migrated_descriptions": 0,
+      "retained_generated_comments": 526,
+      "sidecar_triples": 52,
+      "provenance_activity": "urn:uuid:6fe164a8-d274-4289-8f94-2e7cbd4b7db1",
+      "provenance_checksum_values": {
+        "application/yaml": "26500ac5dd353c8d2539b38db641a084c04af0a2fc6897b9ca50df0229806408",
+        "application/json": "4d05dad4c4fb93d87bc0f5cf039dded6cf3124af437e57b89e0067bbdba6a9d5",
+        "text/turtle": "c1c5ee63659e9f48ba80156f809b3e623d775072a58448e8c6d72ba1c965f923"
+      }
+    },
+    {
+      "example": "oliveira2022rose",
+      "configuration": "require-known-stereotypes",
+      "execution_started": "2026-12-14T14:22:29.377081+01:00",
+      "source": "examples/oliveira2022rose/input/ontology.json",
+      "external_metadata": null,
+      "command_source": "examples/oliveira2022rose/README.md",
+      "effective_configuration": {
+        "base_iri": "https://example.org/directkg/examples/oliveira2022rose#",
+        "ontology_version_iri": null,
+        "iri_strategy": "name",
+        "input_policy": "tolerant",
+        "stereotype_policy": "require-known",
+        "inverse_properties": "all",
+        "stereotype_relation_naming": true,
+        "relation_labels": "source-only",
+        "material_property_chains": "none",
+        "dkgm_vocabulary": "import",
+        "language": null,
+        "omit_identifiers": false,
+        "metadata_file": null,
+        "provenance": "sidecar",
+        "effective_base_iri": "https://example.org/directkg/examples/oliveira2022rose#"
+      },
+      "exit_code": 3,
+      "outcome": "aborted",
+      "diagnostics_errors_warnings_info": [
+        1,
+        0,
+        0
+      ],
+      "artifacts": {
+        "diagnostics": {
+          "path": "examples/oliveira2022rose/require-known-stereotypes/ontology-diagnostics.json",
+          "bytes": 453,
+          "sha256": "7687fb5b95b4299a54b09ca038054688cb2a710fca8e56bd61d699fd00110d96"
+        }
+      },
+      "historical_evidence": {
+        "type": "committed captured artifacts",
+        "git_revision": "f29af98b8c9049061b1c2a6ef35ffe0488625034",
+        "committed_artifacts": {
+          "diagnostics": {
+            "path": "examples/oliveira2022rose/require-known-stereotypes/ontology-diagnostics.json",
+            "sha256": "7687fb5b95b4299a54b09ca038054688cb2a710fca8e56bd61d699fd00110d96",
+            "git_blob": "7c1e426332202b2f92490e729c3dbb3b7b3365bd"
+          }
+        },
+        "exit_code": 3
+      }
+    },
+    {
+      "example": "barcelos2026person-birth",
+      "configuration": "baseline",
+      "execution_started": "2026-12-14T14:22:29.515843+01:00",
+      "source": "examples/barcelos2026person-birth/input/ontology.json",
+      "external_metadata": null,
+      "command_source": "examples/barcelos2026person-birth/README.md",
+      "effective_configuration": {
+        "base_iri": "https://example.org/directkg/examples/barcelos2026person-birth#",
+        "ontology_version_iri": null,
+        "iri_strategy": "name",
+        "input_policy": "tolerant",
+        "stereotype_policy": "allow-custom",
+        "inverse_properties": "all",
+        "stereotype_relation_naming": true,
+        "relation_labels": "source-only",
+        "material_property_chains": "none",
+        "dkgm_vocabulary": "import",
+        "language": null,
+        "omit_identifiers": false,
+        "metadata_file": null,
+        "provenance": "sidecar",
+        "effective_base_iri": "https://example.org/directkg/examples/barcelos2026person-birth#"
+      },
+      "exit_code": 0,
+      "outcome": "completed",
+      "diagnostics_errors_warnings_info": [
+        0,
+        10,
+        44
+      ],
+      "artifacts": {
+        "ontology": {
+          "path": "examples/barcelos2026person-birth/baseline/ontology.ttl",
+          "bytes": 47062,
+          "sha256": "e4f9955d5a75a23b93b4f01a39094833e8054ba9f23fa5a90925d54ca64acc9a"
+        },
+        "provenance": {
+          "path": "examples/barcelos2026person-birth/baseline/ontology.provenance.ttl",
+          "bytes": 3281,
+          "sha256": "14f7f766cd9aa70c21466323e08ae16bbfa3f59bdd6b225650f3d2e66c910e97"
+        },
+        "diagnostics": {
+          "path": "examples/barcelos2026person-birth/baseline/ontology-diagnostics.json",
+          "bytes": 27573,
+          "sha256": "30a004c8a16c1007e2aa1c6312668c3c1d70af676a5f827234c9c1c802605d66"
+        }
+      },
+      "historical_evidence": {
+        "type": "committed captured artifacts",
+        "git_revision": "f29af98b8c9049061b1c2a6ef35ffe0488625034",
+        "committed_artifacts": {
+          "ontology": {
+            "path": "examples/barcelos2026person-birth/baseline/ontology.ttl",
+            "sha256": "a0e1f00d9f91f27d31c39311c79dfb533c4e120614c166eb88ba3dbdc8dd4c7f",
+            "git_blob": "cd7911a64162a465f1402c810842d1c3c10e485a"
+          },
+          "provenance": {
+            "path": "examples/barcelos2026person-birth/baseline/ontology.provenance.ttl",
+            "sha256": "f827f7c2b97fe4208b30821a78197887866d8366ce82ca61ef90c271f451bfc8",
+            "git_blob": "37459d38a888fd67a079e05d28f0266152acc546"
+          },
+          "diagnostics": {
+            "path": "examples/barcelos2026person-birth/baseline/ontology-diagnostics.json",
+            "sha256": "30a004c8a16c1007e2aa1c6312668c3c1d70af676a5f827234c9c1c802605d66",
+            "git_blob": "6bbd32286f5fba81b6dd15944e1a77ce561700ce"
+          }
+        },
+        "exit_code": 0
+      },
+      "ontology_triples": 1005,
+      "new_local_annotation_properties": [
+        {
+          "predicate": "http://purl.org/dc/terms/description",
+          "assertions": 18,
+          "property_types": [
+            "http://www.w3.org/2002/07/owl#AnnotationProperty"
+          ]
+        },
+        {
+          "predicate": "http://purl.org/dc/terms/identifier",
+          "assertions": 89,
+          "property_types": [
+            "http://www.w3.org/2002/07/owl#AnnotationProperty"
+          ]
+        }
+      ],
+      "qualified_object_cardinalities": 31,
+      "retained_data_cardinalities": 26,
+      "migrated_descriptions": 18,
+      "retained_generated_comments": 140,
+      "sidecar_triples": 45,
+      "provenance_activity": "urn:uuid:276ff165-a8b6-447f-a5a3-687a1e91bc6f",
+      "provenance_checksum_values": {
+        "application/json": "5f79ef4212672d38a8de890355879bda771bb60fcc92965efe4748b956218a08",
+        "text/turtle": "e4f9955d5a75a23b93b4f01a39094833e8054ba9f23fa5a90925d54ca64acc9a"
+      }
+    },
+    {
+      "example": "barcelos2026sex-and-gender",
+      "configuration": "baseline",
+      "execution_started": "2026-12-14T14:22:29.688353+01:00",
+      "source": "examples/barcelos2026sex-and-gender/input/ontology.json",
+      "external_metadata": null,
+      "command_source": "examples/barcelos2026sex-and-gender/README.md",
+      "effective_configuration": {
+        "base_iri": "https://example.org/directkg/examples/barcelos2026sex-and-gender#",
+        "ontology_version_iri": null,
+        "iri_strategy": "name",
+        "input_policy": "tolerant",
+        "stereotype_policy": "allow-custom",
+        "inverse_properties": "all",
+        "stereotype_relation_naming": true,
+        "relation_labels": "source-only",
+        "material_property_chains": "none",
+        "dkgm_vocabulary": "import",
+        "language": null,
+        "omit_identifiers": false,
+        "metadata_file": null,
+        "provenance": "sidecar",
+        "effective_base_iri": "https://example.org/directkg/examples/barcelos2026sex-and-gender#"
+      },
+      "exit_code": 0,
+      "outcome": "completed",
+      "diagnostics_errors_warnings_info": [
+        0,
+        136,
+        243
+      ],
+      "artifacts": {
+        "ontology": {
+          "path": "examples/barcelos2026sex-and-gender/baseline/ontology.ttl",
+          "bytes": 243979,
+          "sha256": "ec8641b1201fda5adc0ed42d75571e72410f50350d326bf7f0aa56ab56a878ba"
+        },
+        "provenance": {
+          "path": "examples/barcelos2026sex-and-gender/baseline/ontology.provenance.ttl",
+          "bytes": 3289,
+          "sha256": "ece4ae5de25bff8ea6584bb54ff760210c7f14d2f0a799728373df3e6d597ff4"
+        },
+        "diagnostics": {
+          "path": "examples/barcelos2026sex-and-gender/baseline/ontology-diagnostics.json",
+          "bytes": 203582,
+          "sha256": "0469ce9998bf57e8670a754eadbdd00073f006e5a22a928a88f69ee29cd05fbc"
+        }
+      },
+      "historical_evidence": {
+        "type": "committed captured artifacts",
+        "git_revision": "f29af98b8c9049061b1c2a6ef35ffe0488625034",
+        "committed_artifacts": {
+          "ontology": {
+            "path": "examples/barcelos2026sex-and-gender/baseline/ontology.ttl",
+            "sha256": "60f6766ed8dff6fdfd88c2c6d445baa52cabacef724edc090a4161f22e93aba8",
+            "git_blob": "f756d4264fb3e9bd9c47f57278a37d42022ff4d7"
+          },
+          "provenance": {
+            "path": "examples/barcelos2026sex-and-gender/baseline/ontology.provenance.ttl",
+            "sha256": "ba59ba98fab181f8f94418f628e5874a7820b422e5b20e279a213a4ea0980fd6",
+            "git_blob": "716e3eb5c82188bb3aa8c66b93035a9e466398a1"
+          },
+          "diagnostics": {
+            "path": "examples/barcelos2026sex-and-gender/baseline/ontology-diagnostics.json",
+            "sha256": "0469ce9998bf57e8670a754eadbdd00073f006e5a22a928a88f69ee29cd05fbc",
+            "git_blob": "e62d4b85433082d7d2c7b887dc09d69abc2d0723"
+          }
+        },
+        "exit_code": 0
+      },
+      "ontology_triples": 4493,
+      "new_local_annotation_properties": [
+        {
+          "predicate": "http://purl.org/dc/terms/description",
+          "assertions": 149,
+          "property_types": [
+            "http://www.w3.org/2002/07/owl#AnnotationProperty"
+          ]
+        },
+        {
+          "predicate": "http://purl.org/dc/terms/identifier",
+          "assertions": 313,
+          "property_types": [
+            "http://www.w3.org/2002/07/owl#AnnotationProperty"
+          ]
+        }
+      ],
+      "qualified_object_cardinalities": 149,
+      "retained_data_cardinalities": 7,
+      "migrated_descriptions": 149,
+      "retained_generated_comments": 828,
+      "sidecar_triples": 45,
+      "provenance_activity": "urn:uuid:d8a6593a-ef63-4520-b9b4-27d9f1c9411a",
+      "provenance_checksum_values": {
+        "application/json": "0a03dea2599744650118e4a74cafeff753c659ce9ed33fc46ed2e5dcd59e5622",
+        "text/turtle": "ec8641b1201fda5adc0ed42d75571e72410f50350d326bf7f0aa56ab56a878ba"
+      }
+    },
+    {
+      "example": "barcelos2026sex-and-gender",
+      "configuration": "no-dkgm-no-stereotype-naming",
+      "execution_started": "2026-12-14T14:22:29.995242+01:00",
+      "source": "examples/barcelos2026sex-and-gender/input/ontology.json",
+      "external_metadata": null,
+      "command_source": "examples/barcelos2026sex-and-gender/README.md",
+      "effective_configuration": {
+        "base_iri": "https://example.org/directkg/examples/barcelos2026sex-and-gender#",
+        "ontology_version_iri": null,
+        "iri_strategy": "name",
+        "input_policy": "tolerant",
+        "stereotype_policy": "allow-custom",
+        "inverse_properties": "all",
+        "stereotype_relation_naming": false,
+        "relation_labels": "source-only",
+        "material_property_chains": "none",
+        "dkgm_vocabulary": "none",
+        "language": null,
+        "omit_identifiers": false,
+        "metadata_file": null,
+        "provenance": "sidecar",
+        "effective_base_iri": "https://example.org/directkg/examples/barcelos2026sex-and-gender#"
+      },
+      "exit_code": 0,
+      "outcome": "completed",
+      "diagnostics_errors_warnings_info": [
+        0,
+        148,
+        243
+      ],
+      "artifacts": {
+        "ontology": {
+          "path": "examples/barcelos2026sex-and-gender/no-dkgm-no-stereotype-naming/ontology.ttl",
+          "bytes": 244985,
+          "sha256": "1c4a4f50d58ed3d9fbe57df3d2b95e25838ac15a5e167cb3e118c188f16f225d"
+        },
+        "provenance": {
+          "path": "examples/barcelos2026sex-and-gender/no-dkgm-no-stereotype-naming/ontology.provenance.ttl",
+          "bytes": 3288,
+          "sha256": "5b0bacc224fc3f1274932caba2f6fd934a8cc7bbcae04fa51e4643e382190653"
+        },
+        "diagnostics": {
+          "path": "examples/barcelos2026sex-and-gender/no-dkgm-no-stereotype-naming/ontology-diagnostics.json",
+          "bytes": 209167,
+          "sha256": "108820d17b5a0eebd53232b88d944a2ef7bccb5477cae1c4a3941c56cdd3efea"
+        }
+      },
+      "historical_evidence": {
+        "type": "committed captured artifacts",
+        "git_revision": "f29af98b8c9049061b1c2a6ef35ffe0488625034",
+        "committed_artifacts": {
+          "ontology": {
+            "path": "examples/barcelos2026sex-and-gender/no-dkgm-no-stereotype-naming/ontology.ttl",
+            "sha256": "b9f38e6b775a116571ee4bb2a1ada8baff5350e4fc4bcc8e6167a85d1ece5ff3",
+            "git_blob": "8979c77d0d6715a5f81df9c948a5267b6471b4e7"
+          },
+          "provenance": {
+            "path": "examples/barcelos2026sex-and-gender/no-dkgm-no-stereotype-naming/ontology.provenance.ttl",
+            "sha256": "940680b9f7178aa990c124a5566565e46de1eed63bd888879d2e1e47cf8813ee",
+            "git_blob": "fc8c51e669589e6257f958d6471f99953e808aa4"
+          },
+          "diagnostics": {
+            "path": "examples/barcelos2026sex-and-gender/no-dkgm-no-stereotype-naming/ontology-diagnostics.json",
+            "sha256": "108820d17b5a0eebd53232b88d944a2ef7bccb5477cae1c4a3941c56cdd3efea",
+            "git_blob": "75eeab73fa5cc91d6c7b2fc900a3d98d0eba75c4"
+          }
+        },
+        "exit_code": 0
+      },
+      "ontology_triples": 4493,
+      "new_local_annotation_properties": [
+        {
+          "predicate": "http://purl.org/dc/terms/description",
+          "assertions": 149,
+          "property_types": [
+            "http://www.w3.org/2002/07/owl#AnnotationProperty"
+          ]
+        },
+        {
+          "predicate": "http://purl.org/dc/terms/identifier",
+          "assertions": 313,
+          "property_types": [
+            "http://www.w3.org/2002/07/owl#AnnotationProperty"
+          ]
+        }
+      ],
+      "qualified_object_cardinalities": 149,
+      "retained_data_cardinalities": 7,
+      "migrated_descriptions": 149,
+      "retained_generated_comments": 828,
+      "sidecar_triples": 45,
+      "provenance_activity": "urn:uuid:e90d8719-25ba-488d-8f8f-10a6826e6af5",
+      "provenance_checksum_values": {
+        "application/json": "0a03dea2599744650118e4a74cafeff753c659ce9ed33fc46ed2e5dcd59e5622",
+        "text/turtle": "1c4a4f50d58ed3d9fbe57df3d2b95e25838ac15a5e167cb3e118c188f16f225d"
+      }
+    }
+  ],
+  "verified_totals": {
+    "outcomes": {
+      "completed": 5,
+      "aborted": 4,
+      "completed-with-errors": 2
+    },
+    "artifact_inventory": {
+      "ontology": 7,
+      "diagnostics": 11,
+      "stdout": 11,
+      "stderr": 11,
+      "command": 11,
+      "configuration": 11,
+      "provenance": 5
+    },
+    "totals": {
+      "qualified_object_restrictions": 512,
+      "datatype_restrictions": 40,
+      "migrated_descriptions": 316,
+      "retained_generated_comments": 2859,
+      "historical_provenance_checksums_verified": 11,
+      "current_provenance_checksums_verified": 11
+    }
+  },
+  "pinned_dkgm": {
+    "path": "vocabulary/versioned/dkgm-vocabulary-v0.1.4.ttl",
+    "sha256": "9b9f090980adbbea23f348f0036f58121cb5ce2841061e51d6dac05b5088ec8b",
+    "git_revision": "938e014b35ed6775ace08ecbcace0968e758ea60",
+    "version_iri": "https://w3id.org/directkg/vocab/dkgm/0.1.4",
+    "import_iri": "https://w3id.org/directkg/vocab/dkgm"
+  },
+  "owl2_dl_profiles": {
+    "tool": "OWL API 4.5.29 OWL2DLProfile",
+    "java": "OpenJDK 21.0.13.1 (observed)",
+    "pinned_dkgm_undeclared_annotation_properties": [
+      "http://purl.org/dc/terms/bibliographicCitation",
+      "http://purl.org/dc/terms/created",
+      "http://purl.org/dc/terms/creator",
+      "http://purl.org/dc/terms/description",
+      "http://purl.org/dc/terms/license",
+      "http://purl.org/dc/terms/modified",
+      "http://purl.org/dc/terms/title",
+      "http://purl.org/vocab/vann/preferredNamespacePrefix",
+      "http://purl.org/vocab/vann/preferredNamespaceUri",
+      "http://www.w3.org/2004/02/skos/core#definition",
+      "http://www.w3.org/2004/02/skos/core#example",
+      "http://www.w3.org/2004/02/skos/core#scopeNote",
+      "http://www.w3.org/ns/dcat#keyword",
+      "http://www.w3.org/ns/dcat#landingPage"
+    ],
+    "checks": [
+      {
+        "case": "introductory-getting-started|ontology|historical",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 0,
+        "kinds_by_origin": {},
+        "example_configuration": "introductory-getting-started",
+        "role": "ontology",
+        "era": "historical"
+      },
+      {
+        "case": "introductory-getting-started|ontology|historical",
+        "mode": "closure",
+        "closure_size": 2,
+        "violations": 32,
+        "kinds_by_origin": {
+          "import/UseOfUndeclaredAnnotationProperty": 32
+        },
+        "example_configuration": "introductory-getting-started",
+        "role": "ontology",
+        "era": "historical"
+      },
+      {
+        "case": "introductory-getting-started|ontology|current",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 0,
+        "kinds_by_origin": {},
+        "example_configuration": "introductory-getting-started",
+        "role": "ontology",
+        "era": "current"
+      },
+      {
+        "case": "introductory-getting-started|ontology|current",
+        "mode": "closure",
+        "closure_size": 2,
+        "violations": 32,
+        "kinds_by_origin": {
+          "import/UseOfUndeclaredAnnotationProperty": 32
+        },
+        "example_configuration": "introductory-getting-started",
+        "role": "ontology",
+        "era": "current"
+      },
+      {
+        "case": "binary-relation-primary|ontology|historical",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 4,
+        "kinds_by_origin": {
+          "root/UseOfUndeclaredAnnotationProperty": 4
+        },
+        "example_configuration": "binary-relation-primary",
+        "role": "ontology",
+        "era": "historical"
+      },
+      {
+        "case": "binary-relation-primary|ontology|historical",
+        "mode": "closure",
+        "closure_size": 2,
+        "violations": 36,
+        "kinds_by_origin": {
+          "import/UseOfUndeclaredAnnotationProperty": 32,
+          "root/UseOfUndeclaredAnnotationProperty": 4
+        },
+        "example_configuration": "binary-relation-primary",
+        "role": "ontology",
+        "era": "historical"
+      },
+      {
+        "case": "binary-relation-primary|ontology|current",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 0,
+        "kinds_by_origin": {},
+        "example_configuration": "binary-relation-primary",
+        "role": "ontology",
+        "era": "current"
+      },
+      {
+        "case": "binary-relation-primary|ontology|current",
+        "mode": "closure",
+        "closure_size": 2,
+        "violations": 32,
+        "kinds_by_origin": {
+          "import/UseOfUndeclaredAnnotationProperty": 32
+        },
+        "example_configuration": "binary-relation-primary",
+        "role": "ontology",
+        "era": "current"
+      },
+      {
+        "case": "barcelos2024resiliont-best-effort-named-inverses|ontology|historical",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 132,
+        "kinds_by_origin": {
+          "root/UseOfUndeclaredAnnotationProperty": 132
+        },
+        "example_configuration": "barcelos2024resiliont-best-effort-named-inverses",
+        "role": "ontology",
+        "era": "historical"
+      },
+      {
+        "case": "barcelos2024resiliont-best-effort-named-inverses|ontology|historical",
+        "mode": "closure",
+        "closure_size": 2,
+        "violations": 164,
+        "kinds_by_origin": {
+          "import/UseOfUndeclaredAnnotationProperty": 32,
+          "root/UseOfUndeclaredAnnotationProperty": 132
+        },
+        "example_configuration": "barcelos2024resiliont-best-effort-named-inverses",
+        "role": "ontology",
+        "era": "historical"
+      },
+      {
+        "case": "barcelos2024resiliont-best-effort-named-inverses|ontology|current",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 0,
+        "kinds_by_origin": {},
+        "example_configuration": "barcelos2024resiliont-best-effort-named-inverses",
+        "role": "ontology",
+        "era": "current"
+      },
+      {
+        "case": "barcelos2024resiliont-best-effort-named-inverses|ontology|current",
+        "mode": "closure",
+        "closure_size": 2,
+        "violations": 32,
+        "kinds_by_origin": {
+          "import/UseOfUndeclaredAnnotationProperty": 32
+        },
+        "example_configuration": "barcelos2024resiliont-best-effort-named-inverses",
+        "role": "ontology",
+        "era": "current"
+      },
+      {
+        "case": "barcelos2024resiliont-best-effort-named-inverses|provenance|historical",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 28,
+        "kinds_by_origin": {
+          "root/UseOfUndeclaredAnnotationProperty": 20,
+          "root/UseOfUndeclaredClass": 8
+        },
+        "example_configuration": "barcelos2024resiliont-best-effort-named-inverses",
+        "role": "provenance",
+        "era": "historical"
+      },
+      {
+        "case": "barcelos2024resiliont-best-effort-named-inverses|provenance|current",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 0,
+        "kinds_by_origin": {},
+        "example_configuration": "barcelos2024resiliont-best-effort-named-inverses",
+        "role": "provenance",
+        "era": "current"
+      },
+      {
+        "case": "oliveira2022rose-best-effort-informed-id-metadata|ontology|historical",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 14,
+        "kinds_by_origin": {
+          "root/UseOfUndeclaredAnnotationProperty": 14
+        },
+        "example_configuration": "oliveira2022rose-best-effort-informed-id-metadata",
+        "role": "ontology",
+        "era": "historical"
+      },
+      {
+        "case": "oliveira2022rose-best-effort-informed-id-metadata|ontology|historical",
+        "mode": "closure",
+        "closure_size": 2,
+        "violations": 46,
+        "kinds_by_origin": {
+          "import/UseOfUndeclaredAnnotationProperty": 32,
+          "root/UseOfUndeclaredAnnotationProperty": 14
+        },
+        "example_configuration": "oliveira2022rose-best-effort-informed-id-metadata",
+        "role": "ontology",
+        "era": "historical"
+      },
+      {
+        "case": "oliveira2022rose-best-effort-informed-id-metadata|ontology|current",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 0,
+        "kinds_by_origin": {},
+        "example_configuration": "oliveira2022rose-best-effort-informed-id-metadata",
+        "role": "ontology",
+        "era": "current"
+      },
+      {
+        "case": "oliveira2022rose-best-effort-informed-id-metadata|ontology|current",
+        "mode": "closure",
+        "closure_size": 2,
+        "violations": 32,
+        "kinds_by_origin": {
+          "import/UseOfUndeclaredAnnotationProperty": 32
+        },
+        "example_configuration": "oliveira2022rose-best-effort-informed-id-metadata",
+        "role": "ontology",
+        "era": "current"
+      },
+      {
+        "case": "oliveira2022rose-best-effort-informed-id-metadata|provenance|historical",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 35,
+        "kinds_by_origin": {
+          "root/UseOfUndeclaredAnnotationProperty": 25,
+          "root/UseOfUndeclaredClass": 10
+        },
+        "example_configuration": "oliveira2022rose-best-effort-informed-id-metadata",
+        "role": "provenance",
+        "era": "historical"
+      },
+      {
+        "case": "oliveira2022rose-best-effort-informed-id-metadata|provenance|current",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 0,
+        "kinds_by_origin": {},
+        "example_configuration": "oliveira2022rose-best-effort-informed-id-metadata",
+        "role": "provenance",
+        "era": "current"
+      },
+      {
+        "case": "barcelos2026person-birth-baseline|ontology|historical",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 89,
+        "kinds_by_origin": {
+          "root/UseOfUndeclaredAnnotationProperty": 89
+        },
+        "example_configuration": "barcelos2026person-birth-baseline",
+        "role": "ontology",
+        "era": "historical"
+      },
+      {
+        "case": "barcelos2026person-birth-baseline|ontology|historical",
+        "mode": "closure",
+        "closure_size": 2,
+        "violations": 121,
+        "kinds_by_origin": {
+          "import/UseOfUndeclaredAnnotationProperty": 32,
+          "root/UseOfUndeclaredAnnotationProperty": 89
+        },
+        "example_configuration": "barcelos2026person-birth-baseline",
+        "role": "ontology",
+        "era": "historical"
+      },
+      {
+        "case": "barcelos2026person-birth-baseline|ontology|current",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 0,
+        "kinds_by_origin": {},
+        "example_configuration": "barcelos2026person-birth-baseline",
+        "role": "ontology",
+        "era": "current"
+      },
+      {
+        "case": "barcelos2026person-birth-baseline|ontology|current",
+        "mode": "closure",
+        "closure_size": 2,
+        "violations": 32,
+        "kinds_by_origin": {
+          "import/UseOfUndeclaredAnnotationProperty": 32
+        },
+        "example_configuration": "barcelos2026person-birth-baseline",
+        "role": "ontology",
+        "era": "current"
+      },
+      {
+        "case": "barcelos2026person-birth-baseline|provenance|historical",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 28,
+        "kinds_by_origin": {
+          "root/UseOfUndeclaredAnnotationProperty": 20,
+          "root/UseOfUndeclaredClass": 8
+        },
+        "example_configuration": "barcelos2026person-birth-baseline",
+        "role": "provenance",
+        "era": "historical"
+      },
+      {
+        "case": "barcelos2026person-birth-baseline|provenance|current",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 0,
+        "kinds_by_origin": {},
+        "example_configuration": "barcelos2026person-birth-baseline",
+        "role": "provenance",
+        "era": "current"
+      },
+      {
+        "case": "barcelos2026sex-and-gender-baseline|ontology|historical",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 321,
+        "kinds_by_origin": {
+          "root/UseOfUndeclaredAnnotationProperty": 313,
+          "root/UseOfUndeclaredObjectProperty": 8
+        },
+        "example_configuration": "barcelos2026sex-and-gender-baseline",
+        "role": "ontology",
+        "era": "historical"
+      },
+      {
+        "case": "barcelos2026sex-and-gender-baseline|ontology|historical",
+        "mode": "closure",
+        "closure_size": 2,
+        "violations": 345,
+        "kinds_by_origin": {
+          "import/UseOfUndeclaredAnnotationProperty": 32,
+          "root/UseOfUndeclaredAnnotationProperty": 313
+        },
+        "example_configuration": "barcelos2026sex-and-gender-baseline",
+        "role": "ontology",
+        "era": "historical"
+      },
+      {
+        "case": "barcelos2026sex-and-gender-baseline|ontology|current",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 8,
+        "kinds_by_origin": {
+          "root/UseOfUndeclaredObjectProperty": 8
+        },
+        "example_configuration": "barcelos2026sex-and-gender-baseline",
+        "role": "ontology",
+        "era": "current"
+      },
+      {
+        "case": "barcelos2026sex-and-gender-baseline|ontology|current",
+        "mode": "closure",
+        "closure_size": 2,
+        "violations": 32,
+        "kinds_by_origin": {
+          "import/UseOfUndeclaredAnnotationProperty": 32
+        },
+        "example_configuration": "barcelos2026sex-and-gender-baseline",
+        "role": "ontology",
+        "era": "current"
+      },
+      {
+        "case": "barcelos2026sex-and-gender-baseline|provenance|historical",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 28,
+        "kinds_by_origin": {
+          "root/UseOfUndeclaredAnnotationProperty": 20,
+          "root/UseOfUndeclaredClass": 8
+        },
+        "example_configuration": "barcelos2026sex-and-gender-baseline",
+        "role": "provenance",
+        "era": "historical"
+      },
+      {
+        "case": "barcelos2026sex-and-gender-baseline|provenance|current",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 0,
+        "kinds_by_origin": {},
+        "example_configuration": "barcelos2026sex-and-gender-baseline",
+        "role": "provenance",
+        "era": "current"
+      },
+      {
+        "case": "barcelos2026sex-and-gender-no-dkgm-no-stereotype-naming|ontology|historical",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 313,
+        "kinds_by_origin": {
+          "root/UseOfUndeclaredAnnotationProperty": 313
+        },
+        "example_configuration": "barcelos2026sex-and-gender-no-dkgm-no-stereotype-naming",
+        "role": "ontology",
+        "era": "historical"
+      },
+      {
+        "case": "barcelos2026sex-and-gender-no-dkgm-no-stereotype-naming|ontology|current",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 0,
+        "kinds_by_origin": {},
+        "example_configuration": "barcelos2026sex-and-gender-no-dkgm-no-stereotype-naming",
+        "role": "ontology",
+        "era": "current"
+      },
+      {
+        "case": "barcelos2026sex-and-gender-no-dkgm-no-stereotype-naming|provenance|historical",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 28,
+        "kinds_by_origin": {
+          "root/UseOfUndeclaredAnnotationProperty": 20,
+          "root/UseOfUndeclaredClass": 8
+        },
+        "example_configuration": "barcelos2026sex-and-gender-no-dkgm-no-stereotype-naming",
+        "role": "provenance",
+        "era": "historical"
+      },
+      {
+        "case": "barcelos2026sex-and-gender-no-dkgm-no-stereotype-naming|provenance|current",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 0,
+        "kinds_by_origin": {},
+        "example_configuration": "barcelos2026sex-and-gender-no-dkgm-no-stereotype-naming",
+        "role": "provenance",
+        "era": "current"
+      },
+      {
+        "case": "dkgm-0.1.4|vocabulary|pinned",
+        "mode": "asserted",
+        "closure_size": 1,
+        "violations": 32,
+        "kinds_by_origin": {
+          "root/UseOfUndeclaredAnnotationProperty": 32
+        },
+        "example_configuration": "dkgm-0.1.4",
+        "role": "vocabulary",
+        "era": "pinned"
+      }
+    ]
+  }
+}

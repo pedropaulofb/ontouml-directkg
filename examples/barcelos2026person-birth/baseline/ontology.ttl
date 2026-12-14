@@ -5,6 +5,10 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
+dcterms:description a owl:AnnotationProperty .
+
+dcterms:identifier a owl:AnnotationProperty .
+
 <https://example.org/directkg/examples/barcelos2026person-birth> a owl:Ontology ;
     rdfs:label "Health-RI Ontology" ;
     owl:imports <https://w3id.org/directkg/vocab/dkgm> .
@@ -376,11 +380,11 @@
 
 :Singleton_Birth a owl:Class ;
     rdfs:label "Singleton Birth" ;
-    dcterms:identifier "EiY5WTmAUygefi52" ;
-    rdfs:comment """Scope: definition of Singleton Birth and its distinction from Multiple Birth Component.
+    dcterms:description """Scope: definition of Singleton Birth and its distinction from Multiple Birth Component.
 
-Singleton Birth is a Single Birth that is not a component of any Multiple Birth (i.e., a standalone delivery of exactly one offspring). Singleton Birth and Multiple Birth Component form a Disjoint and Covering partition of Single Birth (“single birth type”), so every Single Birth is exactly one of these two specializations.""",
-        "OntoUML class isAbstract: false."@en,
+Singleton Birth is a Single Birth that is not a component of any Multiple Birth (i.e., a standalone delivery of exactly one offspring). Singleton Birth and Multiple Birth Component form a Disjoint and Covering partition of Single Birth (“single birth type”), so every Single Birth is exactly one of these two specializations.""" ;
+    dcterms:identifier "EiY5WTmAUygefi52" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf :Single_Birth ;
     owl:disjointWith :Address,
@@ -558,15 +562,16 @@ Singleton Birth is a Single Birth that is not a component of any Multiple Birth 
 
 :Birth_Place a owl:Class ;
     rdfs:label "Birth Place" ;
-    dcterms:identifier "AsiCWTmAUygefiio" ;
-    rdfs:comment """Birth Place is a historical role played by an Addressable Place when it is the location of a Birth event. It classifies a place according to its participation as the site where a Birth occurs.
+    dcterms:description """Birth Place is a historical role played by an Addressable Place when it is the location of a Birth event. It classifies a place according to its participation as the site where a Birth occurs.
 
-In this model, each Birth is characterized by exactly one Birth Place, while an Addressable Place may play the Birth Place role for one or more Births (potentially across different times).""",
-        "OntoUML class isAbstract: false."@en,
+In this model, each Birth is characterized by exactly one Birth Place, while an Addressable Place may play the Birth Place role for one or more Births (potentially across different times).""" ;
+    dcterms:identifier "AsiCWTmAUygefiio" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Birth ;
             owl:onProperty :inverseOfHappened_in ],
         :Addressable_Place ;
     owl:disjointWith :Date,
@@ -578,11 +583,11 @@ In this model, each Birth is characterized by exactly one Birth Place, while an 
 
 :Karyotypic_Female_sex_Person a owl:Class ;
     rdfs:label "Karyotypic Female-sex Person" ;
-    dcterms:identifier "KIdusemAUygeIx74" ;
-    rdfs:comment """A person whose karyotypical sex is female, determined by the sex chromosome complement. This class classifies persons by karyotype only and does not depend on phenotypic traits or on any sex assigned or assessed at birth or later.
+    dcterms:description """A person whose karyotypical sex is female, determined by the sex chromosome complement. This class classifies persons by karyotype only and does not depend on phenotypic traits or on any sex assigned or assessed at birth or later.
 
-Karyotypic Female-sex Person subsumes both Regular Karyotypical Female Person and Variant Karyotypical Female Person, which are categorized as female in the model. It is exclusive with Karyotypic Male-sex Person within the karyotypical-sex classification of persons.""",
-        "OntoUML class isAbstract: false."@en,
+Karyotypic Female-sex Person subsumes both Regular Karyotypical Female Person and Variant Karyotypical Female Person, which are categorized as female in the model. It is exclusive with Karyotypic Male-sex Person within the karyotypical-sex classification of persons.""" ;
+    dcterms:identifier "KIdusemAUygeIx74" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     owl:disjointWith :Date,
@@ -592,39 +597,76 @@ Karyotypic Female-sex Person subsumes both Regular Karyotypical Female Person an
 
 :Addressable_Place a owl:Class ;
     rdfs:label "Addressable Place" ;
-    dcterms:identifier "Zw9yWTmAUygefikD" ;
-    rdfs:comment """Addressable Place is a place considered specifically under the aspect of being addressable, that is, being the target of an Address used to refer to it in a stable and communicable way.
+    dcterms:description """Addressable Place is a place considered specifically under the aspect of being addressable, that is, being the target of an Address used to refer to it in a stable and communicable way.
 
-Each Addressable Place is characterized by one or more Addresses, and an Address may characterize one or more Addressable Places, reflecting that the same address information can be applied to multiple places when they are treated as addressable within the same addressing context.""",
-        "OntoUML class isAbstract: false."@en,
+Each Addressable Place is characterized by one or more Addresses, and an Address may characterize one or more Addressable Places, reflecting that the same address information can be applied to multiple places when they are treated as addressable within the same addressing context.""" ;
+    dcterms:identifier "Zw9yWTmAUygefikD" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Address ;
             owl:onProperty :inverseOfIs_address_of ] ;
     owl:disjointWith :Date,
         :Multiple_Birth,
         :Multiple_Birth_Component .
 
+:Karyotypic_Male_sex_Person a owl:Class ;
+    rdfs:label "Karyotypic Male-sex Person" ;
+    dcterms:description """A person whose karyotypical sex is male, determined by the sex chromosome complement. This class classifies persons by karyotype only and does not depend on phenotypic traits or on any sex assigned or assessed at birth or later.
+
+Karyotypic Male-sex Person subsumes both Regular Karyotypical Male Person and Variant Karyotypical Male Person, which are categorized as male in the model. It is exclusive with Karyotypic Female-sex Person within the karyotypical-sex classification of persons.""" ;
+    dcterms:identifier "tH1usemAUygeIx7d" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en .
+
+:Genetic_Mother a owl:Class ;
+    rdfs:label "Genetic Mother" ;
+    dcterms:description """Genetic Mother is a role played by a Person who is the genetic (maternal) parent of another Person (the offspring). In this model, each Person is related to exactly one Genetic Mother, while the same Genetic Mother may be related to one or more Persons, typically via Birth Biological Provenance.
+
+Genetic Motherhood captures biological/genetic parentage (not legal or social parentage) and is distinct from the Gestational Carrier role, which concerns gestation. Modeling constraint: Genetic Mother is specialized from Karyotypic Female-sex Person, reflecting an explicit restriction adopted in this model.""" ;
+    dcterms:identifier "UlmxHJmAUygeKxvI" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Person ;
+            owl:onProperty :is_genetic_mother_of ],
+        [ a owl:Restriction ;
+            owl:onClass :Birth_Biological_Provenance ;
+            owl:onProperty :has_genetic_mother ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        :Karyotypic_Female_sex_Person ;
+    owl:disjointWith :Date,
+        :Month,
+        :Multiple_Birth,
+        :Multiple_Birth_Component .
+
 :Birth a owl:Class ;
     rdfs:label "Birth" ;
-    dcterms:identifier "6RcBHJmAUygeKxim" ;
-    rdfs:comment """Birth is an event in which one or more Persons come into existence (i.e., are created by the birth occurrence). It is specialized into Single Birth and Multiple Birth while preserving the same modeling patterns for participants and location. Each Birth occurs at exactly one Birth Place and involves exactly one Gestational Carrier, while a Birth Place or Gestational Carrier may be related to one or more Births.
+    dcterms:description """Birth is an event in which one or more Persons come into existence (i.e., are created by the birth occurrence). It is specialized into Single Birth and Multiple Birth while preserving the same modeling patterns for participants and location. Each Birth occurs at exactly one Birth Place and involves exactly one Gestational Carrier, while a Birth Place or Gestational Carrier may be related to one or more Births.
 
-A Multiple Birth aggregates at least two Multiple Birth Components. Each Multiple Birth Component belongs to exactly one Multiple Birth and is modeled as a kind of Single Birth, recording a required birth position and supporting start/end timestamps for the component occurrence.""",
-        "OntoUML class isAbstract: false."@en,
+A Multiple Birth aggregates at least two Multiple Birth Components. Each Multiple Birth Component belongs to exactly one Multiple Birth and is modeled as a kind of Single Birth, recording a required birth position and supporting start/end timestamps for the component occurrence.""" ;
+    dcterms:identifier "6RcBHJmAUygeKxim" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Class ;
             owl:unionOf ( :Single_Birth :Multiple_Birth ) ],
         [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inverseOfParticipates_in ],
+            owl:onClass :Birth_Place ;
+            owl:onProperty :happened_in ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :happened_in ],
+            owl:onClass :Person ;
+            owl:onProperty :is_born_in_Birth ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :is_born_in_Birth ] ;
+            owl:onClass :Gestational_Carrier ;
+            owl:onProperty :inverseOfParticipates_in ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ] ;
     owl:disjointWith :Address,
         :Addressable_Place,
         :Birth_Biological_Provenance,
@@ -639,63 +681,36 @@ A Multiple Birth aggregates at least two Multiple Birth Components. Each Multipl
         :OffsetDateTime,
         :Person .
 
-:Genetic_Mother a owl:Class ;
-    rdfs:label "Genetic Mother" ;
-    dcterms:identifier "UlmxHJmAUygeKxvI" ;
-    rdfs:comment """Genetic Mother is a role played by a Person who is the genetic (maternal) parent of another Person (the offspring). In this model, each Person is related to exactly one Genetic Mother, while the same Genetic Mother may be related to one or more Persons, typically via Birth Biological Provenance.
-
-Genetic Motherhood captures biological/genetic parentage (not legal or social parentage) and is distinct from the Gestational Carrier role, which concerns gestation. Modeling constraint: Genetic Mother is specialized from Karyotypic Female-sex Person, reflecting an explicit restriction adopted in this model.""",
-        "OntoUML class isAbstract: false."@en,
-        "OntoUML class isDerived: false."@en,
-        "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :has_genetic_mother ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :is_genetic_mother_of ],
-        :Karyotypic_Female_sex_Person ;
-    owl:disjointWith :Date,
-        :Month,
-        :Multiple_Birth,
-        :Multiple_Birth_Component .
-
-:Karyotypic_Male_sex_Person a owl:Class ;
-    rdfs:label "Karyotypic Male-sex Person" ;
-    dcterms:identifier "tH1usemAUygeIx7d" ;
-    rdfs:comment """A person whose karyotypical sex is male, determined by the sex chromosome complement. This class classifies persons by karyotype only and does not depend on phenotypic traits or on any sex assigned or assessed at birth or later.
-
-Karyotypic Male-sex Person subsumes both Regular Karyotypical Male Person and Variant Karyotypical Male Person, which are categorized as male in the model. It is exclusive with Karyotypic Female-sex Person within the karyotypical-sex classification of persons.""",
-        "OntoUML class isAbstract: false."@en,
-        "OntoUML class isDerived: false."@en,
-        "OntoUML class isExtensional: false."@en .
-
 :Single_Birth a owl:Class ;
     rdfs:label "Single Birth" ;
-    dcterms:identifier "4j7RWTmAUygefix_" ;
-    rdfs:comment """Scope: definition of Single Birth, temporal attributes, and offspring linkage.
+    dcterms:description """Scope: definition of Single Birth, temporal attributes, and offspring linkage.
 
 Single Birth is a Birth event that results in the delivery of exactly one offspring (Person). It has start and end attributes typed as OffsetDateTime (multiplicity 1 each).
 
 A Single Birth is associated with exactly one Person via offspring (1), and each Person is linked to exactly one Single Birth (1). Single Birth is partitioned into:
 - Singleton Birth (standalone single birth), and
-- Multiple Birth Component (single birth occurring as part of a Multiple Birth).""",
-        "OntoUML class isAbstract: false."@en,
+- Multiple Birth Component (single birth occurring as part of a Multiple Birth).""" ;
+    dcterms:identifier "4j7RWTmAUygefix_" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :end_Single_Birth ],
+            owl:onClass :Person ;
+            owl:onProperty :inverseOfIs_born_in_Person ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inverseOfIs_born_in_Person ],
+            owl:minQualifiedCardinality "2"^^xsd:nonNegativeInteger ;
+            owl:onClass :Multiple_Birth_Component ;
+            owl:onProperty :inverseOfIs_component_of ],
+        [ a owl:Restriction ;
+            owl:onClass :OffsetDateTime ;
+            owl:onProperty :end_Single_Birth ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Class ;
             owl:unionOf ( :Singleton_Birth :Multiple_Birth_Component ) ],
         [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :start_Single_Birth ],
-        [ a owl:Restriction ;
-            owl:minCardinality "2"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inverseOfIs_component_of ],
+            owl:onClass :OffsetDateTime ;
+            owl:onProperty :start_Single_Birth ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         :Birth ;
     owl:disjointWith :Address,
         :Addressable_Place,
@@ -714,50 +729,33 @@ A Single Birth is associated with exactly one Person via offspring (1), and each
 
 :Genetic_Father a owl:Class ;
     rdfs:label "Genetic Father" ;
-    dcterms:identifier "sbGxHJmAUygeKxu9" ;
-    rdfs:comment """Genetic Father is a role played by a Person who is the genetic (paternal) parent of another Person (the offspring). In this model, each Person is related to exactly one Genetic Father, while the same Genetic Father may be related to one or more Persons, typically via Birth Biological Provenance.
+    dcterms:description """Genetic Father is a role played by a Person who is the genetic (paternal) parent of another Person (the offspring). In this model, each Person is related to exactly one Genetic Father, while the same Genetic Father may be related to one or more Persons, typically via Birth Biological Provenance.
 
-Genetic Fatherhood captures biological/genetic parentage (not legal or social parentage). Modeling constraint: Genetic Father is specialized from Karyotypic Male-sex Person, reflecting an explicit restriction adopted in this model.""",
-        "OntoUML class isAbstract: false."@en,
+Genetic Fatherhood captures biological/genetic parentage (not legal or social parentage). Modeling constraint: Genetic Father is specialized from Karyotypic Male-sex Person, reflecting an explicit restriction adopted in this model.""" ;
+    dcterms:identifier "sbGxHJmAUygeKxu9" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Person ;
             owl:onProperty :is_genetic_father_of ],
         [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :has_genetic_father ],
+            owl:onClass :Birth_Biological_Provenance ;
+            owl:onProperty :has_genetic_father ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         :Karyotypic_Male_sex_Person ;
     owl:disjointWith :Date .
 
-:Gestational_Carrier a owl:Class ;
-    rdfs:label "Gestational Carrier" ;
-    dcterms:identifier "tVntmTmAUygefhRS" ;
-    rdfs:comment """Gestational Carrier (historical role) is the role played by a Person who carried the pregnancy/gestation that culminated in a Birth.
-
-In this model, each Birth is associated with exactly one Gestational Carrier, and each Gestational Carrier is associated with one or more Births. Gestational Carrier is linked to Birth Biological Provenance via participation in that relator (each provenance is associated with exactly one Gestational Carrier, and each Gestational Carrier is linked to one or more provenances).
-
-Model assumption: only karyotypic female-sex persons can instantiate Gestational Carrier.""",
-        "OntoUML class isAbstract: false."@en,
-        "OntoUML class isDerived: false."@en,
-        "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :has_gestational_carrier ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :participates_in ],
-        :Karyotypic_Female_sex_Person .
-
 :Multiple_Birth a owl:Class ;
     rdfs:label "Multiple Birth" ;
-    dcterms:identifier "rWXRWTmAUygefiyK" ;
-    rdfs:comment """Scope: definition of Multiple Birth, its component structure, and temporal bounds.
+    dcterms:description """Scope: definition of Multiple Birth, its component structure, and temporal bounds.
 
 Multiple Birth is a Birth event that comprises two or more Single Birth component events (Multiple Birth Components), each corresponding to the delivery of one offspring within the overall multiple-birth event. Each Multiple Birth has two or more components (2..*), and each Multiple Birth Component belongs to exactly one Multiple Birth (1).
 
-Multiple Birth.start and Multiple Birth.end are derived temporal bounds (e.g., start = earliest component start; end = latest component end).""",
-        "OntoUML class isAbstract: false."@en,
+Multiple Birth.start and Multiple Birth.end are derived temporal bounds (e.g., start = earliest component start; end = latest component end).""" ;
+    dcterms:identifier "rWXRWTmAUygefiyK" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf :Birth ;
     owl:disjointWith :Date,
@@ -765,44 +763,41 @@ Multiple Birth.start and Multiple Birth.end are derived temporal bounds (e.g., s
         :Gestational_Carrier,
         :Karyotypic_Male_sex_Person .
 
-:Birth_Biological_Provenance a owl:Class ;
-    rdfs:label "Birth Biological Provenance" ;
-    dcterms:identifier "V8iRHJmAUygeKxqh" ;
-    rdfs:comment """Birth Biological Provenance is a relator that reifies a Person’s biological origin by mediating the Person to the biological and gestational participants relevant to that origin. In this model, it links the Person to exactly one Genetic Mother, exactly one Genetic Father, and exactly one Gestational Carrier, and it is in 1–1 correspondence with the Person it describes.
+:Gestational_Carrier a owl:Class ;
+    rdfs:label "Gestational Carrier" ;
+    dcterms:description """Gestational Carrier (historical role) is the role played by a Person who carried the pregnancy/gestation that culminated in a Birth.
 
-The same Genetic Mother, Genetic Father, or Gestational Carrier may be related to multiple Persons via distinct Birth Biological Provenance instances. This construct concerns biological/gestational provenance and is distinct from legal or social parentage.""",
-        "OntoUML class isAbstract: false."@en,
-        "OntoUML class isDerived: false."@en ;
+In this model, each Birth is associated with exactly one Gestational Carrier, and each Gestational Carrier is associated with one or more Births. Gestational Carrier is linked to Birth Biological Provenance via participation in that relator (each provenance is associated with exactly one Gestational Carrier, and each Gestational Carrier is linked to one or more provenances).
+
+Model assumption: only karyotypic female-sex persons can instantiate Gestational Carrier.""" ;
+    dcterms:identifier "tVntmTmAUygefhRS" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en,
+        "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inverseOfHas_gestational_carrier ],
+            owl:onClass :Birth_Biological_Provenance ;
+            owl:onProperty :has_gestational_carrier ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :has_subject_person ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inverseOfHas_genetic_father ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inverseOfHas_genetic_mother ] ;
-    owl:disjointWith :Date,
-        :Month,
-        :Multiple_Birth,
-        :Multiple_Birth_Component .
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Birth ;
+            owl:onProperty :participates_in ],
+        :Karyotypic_Female_sex_Person .
 
 :Multiple_Birth_Component a owl:Class ;
     rdfs:label "Multiple Birth Component" ;
-    dcterms:identifier "c9k5WTmAUygefi6B" ;
-    rdfs:comment """Scope: definition of Multiple Birth Component, its relation to Multiple Birth, and ordering.
+    dcterms:description """Scope: definition of Multiple Birth Component, its relation to Multiple Birth, and ordering.
 
 Multiple Birth Component is a Single Birth event that represents the delivery of one offspring as part of a Multiple Birth. Each Multiple Birth has two or more components (2..*), and each component belongs to exactly one Multiple Birth (1).
 
-birth position (int, derived, multiplicity 1) records the ordinal delivery position of the component within its Multiple Birth (e.g., 1 = first delivered, 2 = second, ...), derived from the ordering of components (or from recorded clinical sequence).""",
-        "OntoUML class isAbstract: false."@en,
+birth position (int, derived, multiplicity 1) records the ordinal delivery position of the component within its Multiple Birth (e.g., 1 = first delivered, 2 = second, ...), derived from the ordering of components (or from recorded clinical sequence).""" ;
+    dcterms:identifier "c9k5WTmAUygefi6B" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :is_component_of ],
+            owl:onClass :Single_Birth ;
+            owl:onProperty :is_component_of ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ;
             owl:onProperty :birth_position ],
@@ -812,13 +807,42 @@ birth position (int, derived, multiplicity 1) records the ordinal delivery posit
         :Gestational_Carrier,
         :Karyotypic_Male_sex_Person .
 
+:Birth_Biological_Provenance a owl:Class ;
+    rdfs:label "Birth Biological Provenance" ;
+    dcterms:description """Birth Biological Provenance is a relator that reifies a Person’s biological origin by mediating the Person to the biological and gestational participants relevant to that origin. In this model, it links the Person to exactly one Genetic Mother, exactly one Genetic Father, and exactly one Gestational Carrier, and it is in 1–1 correspondence with the Person it describes.
+
+The same Genetic Mother, Genetic Father, or Gestational Carrier may be related to multiple Persons via distinct Birth Biological Provenance instances. This construct concerns biological/gestational provenance and is distinct from legal or social parentage.""" ;
+    dcterms:identifier "V8iRHJmAUygeKxqh" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Genetic_Mother ;
+            owl:onProperty :inverseOfHas_genetic_mother ],
+        [ a owl:Restriction ;
+            owl:onClass :Person ;
+            owl:onProperty :has_subject_person ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Gestational_Carrier ;
+            owl:onProperty :inverseOfHas_gestational_carrier ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Genetic_Father ;
+            owl:onProperty :inverseOfHas_genetic_father ] ;
+    owl:disjointWith :Date,
+        :Month,
+        :Multiple_Birth,
+        :Multiple_Birth_Component .
+
 :OffsetDateTime a owl:Class ;
     rdfs:label "OffsetDateTime" ;
-    dcterms:identifier "F8JTHJmAUygeKycT" ;
-    rdfs:comment """A civil date-time with explicit UTC offset and nanosecond precision. It consists of a Date plus hour, minute, second, optional nanosecond, and utcOffsetMinutes. Hour is 0..23. Minute is 0..59. Second is 0..59; leap seconds (value 60) are out of scope and inputs with second equal to 60 must be rejected. Nanosecond, when present, is an integer in 0..999999999. The value 24:00:00 is not permitted.
+    dcterms:description """A civil date-time with explicit UTC offset and nanosecond precision. It consists of a Date plus hour, minute, second, optional nanosecond, and utcOffsetMinutes. Hour is 0..23. Minute is 0..59. Second is 0..59; leap seconds (value 60) are out of scope and inputs with second equal to 60 must be rejected. Nanosecond, when present, is an integer in 0..999999999. The value 24:00:00 is not permitted.
 
-The UTC offset is expressed as an integer number of minutes east of UTC in the closed range -840..+840. Any whole-minute offset is allowed, including zones that use 30 or 45 minute increments. The offset qualifies the local date-time but does not imply time-zone rules such as daylight-saving transitions.""",
-        "OntoUML class isAbstract: false."@en,
+The UTC offset is expressed as an integer number of minutes east of UTC in the closed range -840..+840. Any whole-minute offset is allowed, including zones that use 30 or 45 minute increments. The offset qualifies the local date-time but does not imply time-zone rules such as daylight-saving transitions.""" ;
+    dcterms:identifier "F8JTHJmAUygeKycT" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ;
@@ -828,16 +852,17 @@ The UTC offset is expressed as an integer number of minutes east of UTC in the c
             owl:onProperty :second ],
         [ a owl:Restriction ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :minute ],
+            owl:onProperty :utcOffsetMinutes ],
         [ a owl:Restriction ;
             owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onProperty :nanosecond ],
         [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :date ],
+            owl:onClass :Date ;
+            owl:onProperty :date ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :utcOffsetMinutes ] ;
+            owl:onProperty :minute ] ;
     owl:disjointWith :Address,
         :Addressable_Place,
         :Birth_Biological_Provenance,
@@ -852,139 +877,30 @@ The UTC offset is expressed as an integer number of minutes east of UTC in the c
 
 :Date a owl:Class ;
     rdfs:label "Date" ;
-    dcterms:identifier "sujbHJmAUygeKynN" ;
-    rdfs:comment """A calendar date composed of year, month, and day in the proleptic Gregorian calendar. The year is an integer that may be negative or positive. The month is a Month value. The day is an integer constrained by the month and the leap-year rule. No time-of-day or time-zone semantics are included.
+    dcterms:description """A calendar date composed of year, month, and day in the proleptic Gregorian calendar. The year is an integer that may be negative or positive. The month is a Month value. The day is an integer constrained by the month and the leap-year rule. No time-of-day or time-zone semantics are included.
 
-Day ranges follow the usual calendar limits: April, June, September, and November have 30 days; February has 28 days, or 29 only in a leap year; the other months have 31 days. A year is a leap year iff either year mod 400 equals 0, or year mod 4 equals 0 and year mod 100 does not equal 0.""",
-        "OntoUML class isAbstract: false."@en,
+Day ranges follow the usual calendar limits: April, June, September, and November have 30 days; February has 28 days, or 29 only in a leap year; the other months have 31 days. A year is a leap year iff either year mod 400 equals 0, or year mod 4 equals 0 and year mod 100 does not equal 0.""" ;
+    dcterms:identifier "sujbHJmAUygeKynN" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :day ],
+            owl:onClass :Month ;
+            owl:onProperty :month ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :month ],
+            owl:onProperty :day ],
         [ a owl:Restriction ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ;
             owl:onProperty :year ] ;
     owl:disjointWith :Gestational_Carrier,
         :Karyotypic_Male_sex_Person .
 
-:Person a owl:Class ;
-    rdfs:label "Person" ;
-    dcterms:identifier "G9JsEemAUygeIxAG" ;
-    rdfs:comment """Person is a kind that denotes a single human individual as an agentive biological individual. Within the Agent hierarchy it is treated as an Individual Agent and a biological animal. The class provides the enduring identity of the human across time and contexts and abstracts from specific classifications or statuses.
-
-A Person may bear intrinsic modes such as Sex and Gender, which can be assessed, assigned, or institutionally recognized and give rise to roles including Phenotypic-sex-assessed Person, Sex-at-birth-assigned Person, Legally Recognized Gender Person, and Administratively Recognized Gender Person. A Person may also instantiate phases such as Living Person and Dead Person, and may play social or professional roles such as Offspring, Diagnosing Person, or Healthcare Professional.""",
-        "OntoUML class isAbstract: false."@en,
-        "OntoUML class isDerived: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :birth_date ],
-        [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inverseOfIs_genetic_mother_of ],
-        [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :birth_year ],
-        [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :birth_date_time ],
-        [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :birth_country ],
-        [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inverseOfIs_born_in_Birth ],
-        [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :current_age ],
-        [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :is_born_in_Person ],
-        [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inverseOfIs_genetic_father_of ],
-        [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :birth_city_or_location ],
-        [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :birth_place_address ],
-        [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :inverseOfHas_subject_person ] ;
-    owl:disjointWith :Address,
-        :Birth_Biological_Provenance,
-        :Date,
-        :Month,
-        :Multiple_Birth,
-        :Multiple_Birth_Component .
-
-:Address a owl:Class ;
-    rdfs:label "Address" ;
-    dcterms:identifier "PloKWTmAUygefikm" ;
-    rdfs:comment """Address is the quality that specifies a conventional locator for an Addressable Place. It captures the information used to refer to a place for identification and locating purposes in human and system communication.
-
-Each Address is associated with one or more Addressable Places, and each Addressable Place is associated with one or more Addresses, supporting both shared and multiple address assignments where this is required for unambiguous reference.""",
-        "OntoUML class isAbstract: false."@en,
-        "OntoUML class isDerived: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :is_address_of ],
-        [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :street_name ],
-        [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :region_or_state ],
-        [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :post_office_box ],
-        [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :care_of ],
-        [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :unit_designator ],
-        [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :postal_code ],
-        [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :house_number_extension ],
-        [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :city_or_location ],
-        [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :country_code ],
-        [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :floor ],
-        [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :district_or_neighborhood ],
-        [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :country ],
-        [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :building_name ],
-        [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :house_number ] ;
-    owl:disjointWith :Birth_Biological_Provenance,
-        :Date,
-        :Month,
-        :Multiple_Birth,
-        :Multiple_Birth_Component .
-
 :Month a owl:Class ;
     rdfs:label "Month" ;
+    dcterms:description "An enumeration with exactly twelve values: January, February, March, April, May, June, July, August, September, October, November, and December. These values are used to designate the month component of a calendar date." ;
     dcterms:identifier "X4jkZFmGAqAEHA_Z" ;
-    rdfs:comment "An enumeration with exactly twelve values: January, February, March, April, May, June, July, August, September, October, November, and December. These values are used to designate the month component of a calendar date.",
-        "OntoUML class isAbstract: false."@en,
+    rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
     owl:disjointWith :Addressable_Place,
         :Genetic_Father,
@@ -993,6 +909,125 @@ Each Address is associated with one or more Addressable Places, and each Address
         :Multiple_Birth,
         :Multiple_Birth_Component ;
     owl:oneOf ( :Month_January :Month_April :Month_March :Month_February :Month_September :Month_May :Month_June :Month_August :Month_November :Month_October :Month_July :Month_December ) .
+
+:Address a owl:Class ;
+    rdfs:label "Address" ;
+    dcterms:description """Address is the quality that specifies a conventional locator for an Addressable Place. It captures the information used to refer to a place for identification and locating purposes in human and system communication.
+
+Each Address is associated with one or more Addressable Places, and each Addressable Place is associated with one or more Addresses, supporting both shared and multiple address assignments where this is required for unambiguous reference.""" ;
+    dcterms:identifier "PloKWTmAUygefikm" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :country ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :house_number ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :street_name ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :floor ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :region_or_state ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Addressable_Place ;
+            owl:onProperty :is_address_of ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :unit_designator ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :post_office_box ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :postal_code ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :care_of ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :house_number_extension ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :country_code ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :city_or_location ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :building_name ],
+        [ a owl:Restriction ;
+            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :district_or_neighborhood ] ;
+    owl:disjointWith :Birth_Biological_Provenance,
+        :Date,
+        :Month,
+        :Multiple_Birth,
+        :Multiple_Birth_Component .
+
+:Person a owl:Class ;
+    rdfs:label "Person" ;
+    dcterms:description """Person is a kind that denotes a single human individual as an agentive biological individual. Within the Agent hierarchy it is treated as an Individual Agent and a biological animal. The class provides the enduring identity of the human across time and contexts and abstracts from specific classifications or statuses.
+
+A Person may bear intrinsic modes such as Sex and Gender, which can be assessed, assigned, or institutionally recognized and give rise to roles including Phenotypic-sex-assessed Person, Sex-at-birth-assigned Person, Legally Recognized Gender Person, and Administratively Recognized Gender Person. A Person may also instantiate phases such as Living Person and Dead Person, and may play social or professional roles such as Offspring, Diagnosing Person, or Healthcare Professional.""" ;
+    dcterms:identifier "G9JsEemAUygeIxAG" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :birth_city_or_location ],
+        [ a owl:Restriction ;
+            owl:onClass :OffsetDateTime ;
+            owl:onProperty :birth_date_time ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :birth_country ],
+        [ a owl:Restriction ;
+            owl:onClass :Birth_Biological_Provenance ;
+            owl:onProperty :inverseOfHas_subject_person ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:onClass :Address ;
+            owl:onProperty :birth_place_address ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :birth_year ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Birth ;
+            owl:onProperty :inverseOfIs_born_in_Birth ],
+        [ a owl:Restriction ;
+            owl:onClass :Single_Birth ;
+            owl:onProperty :is_born_in_Person ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :current_age ],
+        [ a owl:Restriction ;
+            owl:onClass :Date ;
+            owl:onProperty :birth_date ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:onClass :Genetic_Father ;
+            owl:onProperty :inverseOfIs_genetic_father_of ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:onClass :Genetic_Mother ;
+            owl:onProperty :inverseOfIs_genetic_mother_of ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ] ;
+    owl:disjointWith :Address,
+        :Birth_Biological_Provenance,
+        :Date,
+        :Month,
+        :Multiple_Birth,
+        :Multiple_Birth_Component .
 
 [] a owl:AllDifferent ;
     owl:distinctMembers ( :Month_January :Month_April :Month_March :Month_February :Month_September :Month_May :Month_June :Month_August :Month_November :Month_October :Month_July :Month_December ) .

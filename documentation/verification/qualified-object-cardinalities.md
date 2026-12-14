@@ -1,5 +1,7 @@
 # Verification guidance for qualified object cardinalities
 
+See the [pre-release refresh record](pre-release-example-refresh/README.md) for the paired comparison of the eleven existing example configurations.
+
 This record covers documentation evidence for the accepted [qualified object cardinality migration](https://github.com/pedropaulofb/ontouml-directkg/issues/59). The [transformation specification](../specification/transformation-specification.md) governs the expected graph under DK-GEN-03, DK-ATT-03–04, DK-REL-07, DK-REL-09–12, and §15.
 
 ## Baselines and candidate captures

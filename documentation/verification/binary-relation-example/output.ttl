@@ -4,6 +4,8 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
+dcterms:identifier a owl:AnnotationProperty .
+
 <https://example.org/employment> a owl:Ontology ;
     rdfs:label "Employment Model" ;
     owl:imports <https://w3id.org/directkg/vocab/dkgm> .
@@ -15,24 +17,6 @@
     rdfs:range :Person ;
     owl:inverseOf :worksFor .
 
-:Organization a owl:Class ;
-    rdfs:label "Organization" ;
-    dcterms:identifier "cls_organization" ;
-    rdfs:comment "OntoUML class isAbstract: false."@en,
-        "OntoUML class isDerived: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :employee ] .
-
-:Person a owl:Class ;
-    rdfs:label "Person" ;
-    dcterms:identifier "cls_person" ;
-    rdfs:comment "OntoUML class isAbstract: false."@en,
-        "OntoUML class isDerived: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :worksFor ] .
-
 :worksFor a owl:ObjectProperty ;
     rdfs:label "worksFor" ;
     dcterms:identifier "end_employer" ;
@@ -42,4 +26,24 @@
         "OntoUML target association end isDerived: false."@en ;
     rdfs:domain :Person ;
     rdfs:range :Organization .
+
+:Organization a owl:Class ;
+    rdfs:label "Organization" ;
+    dcterms:identifier "cls_organization" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Person ;
+            owl:onProperty :employee ] .
+
+:Person a owl:Class ;
+    rdfs:label "Person" ;
+    dcterms:identifier "cls_person" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Organization ;
+            owl:onProperty :worksFor ] .
 

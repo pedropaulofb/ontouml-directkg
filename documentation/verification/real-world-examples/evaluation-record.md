@@ -1,5 +1,7 @@
 # Internal evaluation and verification record — Issue #36 real-world examples
 
+**Historical record.** The dates, digests, graph counts, and coverage below apply to the original #36 execution. The [original captures](https://github.com/pedropaulofb/ontouml-directkg/tree/f29af98b8c9049061b1c2a6ef35ffe0488625034/examples) and the [reviewed evidence](https://github.com/pedropaulofb/ontouml-directkg/tree/f29af98b8c9049061b1c2a6ef35ffe0488625034/documentation/verification/real-world-examples) remain in immutable Git history. Current `examples/` outputs and their evidence are listed in the [pre-release refresh record](../pre-release-example-refresh/README.md).
+
 **Date:** 2026-12-09  
 **Assignment:** [Issue #36 — Empirical evaluation and publication of real-world examples](https://github.com/pedropaulofb/ontouml-directkg/issues/36)  
 **Authoritative methodological decisions:**

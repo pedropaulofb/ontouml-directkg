@@ -4,16 +4,53 @@
 @prefix spdx: <http://spdx.org/rdf/terms#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-<https://example.org/directkg/examples/barcelos2026sex-and-gender> prov:wasGeneratedBy <urn:uuid:476f693d-cb07-40c8-82a0-c2f8c682cca4> .
+dcterms:format a <http://www.w3.org/2002/07/owl#DatatypeProperty> .
+
+dcterms:isFormatOf a <http://www.w3.org/2002/07/owl#ObjectProperty> .
+
+spdx:algorithm a <http://www.w3.org/2002/07/owl#ObjectProperty> .
+
+spdx:checksum a <http://www.w3.org/2002/07/owl#ObjectProperty> .
+
+spdx:checksumValue a <http://www.w3.org/2002/07/owl#DatatypeProperty> .
+
+prov:endedAtTime a <http://www.w3.org/2002/07/owl#DatatypeProperty> .
+
+prov:used a <http://www.w3.org/2002/07/owl#ObjectProperty> .
+
+prov:value a <http://www.w3.org/2002/07/owl#DatatypeProperty> .
+
+prov:wasAssociatedWith a <http://www.w3.org/2002/07/owl#ObjectProperty> .
+
+prov:wasGeneratedBy a <http://www.w3.org/2002/07/owl#ObjectProperty> .
+
+schema:name a <http://www.w3.org/2002/07/owl#DatatypeProperty> .
+
+schema:softwareVersion a <http://www.w3.org/2002/07/owl#DatatypeProperty> .
+
+prov:Activity a <http://www.w3.org/2002/07/owl#Class> .
+
+prov:SoftwareAgent a <http://www.w3.org/2002/07/owl#Class> .
+
+<https://example.org/directkg/examples/barcelos2026sex-and-gender> prov:wasGeneratedBy <urn:uuid:e90d8719-25ba-488d-8f8f-10a6826e6af5> .
 
 <https://github.com/pedropaulofb/ontouml-directkg> a prov:SoftwareAgent,
         schema:SoftwareApplication ;
     schema:name "OntoUML DirectKG" ;
     schema:softwareVersion "0.0.0.dev1" .
 
-<urn:uuid:476f693d-cb07-40c8-82a0-c2f8c682cca4> a prov:Activity ;
-    prov:endedAtTime "2026-12-09T09:17:04.335575+00:00"^^xsd:dateTime ;
+schema:SoftwareApplication a <http://www.w3.org/2002/07/owl#Class> .
+
+spdx:Checksum a <http://www.w3.org/2002/07/owl#Class> .
+
+<urn:uuid:e90d8719-25ba-488d-8f8f-10a6826e6af5> a prov:Activity ;
+    prov:endedAtTime "2026-12-14T13:22:30.198669+00:00"^^xsd:dateTime ;
     prov:used [ a prov:Entity ;
+            dcterms:format "application/json" ;
+            spdx:checksum [ a spdx:Checksum ;
+                    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+                    spdx:checksumValue "0a03dea2599744650118e4a74cafeff753c659ce9ed33fc46ed2e5dcd59e5622"^^xsd:hexBinary ] ],
+        [ a prov:Entity ;
             dcterms:format "application/yaml" ;
             prov:value """base_iri: https://example.org/directkg/examples/barcelos2026sex-and-gender#
 dkgm_vocabulary: none
@@ -30,20 +67,17 @@ provenance: sidecar
 relation_labels: source-only
 stereotype_policy: allow-custom
 stereotype_relation_naming: false
-""" ],
-        [ a prov:Entity ;
-            dcterms:format "application/json" ;
-            spdx:checksum [ a spdx:Checksum ;
-                    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
-                    spdx:checksumValue "0a03dea2599744650118e4a74cafeff753c659ce9ed33fc46ed2e5dcd59e5622"^^xsd:hexBinary ] ] ;
+""" ] ;
     prov:wasAssociatedWith <https://github.com/pedropaulofb/ontouml-directkg> .
+
+prov:Entity a <http://www.w3.org/2002/07/owl#Class> .
 
 [] a prov:Entity ;
     dcterms:format "text/turtle" ;
     dcterms:isFormatOf <https://example.org/directkg/examples/barcelos2026sex-and-gender> ;
     spdx:checksum [ a spdx:Checksum ;
             spdx:algorithm spdx:checksumAlgorithm_sha256 ;
-            spdx:checksumValue "b9f38e6b775a116571ee4bb2a1ada8baff5350e4fc4bcc8e6167a85d1ece5ff3"^^xsd:hexBinary ] ;
-    prov:wasGeneratedBy <urn:uuid:476f693d-cb07-40c8-82a0-c2f8c682cca4> ;
+            spdx:checksumValue "1c4a4f50d58ed3d9fbe57df3d2b95e25838ac15a5e167cb3e118c188f16f225d"^^xsd:hexBinary ] ;
+    prov:wasGeneratedBy <urn:uuid:e90d8719-25ba-488d-8f8f-10a6826e6af5> ;
     schema:name "ontology.ttl" .
 
