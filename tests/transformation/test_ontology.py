@@ -56,7 +56,7 @@ def test_rdf_helper_project_description_omission_allows_independent_metadata():
     assert metadata in graph  # permitted metadata remains in the observed graph
     for text in ("", "sentinel_filename", "Fabricated project description"):
         value = Literal(text)
-        triple = (ontology, RDFS.comment, value)
+        triple = (ontology, DCTERMS.description, value)
         graph.add(triple)
         observed = (triple,)
         with pytest.raises(AssertionError):
@@ -136,6 +136,8 @@ def test_core_asserted_domain_graph(run, source_path):
     for omitted in (BASE.projectOne, BASE.projectOne_root, BASE.rWorks, BASE.dInt):
         assert not any(result.ontology.triples((omitted, None, None)))
     assert not list(result.ontology.objects(XSD.int, RDFS.comment))
+    assert not list(result.ontology.objects(XSD.int, DCTERMS.description))
+    assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) not in result.ontology
     assert not any(isinstance(t, URIRef) and (str(t).startswith("http://purl.org/nemo/gufo") or str(t).startswith("https://w3id.org/ontouml")) for triple in result.ontology for t in triple)
 
 
@@ -214,10 +216,10 @@ def test_explicit_structures_are_mapped_without_semantic_validation(run, source_
         assert not list(result.ontology.subjects(DCTERMS.identifier, Literal(identifier)))
 
 
-@pytest.mark.parametrize("field,predicate", [("name", RDFS.label), ("description", RDFS.comment)], ids=["project_name", "project_description"])
+@pytest.mark.parametrize("field,predicate", [("name", RDFS.label), ("description", DCTERMS.description)], ids=["project_name", "project_description"])
 @pytest.mark.parametrize("carrier", ["plain", "localized", "project_language", "override"])
 def test_project_text_is_preserved_on_ontology_with_language_resolution(run, source_json, tmp_path, field, predicate, carrier):
-    """Rules: DK-GEN-08, DK-LBL-01, DK-LBL-02, DK-IRI-09."""
+    """Rules: DK-GEN-08, DK-GEN-11, DK-LBL-01, DK-LBL-02, DK-IRI-09."""
     document = source_json("shared/source_text")
     first, second = "  <p>Project & café</p>\nOriginal.\t ", "\n<p>Projeto & original</p>  "
     options = {}
@@ -241,23 +243,27 @@ def test_project_text_is_preserved_on_ontology_with_language_resolution(run, sou
     for value in expected:
         assert set(result.ontology.subjects(predicate, value)) == {ontology}
     if field == "description":
+        for value in expected:
+            assert not list(result.ontology.subjects(RDFS.comment, value))
+        assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in result.ontology
         baseline = run(
             path=write_input(tmp_path, {**document, "description": None}, "no_description.json"),
             iri_strategy="id",
             **options,
         )
         assert baseline.outcome == "completed"
-        assert set(result.ontology.objects(ontology, RDFS.comment)) - set(baseline.ontology.objects(ontology, RDFS.comment)) == expected
-        assert not list(result.ontology.subjects(RDFS.comment, Literal("<p>Project & documentation.\nSecond line.</p>")))
+        assert set(result.ontology.objects(ontology, DCTERMS.description)) - set(baseline.ontology.objects(ontology, DCTERMS.description)) == expected
+        for pred in (DCTERMS.description, RDFS.comment):
+            assert not list(result.ontology.subjects(pred, Literal("<p>Project & documentation.\nSecond line.</p>")))
     assert not any(BASE.projectOne in triple for triple in result.ontology)
     assert not list(result.ontology.subjects(DCTERMS.identifier, Literal("projectOne")))
 
 
 @pytest.mark.parametrize("input_policy", POLICIES)
-@pytest.mark.parametrize("field,predicate", [("name", RDFS.label), ("description", RDFS.comment)], ids=["project_name", "project_description"])
+@pytest.mark.parametrize("field,predicate", [("name", RDFS.label), ("description", DCTERMS.description)], ids=["project_name", "project_description"])
 @pytest.mark.parametrize("condition", ["absent", "null", "empty"])
 def test_missing_project_text_has_no_fallback_annotation_or_diagnostic(run, source_json, tmp_path, input_policy, field, predicate, condition):
-    """Rules: DK-GEN-08, DK-LBL-02, DK-DIAG-05."""
+    """Rules: DK-GEN-08, DK-GEN-11, DK-LBL-02, DK-DIAG-05."""
     document = source_json("shared/base_iri")
     # Shared single-class input isolates source-project text from domain mapping.
     for key in ("name", "description"):
@@ -269,20 +275,24 @@ def test_missing_project_text_has_no_fallback_annotation_or_diagnostic(run, sour
     assert baseline.outcome == result.outcome == "completed"
     ontology = URIRef("https://example.test/model")
     if field == "description":
-        comments = set(result.ontology.objects(ontology, RDFS.comment))
-        assert comments == set(baseline.ontology.objects(ontology, RDFS.comment))
+        descriptions = set(result.ontology.objects(ontology, DCTERMS.description))
+        assert descriptions == set(baseline.ontology.objects(ontology, DCTERMS.description)) == set()
+        assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) not in result.ontology
         described = run(
             path=write_input(tmp_path, {**document, "description": "Explicit project description"}, "described_project.json"),
             iri_strategy="id",
             input_policy=input_policy,
         )
         assert described.outcome == "completed"
-        independent = set(described.ontology.objects(ontology, RDFS.comment)) - {Literal("Explicit project description")}
-        assert comments <= independent
-        assert Literal("") not in comments
+        assert (ontology, DCTERMS.description, Literal("Explicit project description")) in described.ontology
+        assert (ontology, RDFS.comment, Literal("Explicit project description")) not in described.ontology
+        assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in described.ontology
+        comments = set(result.ontology.objects(ontology, RDFS.comment))
+        assert comments == set(baseline.ontology.objects(ontology, RDFS.comment))
+        assert Literal("") not in descriptions and Literal("") not in comments
         assert not any(
-            token in str(comment).casefold()
-            for comment in comments
+            token in str(text).casefold()
+            for text in descriptions | comments
             for token in ("sentinel", "absent_project_text", "root_container_sentinel", str(ontology).casefold())
         )
         assert not any(d.kind == "omitted_description" for d in result.diagnostics)
@@ -609,7 +619,8 @@ def test_external_selected_metadata_is_untagged_separate_and_independent_of_prov
     graph = result.ontology
     assert_contains(graph,expected);assert_graph_equal(_external_graph(result),expected)
     assert (ONTOLOGY,RDFS.label,Literal('Source Project',lang=language or 'nl')) in graph
-    assert (ONTOLOGY,RDFS.comment,Literal('Source description',lang=language or 'nl')) in graph
+    assert (ONTOLOGY,DCTERMS.description,Literal('Source description',lang=language or 'nl')) in graph
+    assert (ONTOLOGY,RDFS.comment,Literal('Source description',lang=language or 'nl')) not in graph
     assert not list(graph.triples((None,RDFS.label,Literal('External Ontology Title'))))
     assert (BASE.Person, RDF.type, OWL.Class) in graph
     assert list(graph.objects(BASE.Person, RDFS.comment))
@@ -617,7 +628,7 @@ def test_external_selected_metadata_is_untagged_separate_and_independent_of_prov
     assert (ONTOLOGY, OWL.versionIRI, version) in graph
     assert_dkgm_vocabulary(graph, ONTOLOGY, 'import')
     assert set(graph.subject_objects(OWL.imports)) == {(ONTOLOGY, DKGM_ONTOLOGY)}
-    eligible = {DCTERMS.identifier, *SELECTED_METADATA.values()}
+    eligible = {DCTERMS.identifier, DCTERMS.description, *SELECTED_METADATA.values()}
     assert set(graph.subjects(RDF.type, OWL.AnnotationProperty)) == eligible
     if mode == 'sidecar':
         assert not list(result.provenance.subjects(RDF.type, OWL.AnnotationProperty))
@@ -834,7 +845,9 @@ def test_metadata_file_failure_aborts_or_omits_every_external_contribution_witho
         assert not list(result.ontology.objects(ONTOLOGY,DCAT.keyword))
         assert not any('NOT_INGESTED' in str(term) or '2026-02-30' in str(term) for triple in result.ontology for term in triple)
         assert (ONTOLOGY,RDFS.label,Literal('Kept Project')) in result.ontology
-        assert (ONTOLOGY,RDFS.comment,Literal('Kept Description')) in result.ontology
+        assert (ONTOLOGY,DCTERMS.description,Literal('Kept Description')) in result.ontology
+        assert (ONTOLOGY,RDFS.comment,Literal('Kept Description')) not in result.ontology
+        assert (DCTERMS.description,RDF.type,OWL.AnnotationProperty) in result.ontology
         _provenance(result,'embedded',source.read_bytes())
         # A parsed non-mapping root fails metadata validation; it does not
         # establish that the input artifact was never read or parsed.
@@ -904,7 +917,8 @@ def test_metadata_valid_yaml_date_uses_field_validation_while_invalid_date_is_wh
         (ONTOLOGY, RDF.type, OWL.Ontology),
         (ONTOLOGY, OWL.imports, DKGM_ONTOLOGY),
         (ONTOLOGY, RDFS.label, Literal('Kept Core Project')),
-        (ONTOLOGY, RDFS.comment, Literal('Kept Core Description')),
+        (ONTOLOGY, DCTERMS.description, Literal('Kept Core Description')),
+        (DCTERMS.description, RDF.type, OWL.AnnotationProperty),
         (BASE.Person, RDF.type, OWL.Class),
         (BASE.Organization, RDF.type, OWL.Class),
         (BASE.Address, RDF.type, OWL.Class),
@@ -1208,7 +1222,8 @@ def test_provenance_omits_local_filesystem_locations_and_keeps_required_records(
     assert result.directkg_metadata_predicates == ()
     assert (BASE.Person, RDF.type, OWL.Class) in result.ontology
     assert (ONTOLOGY, RDFS.label, Literal('Caller Project Name')) in result.ontology
-    assert (ONTOLOGY, RDFS.comment, Literal('Caller Project Description')) in result.ontology
+    assert (ONTOLOGY, DCTERMS.description, Literal('Caller Project Description')) in result.ontology
+    assert (ONTOLOGY, RDFS.comment, Literal('Caller Project Description')) not in result.ontology
     if with_metadata:
         assert_contains(result.ontology, expected_external)
         assert_graph_equal(_external_graph(result), expected_external)
@@ -1224,7 +1239,8 @@ def test_provenance_omits_local_filesystem_locations_and_keeps_required_records(
 
     actual_mode = mode or 'embedded'
     main_declarations = {(BASE.Person, RDF.type, OWL.Class),
-                         (DCTERMS.identifier, RDF.type, OWL.AnnotationProperty)}
+                         (DCTERMS.identifier, RDF.type, OWL.AnnotationProperty),
+                         (DCTERMS.description, RDF.type, OWL.AnnotationProperty)}
     if with_metadata:
         main_declarations.update((predicate, RDF.type, OWL.AnnotationProperty)
                                  for predicate in SELECTED_METADATA.values())
@@ -1262,7 +1278,8 @@ def test_provenance_omits_local_filesystem_locations_and_keeps_required_records(
     assert entity_declarations(parsed_ontology) == main_declarations
     assert set(parsed_ontology.subject_objects(OWL.imports)) == {(ONTOLOGY, DKGM_ONTOLOGY)}
     assert (ONTOLOGY, RDFS.label, Literal('Caller Project Name')) in parsed_ontology
-    assert (ONTOLOGY, RDFS.comment, Literal('Caller Project Description')) in parsed_ontology
+    assert (ONTOLOGY, DCTERMS.description, Literal('Caller Project Description')) in parsed_ontology
+    assert (ONTOLOGY, RDFS.comment, Literal('Caller Project Description')) not in parsed_ontology
     if with_metadata:
         assert_contains(parsed_ontology, expected_external)
 
@@ -1847,7 +1864,9 @@ def test_metadata_lists_retain_valid_members_and_independent_output(
     assert (ONTOLOGY, OWL.imports, DKGM_ONTOLOGY) in result.ontology
     assert (BASE.Person, RDF.type, OWL.Class) in result.ontology
     assert (ONTOLOGY, RDFS.label, Literal('I1 source project', lang='fr')) in result.ontology
-    assert (ONTOLOGY, RDFS.comment, Literal('I1 source description', lang='fr')) in result.ontology
+    assert (ONTOLOGY, DCTERMS.description, Literal('I1 source description', lang='fr')) in result.ontology
+    assert (ONTOLOGY, RDFS.comment, Literal('I1 source description', lang='fr')) not in result.ontology
+    assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in result.ontology
     if mode != 'none':
         provenance = result.ontology if mode == 'embedded' else result.provenance
         assert isinstance(provenance, Graph)

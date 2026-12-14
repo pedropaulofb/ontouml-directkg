@@ -146,17 +146,26 @@ def test_end_descriptions_have_independent_primary_and_inverse_destinations(run,
     source_element(document,'sFocus')['description']={'en':'SOURCE_END_DESCRIPTION','pt-BR':'DESCRIÇÃO_ORIGEM'}
     result=run(path=write_input(tmp_path,document),iri_strategy=strategy,inverse_properties=mode,language='nl')
     assert result.outcome=='completed';primary=_resource(result,'tFocus',strategy)
-    assert (primary,RDFS.comment,Literal('ENCLOSING_RELATION_DESCRIPTION',lang='nl')) in result.ontology
-    assert (primary,RDFS.comment,Literal('TARGET_END_DESCRIPTION',lang='nl')) in result.ontology
-    assert not list(result.ontology.triples((None,RDFS.comment,Literal('ENCLOSING_RELATION_DESCRIPTIONTARGET_END_DESCRIPTION',lang='nl'))))
+    assert (primary,DCTERMS.description,Literal('ENCLOSING_RELATION_DESCRIPTION',lang='nl')) in result.ontology
+    assert (primary,DCTERMS.description,Literal('TARGET_END_DESCRIPTION',lang='nl')) in result.ontology
+    assert (primary,RDFS.comment,Literal('ENCLOSING_RELATION_DESCRIPTION',lang='nl')) not in result.ontology
+    assert (primary,RDFS.comment,Literal('TARGET_END_DESCRIPTION',lang='nl')) not in result.ontology
+    assert (DCTERMS.description,RDF.type,OWL.AnnotationProperty) in result.ontology
+    for pred in (DCTERMS.description, RDFS.comment):
+        assert not list(result.ontology.triples((None,pred,Literal('ENCLOSING_RELATION_DESCRIPTIONTARGET_END_DESCRIPTION',lang='nl'))))
     source_values={Literal('SOURCE_END_DESCRIPTION',lang='nl'),Literal('DESCRIÇÃO_ORIGEM',lang='nl')}
     if mode=='all':
         inverse=_resource(result,'sFocus',strategy)
-        assert source_values<=set(result.ontology.objects(inverse,RDFS.comment))
+        assert source_values<=set(result.ontology.objects(inverse,DCTERMS.description))
+        for value in source_values:
+            assert (inverse,RDFS.comment,value) not in result.ontology
         for value in ('ENCLOSING_RELATION_DESCRIPTION','TARGET_END_DESCRIPTION'):
+            assert (inverse,DCTERMS.description,Literal(value,lang='nl')) not in result.ontology
             assert (inverse,RDFS.comment,Literal(value,lang='nl')) not in result.ontology
     else:
-        for value in source_values:assert not list(result.ontology.triples((None,RDFS.comment,value)))
+        for value in source_values:
+            assert not list(result.ontology.triples((None,DCTERMS.description,value)))
+            assert not list(result.ontology.triples((None,RDFS.comment,value)))
     assert not any(d.kind=='omitted_description' or d.severity=='ERROR' for d in result.diagnostics)
 
 
@@ -172,7 +181,9 @@ def test_source_description_alone_does_not_generate_a_conditional_inverse(run, i
     assert (BASE.sFocus,RDF.type,OWL.ObjectProperty) not in result.ontology
     assert not any(BASE.sFocus in triple for triple in result.ontology)
     assert not list(result.ontology.triples((None,OWL.inverseOf,None)))
+    assert not list(result.ontology.triples((None,DCTERMS.description,Literal('Description alone must not force an inverse'))))
     assert not list(result.ontology.triples((None,RDFS.comment,Literal('Description alone must not force an inverse'))))
+    assert (DCTERMS.description,RDF.type,OWL.AnnotationProperty) not in result.ontology
     native_events=invoke.report_content(result).events
     assert diagnostic_record_counts(native_events)==diagnostic_record_counts(invoke.report_content(none_mode).events)
     assert {ev[1] for ev in native_events}<={'ABSTRACTNESS_ANNOTATION'}
@@ -319,6 +330,7 @@ def test_unusable_present_role_retains_eligibility_and_labels_without_inventing_
             assert not list(result.ontology.subject_objects(OWL.inverseOf))
             assert not list(result.ontology.subjects(DCTERMS.identifier, Literal('sFocus')))
             for text, local in [('SOURCE_END_DESCRIPTION', 'en'), ('BRONBESCHRIJVING', 'nl')]:
+                assert not list(result.ontology.subjects(DCTERMS.description, Literal(text, lang=language or local)))
                 assert not list(result.ontology.subjects(RDFS.comment, Literal(text, lang=language or local)))
             continue
         inverse = _resource(result, 'sFocus', strategy)
@@ -332,8 +344,11 @@ def test_unusable_present_role_retains_eligibility_and_labels_without_inventing_
         assert set(result.ontology.objects(inverse, RDFS.label)) == labels
         assert {Literal('SOURCE_END_DESCRIPTION', lang=language or 'en'),
                 Literal('BRONBESCHRIJVING', lang=language or 'nl')} <= set(
-            result.ontology.objects(inverse, RDFS.comment))
+            result.ontology.objects(inverse, DCTERMS.description))
+        for text, local in [('SOURCE_END_DESCRIPTION', 'en'), ('BRONBESCHRIJVING', 'nl')]:
+            assert (inverse, RDFS.comment, Literal(text, lang=language or local)) not in result.ontology
         for text in ('TARGET_DESCRIPTION', 'RELATION_DESCRIPTION'):
+            assert (inverse, DCTERMS.description, Literal(text, lang=language)) not in result.ontology
             assert (inverse, RDFS.comment, Literal(text, lang=language)) not in result.ontology
 
 
@@ -395,7 +410,8 @@ def test_inverse_domain_fallback_uses_escaped_own_id_before_classifier_collision
     assert inverse == BASE['inverseOfWorksFor_' + candidate]
     _inverse(result.ontology, inverse, primary)
     assert set(result.ontology.objects(inverse, RDFS.label)) == {Literal('workers', lang='fr')}
-    assert (inverse, RDFS.comment, Literal('DOMAIN_FALLBACK_SOURCE_DESCRIPTION', lang='fr')) in result.ontology
+    assert (inverse, DCTERMS.description, Literal('DOMAIN_FALLBACK_SOURCE_DESCRIPTION', lang='fr')) in result.ontology
+    assert (inverse, RDFS.comment, Literal('DOMAIN_FALLBACK_SOURCE_DESCRIPTION', lang='fr')) not in result.ontology
     assert any(d.kind == 'missing_name' and d.severity == 'WARNING' and domain['id'] in d.source_ids
                and str(classifier) in d.generated_iris for d in result.diagnostics)
     assert diagnostic_signatures(result.diagnostics) == diagnostic_signatures(baseline.diagnostics)
@@ -476,7 +492,8 @@ def test_inverse_numeric_allocation_skips_reserved_names_from_original_qualified
             assert inverse == BASE[expected_names[index]]
             _inverse(result.ontology, inverse, _resource(result, ('tLower', 'tUpper')[index], 'name'))
             assert set(result.ontology.objects(inverse, RDFS.label)) == {Literal('staff', lang='fr')}
-            assert (inverse, RDFS.comment, Literal('SOURCE_' + source_id, lang='fr')) in result.ontology
+            assert (inverse, DCTERMS.description, Literal('SOURCE_' + source_id, lang='fr')) in result.ontology
+            assert (inverse, RDFS.comment, Literal('SOURCE_' + source_id, lang='fr')) not in result.ontology
             actual.add(inverse)
         if case == 'retained_inverse_slot':
             inverse = _resource(result, 'sRetained', 'name')
@@ -562,7 +579,8 @@ def test_inverse_numeric_groups_share_reservations_and_preserve_numeric_candidat
             assert inverse == BASE[expected]
             _inverse(result.ontology, inverse, _resource(result, target_id, 'name'))
             assert set(result.ontology.objects(inverse, RDFS.label)) == {Literal(role, lang='fr')}
-            assert (inverse, RDFS.comment, Literal('SOURCE_' + source_id, lang='fr')) in result.ontology
+            assert (inverse, DCTERMS.description, Literal('SOURCE_' + source_id, lang='fr')) in result.ontology
+            assert (inverse, RDFS.comment, Literal('SOURCE_' + source_id, lang='fr')) not in result.ontology
             actual.add(inverse)
         assert len(actual) == 5 and set(result.ontology.subjects(OWL.inverseOf, None)) == actual
         assert diagnostic_signatures(result.diagnostics) == diagnostic_signatures(baseline.diagnostics)

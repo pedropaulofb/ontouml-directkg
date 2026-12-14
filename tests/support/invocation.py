@@ -5709,7 +5709,9 @@ class _DirectKGInvocation(_UnboundInvocation):
         assertions. Class labels need actual source-name evidence; class typing
         alone never classifies a label as independent of the stereotype.
         Unfamiliar class/auxiliary labels remain explicitly unavailable.
-        DK-GEN-11's identifier declaration is recognizable from actual source-ID uses.
+        DK-GEN-11's identifier and description declarations are recognizable from
+        actual source-ID and source-description uses; source descriptions on
+        ``rdfs:comment`` are no longer excused under #60 (DK-LBL-02).
         """
         from rdflib.namespace import DCTERMS, OWL, RDF, RDFS, XSD
 
@@ -5761,6 +5763,13 @@ class _DirectKGInvocation(_UnboundInvocation):
                 for value in graph.objects(None, DCTERMS.identifier)
             ):
                 continue
+            if predicate == DCTERMS.description and isinstance(obj, Literal) and str(obj) in descriptions:
+                continue
+            if triple == (DCTERMS.description, RDF.type, OWL.AnnotationProperty) and any(
+                isinstance(value, Literal) and str(value) in descriptions
+                for value in graph.objects(None, DCTERMS.description)
+            ):
+                continue
             if predicate == RDFS.label and isinstance(obj, Literal):
                 if str(obj) in names or any((subject, RDF.type, kind) in graph
                                            for kind in (OWL.ObjectProperty, OWL.DatatypeProperty)):
@@ -5771,7 +5780,7 @@ class _DirectKGInvocation(_UnboundInvocation):
                     and isinstance(obj, Literal) and obj.datatype == XSD.dateTime):
                 continue
             if predicate == RDFS.comment and isinstance(obj, Literal):
-                if str(obj) in descriptions or any(re.fullmatch(pattern, str(obj)) for pattern in flag_forms):
+                if any(re.fullmatch(pattern, str(obj)) for pattern in flag_forms):
                     continue
             raise ImplementationUnavailable(
                 "Historical-dependence annotation interpretation is not bound for this actual RDF statement: "

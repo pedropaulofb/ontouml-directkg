@@ -464,9 +464,13 @@ def _assert_a2_id_mapping(result, document):
     _counts(graph, target, BASE.sFocus, {('exact', 1)})
     assert not list(graph.objects(BASE.tFocus, DCTERMS.identifier))
     assert not list(graph.objects(BASE.sFocus, DCTERMS.identifier))
-    assert (BASE.tFocus, RDFS.comment, Literal('A2 relation description.', lang='fr')) in graph
-    assert (BASE.tFocus, RDFS.comment, Literal('A2 target description.', lang='fr')) in graph
-    assert (BASE.sFocus, RDFS.comment, Literal('A2 source description.', lang='fr')) in graph
+    assert (BASE.tFocus, DCTERMS.description, Literal('A2 relation description.', lang='fr')) in graph
+    assert (BASE.tFocus, DCTERMS.description, Literal('A2 target description.', lang='fr')) in graph
+    assert (BASE.sFocus, DCTERMS.description, Literal('A2 source description.', lang='fr')) in graph
+    assert (BASE.tFocus, RDFS.comment, Literal('A2 relation description.', lang='fr')) not in graph
+    assert (BASE.tFocus, RDFS.comment, Literal('A2 target description.', lang='fr')) not in graph
+    assert (BASE.sFocus, RDFS.comment, Literal('A2 source description.', lang='fr')) not in graph
+    assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in graph
     assert not list(graph.triples((None, OWL.propertyChainAxiom, None)))
     stereotype = relation['stereotype']
     bridge = ({URIRef('https://w3id.org/directkg/vocab/dkgm#' + stereotype)}
@@ -1883,7 +1887,9 @@ def test_recognized_material_derivation_uses_both_orders_without_separate_output
     assert baseline.outcome==result.outcome=='completed';_pattern_resources(result)
     assert property_chains(result.ontology,BASE.tMaterial)=={(('inverse',BASE.tLeft),BASE.tRight)}
     assert_graph_equal(_strip_chain(result.ontology,BASE.tMaterial),baseline.ontology)
+    assert not list(result.ontology.triples((None,DCTERMS.description,Literal('CONNECTOR_DESCRIPTION_SENTINEL'))))
     assert not list(result.ontology.triples((None,RDFS.comment,Literal('CONNECTOR_DESCRIPTION_SENTINEL'))))
+    assert (DCTERMS.description,RDF.type,OWL.AnnotationProperty) not in result.ontology
     assert not any(d.kind in {'unsupported_connector','derivation_omission','orientation_repair','derived_status'}
                    or d.severity=='ERROR' for d in result.diagnostics)
     _compatibility(result,'preserve-conflicting-constraints',True)
@@ -2495,9 +2501,13 @@ def test_dkgm_vocabulary_delivery_follows_emitted_bridges(
         _counts(graph, BASE.cB, inverse, {('exact', 1)})
         assert set(graph.objects(primary, RDFS.label)) == {Literal('worksFor')}
         assert (inverse, RDFS.label, Literal('workers')) in graph
-        assert (primary, RDFS.comment, Literal('Authored relation description.')) in graph
-        assert (primary, RDFS.comment, Literal('Authored target-end description.')) in graph
-        assert (inverse, RDFS.comment, Literal('Authored source-end description.')) in graph
+        assert (primary, DCTERMS.description, Literal('Authored relation description.')) in graph
+        assert (primary, DCTERMS.description, Literal('Authored target-end description.')) in graph
+        assert (inverse, DCTERMS.description, Literal('Authored source-end description.')) in graph
+        assert (primary, RDFS.comment, Literal('Authored relation description.')) not in graph
+        assert (primary, RDFS.comment, Literal('Authored target-end description.')) not in graph
+        assert (inverse, RDFS.comment, Literal('Authored source-end description.')) not in graph
+        assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in graph
         facts = {(comment.context, comment.field, comment.value)
                  for comment in relation_end_comment_meanings(graph, primary)}
         assert ('source_end', 'isReadOnly', True) in facts
@@ -3091,7 +3101,9 @@ def test_partial_semantic_relations_preserve_ordinary_mapping_and_limitation_war
     assert set(graph.objects(primary, RDFS.label)) == {Literal('Declared link', lang=tag)}
     assert set(graph.objects(primary, DCTERMS.identifier)) == ({Literal('tFocus')} if profile == 'defaults' else set())
     for text in (description, 'Target-end description.'):
-        assert (primary, RDFS.comment, Literal(text, lang=tag)) in graph
+        assert (primary, DCTERMS.description, Literal(text, lang=tag)) in graph
+        assert (primary, RDFS.comment, Literal(text, lang=tag)) not in graph
+    assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in graph
     reverse = one_subject(graph, OWL.inverseOf, primary) if named_inverse else ('inverse', primary)
     _counts(graph, source, primary, {('min', 2), ('max', 5)})
     _counts(graph, target, reverse, {('exact', 1)})
@@ -3100,15 +3112,18 @@ def test_partial_semantic_relations_preserve_ordinary_mapping_and_limitation_war
         assert (primary, OWL.inverseOf, reverse) not in graph
         assert set(graph.objects(reverse, DCTERMS.identifier)) == {Literal('sFocus')}
         assert set(graph.objects(reverse, RDFS.label)) == {Literal('source role', lang=tag)}
-        assert (reverse, RDFS.comment, Literal('Source-end description.', lang=tag)) in graph
+        assert (reverse, DCTERMS.description, Literal('Source-end description.', lang=tag)) in graph
+        assert (reverse, RDFS.comment, Literal('Source-end description.', lang=tag)) not in graph
     else:
         assert not any(isinstance(node, URIRef) for node in graph.subjects(OWL.inverseOf, primary))
+        assert not list(graph.subjects(DCTERMS.description, Literal('Source-end description.', lang=tag)))
         assert not list(graph.subjects(RDFS.comment, Literal('Source-end description.', lang=tag)))
     if profile == 'name-none-best-effort':
         assert not list(graph.triples((None, DCTERMS.identifier, None)))
     # Independent flag and begin/end wording is interpreted by the adapter's
     # inspected RDF audit; no generated prose template is required here.
     assert set(ordinary.ontology.objects(primary, RDFS.comment)) == set(graph.objects(primary, RDFS.comment))
+    assert set(ordinary.ontology.objects(primary, DCTERMS.description)) == set(graph.objects(primary, DCTERMS.description))
     # These complete binary inputs have no non-simple property: only the
     # applicable accepted primary characteristic may differ from ordinary RDF.
     characteristic = PARTIAL_RELATION_CHARACTERISTICS.get(stereotype)
@@ -3401,9 +3416,13 @@ def test_remaining_event_relations_report_nonfatal_residual_warning(
     assert {frozenset(pair) for pair in graph.subject_objects(OWL.disjointWith)} == {frozenset((source, target))}
     assert not list(graph.objects(primary, RDFS.label))
     assert set(graph.objects(inverse, RDFS.label)) == {Literal('workers')}
-    assert (primary, RDFS.comment, Literal(description)) in graph
-    assert (primary, RDFS.comment, Literal('Target-end description.')) in graph
-    assert (inverse, RDFS.comment, Literal('Source-end description.')) in graph
+    assert (primary, DCTERMS.description, Literal(description)) in graph
+    assert (primary, DCTERMS.description, Literal('Target-end description.')) in graph
+    assert (inverse, DCTERMS.description, Literal('Source-end description.')) in graph
+    assert (primary, RDFS.comment, Literal(description)) not in graph
+    assert (primary, RDFS.comment, Literal('Target-end description.')) not in graph
+    assert (inverse, RDFS.comment, Literal('Source-end description.')) not in graph
+    assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in graph
 
     ordinary_primary = _primary(ordinary, strategy='name')
     _candidate(ordinary.ontology, ordinary_primary, {fallback_name}, source_name)
@@ -3462,7 +3481,9 @@ def test_event_situation_relations_preserve_explicit_hierarchy(
     property_iris = {}
     if inverse_mode == 'all':
         _direction(graph, primary['Leaf'], BASE.C, BASE.A)
-        assert set(graph.subjects(RDFS.comment, Literal(description))) == {inverse['Leaf']}
+        assert set(graph.subjects(DCTERMS.description, Literal(description))) == {inverse['Leaf']}
+        assert not list(graph.subjects(RDFS.comment, Literal(description)))
+        assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in graph
         ordinary_primary, ordinary_inverse, _ = _hierarchy_expected(ordinary, strategy, named, specializations)
         # The four workers role candidates collide. Each inverse uses the
         # resolved primary local name, including any source qualifier.
@@ -3477,7 +3498,9 @@ def test_event_situation_relations_preserve_explicit_hierarchy(
             property_iris[ordinary_inverse[key]] = inverse[key]
     else:
         _direction(graph, primary['Leaf'], BASE.cC, BASE.cA)
+        assert not list(graph.subjects(DCTERMS.description, Literal(description)))
         assert not list(graph.subjects(RDFS.comment, Literal(description)))
+        assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) not in graph
     _assert_event_situation_mapping_equal(ordinary.ontology, graph, property_iris=property_iris)
     assert invoke.read_relation_stereotype_annotations(result, path) == ()
     _relation_limitation_warning(result)
@@ -3527,7 +3550,9 @@ def test_historical_dependence_preserves_ordinary_mapping_and_applicable_diagnos
     tag = language or 'nl'
     assert set(result.ontology.objects(primary, RDFS.label)) == {Literal('History link', lang=tag)}
     for text in ('The author describes historicalDependence here.', 'Target-end description.'):
-        assert (primary, RDFS.comment, Literal(text, lang=tag)) in result.ontology
+        assert (primary, DCTERMS.description, Literal(text, lang=tag)) in result.ontology
+        assert (primary, RDFS.comment, Literal(text, lang=tag)) not in result.ontology
+    assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in result.ontology
     inverse = _primary(result, 'sFocus', strategy) if mode == 'all' else ('inverse', primary)
     _counts(result.ontology, source, primary, {('min', 2), ('max', 5)})
     _counts(result.ontology, target, inverse, {('exact', 1)})
@@ -3537,13 +3562,17 @@ def test_historical_dependence_preserves_ordinary_mapping_and_applicable_diagnos
         assert (primary, OWL.inverseOf, inverse) not in result.ontology
         assert set(result.ontology.objects(inverse, DCTERMS.identifier)) == ({Literal('sFocus')} if strategy == 'name' else set())
         assert set(result.ontology.objects(inverse, RDFS.label)) == {Literal('antecedents', lang=tag)}
-        assert (inverse, RDFS.comment, Literal('Source-end description.', lang=tag)) in result.ontology
+        assert (inverse, DCTERMS.description, Literal('Source-end description.', lang=tag)) in result.ontology
+        assert (inverse, RDFS.comment, Literal('Source-end description.', lang=tag)) not in result.ontology
     else:
         assert not any(isinstance(node, URIRef) for node in result.ontology.subjects(OWL.inverseOf, primary))
+        assert not list(result.ontology.subjects(DCTERMS.description, Literal('Source-end description.', lang=tag)))
         assert not list(result.ontology.subjects(RDFS.comment, Literal('Source-end description.', lang=tag)))
     # Independent comments are preserved without requiring a prose template.
     assert set(ordinary.ontology.objects(_primary(ordinary, strategy=strategy), RDFS.comment)) <= set(
         result.ontology.objects(primary, RDFS.comment))
+    assert set(ordinary.ontology.objects(_primary(ordinary, strategy=strategy), DCTERMS.description)) <= set(
+        result.ontology.objects(primary, DCTERMS.description))
     _ordinary_relation_mapping_equal(ordinary, result)
     assert invoke.read_historical_dependence_annotations(result, path) == ()
     assert _other_relation_diagnostics(result) == _other_relation_diagnostics(ordinary)
@@ -4307,9 +4336,13 @@ def test_datatype_valued_relations_map_all_nine_primitives_and_retain_custom_dat
         assert (inverse, OWL.inverseOf, primary) in graph
 
     assert set(graph.objects(primary, RDFS.label)) == {Literal('hasValue', lang='nl')}
-    assert (primary, RDFS.comment, Literal('Relation description.', lang='nl')) in graph
-    assert (primary, RDFS.comment, Literal('Target description.', lang='nl')) in graph
+    assert (primary, DCTERMS.description, Literal('Relation description.', lang='nl')) in graph
+    assert (primary, DCTERMS.description, Literal('Target description.', lang='nl')) in graph
+    assert (primary, RDFS.comment, Literal('Relation description.', lang='nl')) not in graph
+    assert (primary, RDFS.comment, Literal('Target description.', lang='nl')) not in graph
+    assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in graph
     if expected_target is not None:
+        assert not list(graph.triples((None, DCTERMS.description, Literal('Omitted source description.', lang='nl'))))
         assert not list(graph.triples((None, RDFS.comment, Literal('Omitted source description.', lang='nl'))))
     assert not any(d.kind == 'omitted_description' for d in result.diagnostics)
     _counts(graph, domain, primary, {('exact', 1)}, datatype=expected_target is not None)
@@ -4644,6 +4677,7 @@ def test_datatype_valued_relation_rejects_eight_incompatible_stereotypes_before_
     assert not list(graph.subjects(RDFS.subPropertyOf, None))
     assert not list(graph.subjects(RDF.type, OWL.AsymmetricProperty))
     assert not list(graph.subjects(RDF.type, OWL.IrreflexiveProperty))
+    assert not list(graph.triples((None, DCTERMS.description, Literal('Should be omitted.'))))
     assert not list(graph.triples((None, RDFS.comment, Literal('Should be omitted.'))))
     t_peer = _primary(result, 'tPeer', strategy)
     assert (t_peer, RDF.type, OWL.ObjectProperty) in graph
@@ -4959,7 +4993,9 @@ def test_datatype_valued_relation_inverse_modes_and_source_role_warning(
     assert set(graph.objects(BASE.tFocus, RDFS.range)) == {XSD.int}
     assert not any(BASE.sFocus in triple for triple in graph)
     assert not list(graph.subject_objects(OWL.inverseOf))
+    assert not list(graph.triples((None, DCTERMS.description, Literal('Omitted source description.'))))
     assert not list(graph.triples((None, RDFS.comment, Literal('Omitted source description.'))))
+    assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) not in graph
     assert not any(d.kind == 'omitted_description' for d in result.diagnostics)
 
     role_warnings = [d for d in result.diagnostics if 'unrepresentable_source_role' in d.facts]
@@ -5464,6 +5500,7 @@ def test_best_effort_omitted_non_binary_or_malformed_relation_suppresses_all_dep
         assert not any(s == DKGM.componentOf or o == DKGM.componentOf for s, _, o in graph)
         assert not list(graph.subjects(RDF.type, OWL.AsymmetricProperty))
         for text_val in ('OMITTED_REL_DESC', 'OMITTED_SRC_DESC', 'OMITTED_TGT_DESC', 'Third end description.'):
+            assert not list(graph.triples((None, DCTERMS.description, Literal(text_val))))
             assert not list(graph.triples((None, RDFS.comment, Literal(text_val))))
         assert not any(isinstance(s, BNode) and (BASE.cB, RDFS.subClassOf, s) in graph for s in graph.subjects())
         assert not any(isinstance(s, BNode) and (BASE.cExtra, RDFS.subClassOf, s) in graph for s in graph.subjects())
@@ -5852,6 +5889,7 @@ def test_relation_malformed_stereotype_omits_relation_and_suppresses_dependent_o
         )
         assert not any('relation_properties_null' in d.facts for d in result.diagnostics)
         for text_val in ('OMITTED_REL_DESC', 'OMITTED_SRC_DESC', 'OMITTED_TGT_DESC'):
+            assert not list(graph.triples((None, DCTERMS.description, Literal(text_val))))
             assert not list(graph.triples((None, RDFS.comment, Literal(text_val))))
         t_peer = _primary(result, 'tPeer', strategy)
         s_peer = _primary(result, 'sPeer', strategy)
@@ -6297,11 +6335,15 @@ def test_malformed_aggregation_metadata_best_effort_preserves_siblings_opposite_
     reverse = _primary(result, 'sFocus', iri_strategy) if inverse_mode == 'all' else ('inverse', primary)
     _counts(graph, c_b, reverse, {('exact', 1)})
     assert ((primary, RDF.type, OWL.AsymmetricProperty) in graph) == (stereotype == 'mediation')
-    assert (primary, RDFS.comment, Literal('Relation description.')) in graph
-    assert (primary, RDFS.comment, Literal('Target end description.')) in graph
+    assert (primary, DCTERMS.description, Literal('Relation description.')) in graph
+    assert (primary, DCTERMS.description, Literal('Target end description.')) in graph
+    assert (primary, RDFS.comment, Literal('Relation description.')) not in graph
+    assert (primary, RDFS.comment, Literal('Target end description.')) not in graph
+    assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in graph
     if inverse_mode == 'all':
         _chain_inverse(graph, reverse, primary)
-        assert (reverse, RDFS.comment, Literal('Source end description.')) in graph
+        assert (reverse, DCTERMS.description, Literal('Source end description.')) in graph
+        assert (reverse, RDFS.comment, Literal('Source end description.')) not in graph
     else:
         assert not list(graph.subjects(DCTERMS.identifier, Literal('sFocus')))
 

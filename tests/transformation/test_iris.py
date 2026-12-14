@@ -331,7 +331,9 @@ def test_ordinary_secondary_class_collisions_repeat_contiguous_groups(run, sourc
             assert resource in {BASE[local] for local in allowed[identifier]}
             assert set(graph.objects(resource, DCTERMS.identifier)) == {Literal(identifier)}
             assert set(graph.objects(resource, RDFS.label)) == {Literal(names[identifier])}
-            assert (resource, RDFS.comment, Literal("Description of " + identifier)) in graph
+            assert (resource, DCTERMS.description, Literal("Description of " + identifier)) in graph
+            assert (resource, RDFS.comment, Literal("Description of " + identifier)) not in graph
+        assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in graph
         assert BASE.Person_2 in {mapping["c1"], mapping["c2"]}
         mappings.append(mapping)
     assert mappings[0] == mappings[1]

@@ -2881,7 +2881,9 @@ def test_cli_metadata_file_failures_follow_policy_and_report_delivery_precedence
         assert (ONTOLOGY,OWL.imports,DKGM_ONTOLOGY) in delivered
         if failure=='invalid_date':
             assert (ONTOLOGY,RDFS.label,Literal('Kept Project')) in delivered
-            assert (ONTOLOGY,RDFS.comment,Literal('Kept Description')) in delivered
+            assert (ONTOLOGY,DCTERMS.description,Literal('Kept Description')) in delivered
+            assert (ONTOLOGY,RDFS.comment,Literal('Kept Description')) not in delivered
+            assert (DCTERMS.description,RDF.type,OWL.AnnotationProperty) in delivered
         assert not list(delivered.objects(ONTOLOGY,DCTERMS.title))
         assert not list(delivered.objects(ONTOLOGY,DCAT.keyword))
         assert not any('NOT_INGESTED' in str(term) or '2026-02-30' in str(term) for triple in delivered for term in triple)
@@ -2972,7 +2974,8 @@ def test_cli_metadata_invalid_date_preserves_sidecar_eligibility_and_delivery_pr
             (ONTOLOGY, RDF.type, OWL.Ontology),
             (ONTOLOGY, OWL.imports, DKGM_ONTOLOGY),
             (ONTOLOGY, RDFS.label, Literal('Kept Core Project')),
-            (ONTOLOGY, RDFS.comment, Literal('Kept Core Description')),
+            (ONTOLOGY, DCTERMS.description, Literal('Kept Core Description')),
+            (DCTERMS.description, RDF.type, OWL.AnnotationProperty),
             (BASE.Person, RDF.type, OWL.Class),
             (BASE.Organization, RDF.type, OWL.Class),
             (BASE.Address, RDF.type, OWL.Class),
@@ -4473,8 +4476,10 @@ def test_malformed_class_order_cli_python_parity(invoke, tmp_path, input_policy,
         assert_graph_equal(delivered_graph, invoke.read_ontology(python))
         if case == "ordinary_class_int":
             assert (BASE.cOrg, RDF.type, OWL.Class) in delivered_graph
+            assert (BASE.cOrg, DCTERMS.description, Literal("Org desc")) in delivered_graph
+            assert (BASE.cOrg, RDFS.comment, Literal("Org desc")) not in delivered_graph
+            assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in delivered_graph
             comments = set(delivered_graph.objects(BASE.cOrg, RDFS.comment))
-            assert Literal("Org desc") in comments
             assert not any(str(comment).startswith("OntoUML classifier order:") for comment in comments)
             assert any(d.kind == "abstractness" and "cOrg" in d.identified_sources
                        for d in process.observation.diagnostics)
@@ -5734,7 +5739,8 @@ def test_cli_provenance_omits_local_filesystem_locations_and_keeps_required_reco
     assert_graph_equal(delivered_ontology, process.observation.ontology)
     assert (BASE.Person, RDF.type, OWL.Class) in delivered_ontology
     assert (ONTOLOGY, RDFS.label, Literal("CLI Caller Project")) in delivered_ontology
-    assert (ONTOLOGY, RDFS.comment, Literal("CLI Caller Description")) in delivered_ontology
+    assert (ONTOLOGY, DCTERMS.description, Literal("CLI Caller Description")) in delivered_ontology
+    assert (ONTOLOGY, RDFS.comment, Literal("CLI Caller Description")) not in delivered_ontology
     if with_metadata:
         assert_contains(delivered_ontology, expected_external)
 
@@ -5749,7 +5755,8 @@ def test_cli_provenance_omits_local_filesystem_locations_and_keeps_required_reco
 
     actual_mode = mode or "embedded"
     main_declarations = {(BASE.Person, RDF.type, OWL.Class),
-                         (DCTERMS.identifier, RDF.type, OWL.AnnotationProperty)}
+                         (DCTERMS.identifier, RDF.type, OWL.AnnotationProperty),
+                         (DCTERMS.description, RDF.type, OWL.AnnotationProperty)}
     if with_metadata:
         main_declarations.update((predicate, RDF.type, OWL.AnnotationProperty)
                                  for predicate in METADATA_ANNOTATIONS)
@@ -5840,3 +5847,171 @@ def test_cli_provenance_omits_local_filesystem_locations_and_keeps_required_reco
         expected_metadata_config=expected_metadata_config,
         allowed_external_triples=allowed_external_triples,
     )
+
+
+@pytest.mark.parametrize("dkgm_mode", ["import", "embed", "none"])
+@pytest.mark.parametrize("provenance_mode", ["none", "embedded", "sidecar"])
+def test_cli_source_descriptions_and_generated_comments_match_python_across_modes(
+        invoke, tmp_path, monkeypatch, dkgm_mode, provenance_mode):
+    """Rules: DK-LBL-02, DK-GEN-04, DK-GEN-10, DK-GEN-11, DK-CLS-01, DK-DIAG-04, §15. #60."""
+    document = load_json("shared/source_text")
+    source_element(document, "eStatus")["description"] = "<p>Status enum & values.</p>"
+    identical_text = "OntoUML class isAbstract: false."
+    source_element(document, "cPerson")["description"] = {"en": identical_text}
+    assert not fixture_issues(document)
+    source = write_input(tmp_path, document)
+    destination = tmp_path / "out.ttl"
+    report_path = tmp_path / "report.json"
+    options = {
+        "base_iri": str(BASE),
+        "iri_strategy": "id",
+        "dkgm_vocabulary": dkgm_mode,
+        "provenance": provenance_mode,
+    }
+
+    process = invoke.cli(
+        source,
+        options=options,
+        workdir=tmp_path,
+        output_path=destination,
+        diagnostics_path=report_path,
+        faults=(Fault("network", "unavailable"),),
+    )
+    assert process.execution_trace["network_probe"] == {"active": True, "attempts": []}
+    assert process.returncode == 0, process.stderr.decode("utf-8", errors="replace")
+    assert process.conversion_started is True
+
+    python = _convert_without_network(invoke, monkeypatch, source, options, tmp_path)
+    assert python.outcome == process.observation.outcome == "completed"
+    assert diagnostic_signatures(process.observation.diagnostics) == diagnostic_signatures(python.diagnostics)
+    _report(invoke, report_path, process.observation)
+
+    delivered = Graph().parse(destination, format="turtle")
+    assert_graph_equal(delivered, process.observation.ontology)
+
+    identical_literal = Literal(identical_text, lang="en")
+    expected_descriptions = {
+        (ONTOLOGY, Literal(document["description"])),
+        (BASE.cPerson, identical_literal),
+        (BASE.cOrg, Literal(source_element(document, "cOrg")["description"])),
+        (BASE.cAddress, Literal(source_element(document, "cAddress")["description"])),
+        (BASE.eStatus, Literal(source_element(document, "eStatus")["description"])),
+        (BASE.vPending, Literal(source_element(document, "vPending")["description"])),
+        (BASE.vApproved, Literal(source_element(document, "vApproved")["description"])),
+        (BASE.aAge, Literal(source_element(document, "aAge")["description"])),
+        (BASE.aNote, Literal(source_element(document, "aNote")["description"])),
+        (BASE.aAddress, Literal(source_element(document, "aAddress")["description"])),
+        (BASE.eTarget, Literal(source_element(document, "rWorks")["description"])),
+        (BASE.eTarget, Literal(source_element(document, "eTarget")["description"])),
+        (BASE.eSource, Literal(source_element(document, "eSource")["description"])),
+    }
+    expected_imports = {(ONTOLOGY, DKGM_ONTOLOGY)} if dkgm_mode == "import" else set()
+    for graph in (delivered, python.ontology):
+        assert set(graph.subject_objects(DCTERMS.description)) == expected_descriptions
+        assert (BASE.cPerson, DCTERMS.description, identical_literal) in graph
+        assert (BASE.cPerson, RDFS.comment, identical_literal) in graph
+        for subject, value in expected_descriptions:
+            if (subject, value) != (BASE.cPerson, identical_literal):
+                assert (subject, RDFS.comment, value) not in graph
+        generated_comment_meanings(graph)
+        assert set(graph.subjects(RDF.type, OWL.AnnotationProperty)) == {DCTERMS.description}
+        assert (RDFS.comment, RDF.type, OWL.AnnotationProperty) not in graph
+        assert (RDFS.label, RDF.type, OWL.AnnotationProperty) not in graph
+        assert_dkgm_vocabulary(graph, ONTOLOGY, dkgm_mode)
+        assert set(graph.subject_objects(OWL.imports)) == expected_imports
+
+    if provenance_mode in {"none", "sidecar"}:
+        assert_graph_equal(delivered, python.ontology)
+    else:
+        assert entity_declarations(delivered) == entity_declarations(python.ontology)
+        assert PROVENANCE_DECLARATIONS <= entity_declarations(delivered)
+
+    sidecar_path = destination.with_name(destination.stem + ".provenance.ttl")
+    if provenance_mode == "sidecar":
+        assert sidecar_path.is_file()
+        sidecar = Graph().parse(sidecar_path, format="turtle")
+        assert entity_declarations(sidecar) == PROVENANCE_DECLARATIONS | {OUTPUT_DECLARATION}
+        assert not list(sidecar.subjects(RDF.type, OWL.AnnotationProperty))
+        assert not list(sidecar.subject_objects(OWL.imports))
+        assert python.provenance is not None
+        assert not list(python.provenance.subjects(RDF.type, OWL.AnnotationProperty))
+    else:
+        assert not sidecar_path.exists()
+
+
+@pytest.mark.parametrize("scenario", [
+    "object_property_conflict",
+    "data_property_conflict",
+    "no_descriptions",
+])
+def test_cli_description_declaration_conflict_and_omission_match_python(
+        invoke, tmp_path, monkeypatch, scenario):
+    """Rules: DK-LBL-02, DK-GEN-04, DK-GEN-09, DK-GEN-11, DK-ATT-01, DK-IRI-01, DK-IRI-05, §15. #60."""
+    if scenario == "no_descriptions":
+        document = load_json("shared/base_iri")
+        source = write_input(tmp_path, document)
+        options = {
+            "base_iri": str(BASE),
+            "iri_strategy": "id",
+            "dkgm_vocabulary": "import",
+            "provenance": "none",
+        }
+    else:
+        document = load_json("shared/core_model")
+        source_id = "aAddress" if scenario == "object_property_conflict" else "aAge"
+        source_element(document, source_id)["id"] = "description"
+        document["description"] = "CLI conflict project description."
+        source_element(document, "cPerson")["description"] = "CLI conflict class description."
+        source_element(document, "rWorks")["description"] = "CLI conflict relation description."
+        source_element(document, "eTarget")["description"] = "CLI conflict target description."
+        source_element(document, "eSource")["description"] = "CLI conflict source description."
+        assert not fixture_issues(document)
+        source = write_input(tmp_path, document)
+        metadata = tmp_path / "metadata.yaml"
+        metadata.write_text(yaml.safe_dump({"license": "urn:directkg:test:license"}))
+        options = {
+            "base_iri": str(DCTERMS),
+            "iri_strategy": "id",
+            "dkgm_vocabulary": "none",
+            "provenance": "none",
+            "metadata_file": metadata,
+        }
+
+    destination = tmp_path / "out.ttl"
+    process = invoke.cli(
+        source,
+        options=options,
+        workdir=tmp_path,
+        output_path=destination,
+        faults=(Fault("network", "unavailable"),),
+    )
+    assert process.execution_trace["network_probe"] == {"active": True, "attempts": []}
+    assert process.returncode == 0, process.stderr.decode("utf-8", errors="replace")
+    python = _convert_without_network(invoke, monkeypatch, source, options, tmp_path)
+    assert python.outcome == process.observation.outcome == "completed"
+    assert diagnostic_signatures(process.observation.diagnostics) == diagnostic_signatures(python.diagnostics)
+
+    delivered = Graph().parse(destination, format="turtle")
+    assert_graph_equal(delivered, process.observation.ontology)
+    assert_graph_equal(delivered, python.ontology)
+
+    if scenario == "no_descriptions":
+        assert not list(delivered.subject_objects(DCTERMS.description))
+        assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) not in delivered
+        assert set(delivered.subjects(RDF.type, OWL.AnnotationProperty)) == set()
+        assert set(delivered.subject_objects(OWL.imports)) == {(ONTOLOGY, DKGM_ONTOLOGY)}
+    else:
+        expected_type = OWL.ObjectProperty if scenario == "object_property_conflict" else OWL.DatatypeProperty
+        assert set(delivered.objects(DCTERMS.description, RDF.type)) == {expected_type}
+        assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) not in delivered
+        assert (DCTERMS.license, RDF.type, OWL.AnnotationProperty) in delivered
+        ontology = URIRef(str(DCTERMS))
+        for subject, text in (
+            (ontology, "CLI conflict project description."),
+            (URIRef(f"{DCTERMS}cPerson"), "CLI conflict class description."),
+            (URIRef(f"{DCTERMS}eTarget"), "CLI conflict relation description."),
+            (URIRef(f"{DCTERMS}eTarget"), "CLI conflict target description."),
+            (URIRef(f"{DCTERMS}eSource"), "CLI conflict source description."),
+        ):
+            assert (subject, DCTERMS.description, Literal(text)) in delivered
+            assert (subject, RDFS.comment, Literal(text)) not in delivered

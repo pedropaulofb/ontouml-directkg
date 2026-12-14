@@ -241,7 +241,9 @@ def test_absent_attribute_property_type_is_distinct_from_explicit_null(
         owner = BASE.cPerson if iri_strategy == "id" else BASE.Person
         _focus(result.ontology, OWL.DatatypeProperty, None, owner, prop)
         _counts(result.ontology, owner, prop, {("exact", 1)})
-        assert (prop, RDFS.comment, Literal("FOCUS_DESCRIPTION_SENTINEL")) in result.ontology
+        assert (prop, DCTERMS.description, Literal("FOCUS_DESCRIPTION_SENTINEL")) in result.ontology
+        assert (prop, RDFS.comment, Literal("FOCUS_DESCRIPTION_SENTINEL")) not in result.ontology
+        assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in result.ontology
         return
 
     assert any(absent_attribute_property_type_error(event, "aAge") for event in result.diagnostics), result.diagnostics
@@ -996,9 +998,13 @@ def test_class_valued_attribute_preserves_flags_stereotypes_labels_and_fallback_
     described_graph = described.ontology
     _assert_ordinary_class_attribute(described_graph, prop_iri, owner_iri, target_iri)
     assert Literal('Primary Target', lang='en') in set(described_graph.objects(prop_iri, RDFS.label))
+    described_values = set(described_graph.objects(prop_iri, DCTERMS.description))
+    assert Literal('Assigned target.', lang='en') in described_values
+    assert Literal('Alvo atribuído.', lang='pt') in described_values
     described_comments = set(described_graph.objects(prop_iri, RDFS.comment))
-    assert Literal('Assigned target.', lang='en') in described_comments
-    assert Literal('Alvo atribuído.', lang='pt') in described_comments
+    assert Literal('Assigned target.', lang='en') not in described_comments
+    assert Literal('Alvo atribuído.', lang='pt') not in described_comments
+    assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in described_graph
     assert not any(d.severity == 'ERROR' for d in described.diagnostics)
 
 
@@ -1175,7 +1181,9 @@ def test_attribute_owned_by_primitive_or_void_reports_error_and_omits_cleanly(
     assert not any(BASE.dValue in triple or BASE.pOwned in triple for triple in graph)
     assert not list(graph.subjects(DCTERMS.identifier, Literal('pOwned')))
     assert not list(graph.subjects(DCTERMS.identifier, Literal('dValue')))
+    assert not any('Omitted owned description.' in str(o) for o in graph.objects(None, DCTERMS.description))
     assert not any('Omitted owned description.' in str(o) for o in graph.objects(None, RDFS.comment))
+    assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) not in graph
     assert not any('pOwned' in d.identified_sources and d.kind != 'attribute_owner_without_local_class'
                    for d in result.diagnostics)
 

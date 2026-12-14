@@ -103,7 +103,9 @@ def test_c3_secondary_collisions_follow_qualified_property_names_and_preserve_in
         for identifier in ("cClaim1", "cClaim11", "cUnaffected"):
             assert (resources[identifier], RDF.type, OWL.Class) in graph
             assert (resources[identifier], RDFS.label, Literal(source_element(document, identifier)["name"])) in graph
-            assert (resources[identifier], RDFS.comment, Literal("Claim " + identifier)) in graph
+            assert (resources[identifier], DCTERMS.description, Literal("Claim " + identifier)) in graph
+            assert (resources[identifier], RDFS.comment, Literal("Claim " + identifier)) not in graph
+        assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in graph
         for identifier, kind, domain, range_ in (
             ("a1", OWL.DatatypeProperty, BASE.Person, XSD.int),
             ("a2", OWL.ObjectProperty, BASE.Person, BASE.Address),
@@ -2024,10 +2026,11 @@ def test_relation_and_end_malformed_boolean_flag_omits_only_flag_and_preserves_s
     assert (BASE.tFlag, RDF.type, OWL.ObjectProperty) in graph
     assert ((BASE.sFlag, RDF.type, OWL.ObjectProperty) in graph) == (mode == 'all')
     description = Literal(source_element(document, 'rFlag')['description'])
-    assert description in set(graph.objects(BASE.tFlag, RDFS.comment))
+    assert description in set(graph.objects(BASE.tFlag, DCTERMS.description))
+    assert description not in set(graph.objects(BASE.tFlag, RDFS.comment))
+    assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in graph
     assert {(kind, n) for kind, n, _, _ in cardinality_facts(graph, BASE.cOwner, BASE.tFlag)} == {('min', 2), ('max', 5)}
-    _boundary_annotations(invoke, result, {(BASE.tFlag, 'source_end', 'begin'), (BASE.tFlag, 'target_end', 'end')},
-                          source_descriptions=((BASE.tFlag, description),))
+    _boundary_annotations(invoke, result, {(BASE.tFlag, 'source_end', 'begin'), (BASE.tFlag, 'target_end', 'end')})
     agg_comments = invoke.read_relation_aggregation_comments(result, input_path)
     assert {(c.subject, c.context, c.value) for c in agg_comments} == {
         (BASE.tFlag, 'source_end', 'SHARED'),

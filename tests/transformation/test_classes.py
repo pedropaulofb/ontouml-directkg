@@ -96,7 +96,7 @@ def _logic(graph):
     for s, p, o in graph:
         if p == RDF.type and o == OWL.AnnotationProperty:
             continue  # annotation vocabulary declarations add no class constraint
-        if s != URIRef("https://example.test/model") and p not in {RDFS.comment, RDFS.label, DCTERMS.identifier}:
+        if s != URIRef("https://example.test/model") and p not in {RDFS.comment, RDFS.label, DCTERMS.identifier, DCTERMS.description}:
             output.add((s, p, o))
     return output
 
@@ -1566,6 +1566,7 @@ def test_class_malformed_stereotype_omits_element_and_descendants_while_retainin
         for omitted in ("cBad", "aBad"):
             assert not list(graph.subjects(DCTERMS.identifier, Literal(omitted)))
         for text_val in ("OMITTED_CLS_DESC", "OMITTED_ATTR_DESC"):
+            assert not list(graph.triples((None, DCTERMS.description, Literal(text_val))))
             assert not list(graph.triples((None, RDFS.comment, Literal(text_val))))
     elif scenario == "enumeration_with_literals_and_referencing_attr":
         assert (BASE.cOwner, RDF.type, OWL.Class) in graph
@@ -1635,8 +1636,10 @@ def test_class_malformed_boolean_flag_omits_only_flag_and_preserves_siblings_and
     assert baseline.outcome == "completed"
     assert_graph_equal(result.ontology, baseline.ontology)
     assert (BASE.cFocus, RDF.type, OWL.Class) in result.ontology
+    assert (BASE.cFocus, DCTERMS.description, Literal("Focus desc")) in result.ontology
+    assert (BASE.cFocus, RDFS.comment, Literal("Focus desc")) not in result.ontology
+    assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in result.ontology
     comments = set(result.ontology.objects(BASE.cFocus, RDFS.comment))
-    assert Literal("Focus desc") in comments
     assert Literal("OntoUML classifier order: 2.", lang="en") in comments
     assert not any(d.kind == kind for d in result.diagnostics), result.diagnostics
     for sibling_field, sibling_kind in (("isAbstract", "abstractness"), ("isDerived", "derived_status"), ("isExtensional", "extensionality")):
@@ -1971,8 +1974,10 @@ def test_class_malformed_order_omits_only_order_and_preserves_class_and_siblings
         frozenset((BASE.cPerson, BASE.cAddress)),
         frozenset((BASE.cOrg, BASE.cAddress)),
     }
+    assert (BASE.cOrg, DCTERMS.description, Literal("Org desc")) in result.ontology
+    assert (BASE.cOrg, RDFS.comment, Literal("Org desc")) not in result.ontology
+    assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in result.ontology
     comments = set(result.ontology.objects(BASE.cOrg, RDFS.comment))
-    assert Literal("Org desc") in comments
     assert not any(str(comment).startswith("OntoUML classifier order:") for comment in comments)
     for sibling_kind in ("abstractness", "derived_status", "extensionality"):
         assert any(d.kind == sibling_kind and d.severity == "INFO" and "cOrg" in d.identified_sources

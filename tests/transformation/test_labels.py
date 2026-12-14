@@ -1,13 +1,17 @@
 """Shared source-text placement, language carriers, and multilingual selection."""
 
 import copy
+import socket
 
 import pytest
-from rdflib import Literal, Namespace, URIRef
+import yaml
+from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, OWL, RDF, RDFS, XSD
 
 from tests.support.data import fixture_issues, source_element, source_elements, write_input
+from tests.support.dkgm import DKGM_ONTOLOGY, assert_dkgm_vocabulary
 from tests.support.invocation import diagnostic_record_counts, diagnostic_signatures, generated_comment_meanings
+from tests.support.provenance import PROVENANCE_DECLARATIONS, entity_declarations
 from tests.support.rdf import assert_graph_equal, assert_selected_equal, one_subject
 
 
@@ -23,14 +27,14 @@ TEXT_TARGETS = [
     ("target_role_name", "eTarget", "name", RDFS.label, BASE.eTarget),
     ("inverse_role_name", "eSource", "name", RDFS.label, BASE.eSource),
     ("literal_name", "vPending", "name", RDFS.label, BASE.vPending),
-    ("class_description", "cPerson", "description", RDFS.comment, BASE.cPerson),
-    ("custom_datatype_description", "cAddress", "description", RDFS.comment, BASE.cAddress),
-    ("enum_description", "eStatus", "description", RDFS.comment, BASE.eStatus),
-    ("attribute_description", "aAge", "description", RDFS.comment, BASE.aAge),
-    ("relation_description", "rWorks", "description", RDFS.comment, BASE.eTarget),
-    ("target_end_description", "eTarget", "description", RDFS.comment, BASE.eTarget),
-    ("source_end_description", "eSource", "description", RDFS.comment, BASE.eSource),
-    ("literal_description", "vPending", "description", RDFS.comment, BASE.vPending),
+    ("class_description", "cPerson", "description", DCTERMS.description, BASE.cPerson),
+    ("custom_datatype_description", "cAddress", "description", DCTERMS.description, BASE.cAddress),
+    ("enum_description", "eStatus", "description", DCTERMS.description, BASE.eStatus),
+    ("attribute_description", "aAge", "description", DCTERMS.description, BASE.aAge),
+    ("relation_description", "rWorks", "description", DCTERMS.description, BASE.eTarget),
+    ("target_end_description", "eTarget", "description", DCTERMS.description, BASE.eTarget),
+    ("source_end_description", "eSource", "description", DCTERMS.description, BASE.eSource),
+    ("literal_description", "vPending", "description", DCTERMS.description, BASE.vPending),
 ]
 FIXED = {RDF.type, RDFS.domain, RDFS.range, RDFS.label, DCTERMS.identifier,
          RDFS.subClassOf, RDFS.subPropertyOf, OWL.inverseOf, OWL.equivalentClass,
@@ -62,7 +66,7 @@ def _assert_source_values(graph, target, predicate, values, *, exclusive=True):
 @pytest.mark.parametrize("case,identifier,field,predicate,target", TEXT_TARGETS, ids=[row[0] for row in TEXT_TARGETS])
 @pytest.mark.parametrize("carrier", ["plain", "localized", "override"])
 def test_source_text_has_exact_lexical_value_and_designated_target(run, source_json, tmp_path, case, identifier, field, predicate, target, carrier):
-    """Rules: DK-LBL-01, DK-LBL-02, DK-IRI-08.
+    """Rules: DK-LBL-01, DK-LBL-02, DK-GEN-11, DK-IRI-08.
 
     Labels/descriptions use ID mode so the target is established without the
     literal under test. Markup, ampersand, line break and Unicode are retained.
@@ -86,6 +90,12 @@ def test_source_text_has_exact_lexical_value_and_designated_target(run, source_j
     result = run(path=write_input(tmp_path, document), iri_strategy="id", **options)
     assert result.outcome == "completed"
     _assert_source_values(result.ontology, target, predicate, values)
+    if field == "description":
+        for value in values:
+            assert not list(result.ontology.subjects(RDFS.comment, value))
+        assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in result.ontology
+        assert (RDFS.comment, RDF.type, OWL.AnnotationProperty) not in result.ontology
+        assert (RDFS.label, RDF.type, OWL.AnnotationProperty) not in result.ontology
     assert not any(d.kind == "ambiguous_language" or d.severity == "ERROR" for d in result.diagnostics)
 
 
@@ -107,10 +117,10 @@ LANGUAGE_CASES = [
 ]
 
 
-@pytest.mark.parametrize("field,predicate", [("name", RDFS.label), ("description", RDFS.comment)], ids=["name", "description"])
+@pytest.mark.parametrize("field,predicate", [("name", RDFS.label), ("description", DCTERMS.description)], ids=["name", "description"])
 @pytest.mark.parametrize("text,languages,override,values,ambiguous", LANGUAGE_CASES)
 def test_language_precedence_preserves_each_source_value(run, source_json, tmp_path, field, predicate, text, languages, override, values, ambiguous):
-    """Rules: DK-LBL-01, DK-LBL-02, DK-DIAG-19; §3.2 bounded language enrichment."""
+    """Rules: DK-LBL-01, DK-LBL-02, DK-GEN-11, DK-DIAG-19; §3.2 bounded language enrichment."""
     document = source_json("shared/source_text")
     _localize_other_text(document)
     source_element(document, "cPerson")[field] = text
@@ -119,6 +129,10 @@ def test_language_precedence_preserves_each_source_value(run, source_json, tmp_p
     result = run(path=write_input(tmp_path, document), iri_strategy="id", **({"language": override} if override else {}))
     assert result.outcome == "completed"
     _assert_source_values(result.ontology, BASE.cPerson, predicate, values)
+    if field == "description":
+        for value in values:
+            assert not list(result.ontology.subjects(RDFS.comment, value))
+        assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in result.ontology
     notices = [d for d in result.diagnostics if d.kind == "ambiguous_language"]
     if ambiguous:
         assert notices and all(d.severity == "WARNING" for d in notices)
@@ -131,7 +145,7 @@ def test_language_precedence_preserves_each_source_value(run, source_json, tmp_p
 @pytest.mark.parametrize("input_policy", POLICIES)
 @pytest.mark.parametrize("empty_key", [False, True], ids=["plain", "unknown_key"])
 def test_language_ambiguity_is_nonfatal_under_every_input_policy(run, source_json, tmp_path, input_policy, empty_key):
-    """Rules: DK-LBL-02, DK-DIAG-19, DK-DIAG-05."""
+    """Rules: DK-LBL-02, DK-GEN-11, DK-DIAG-19, DK-DIAG-05."""
     document = source_json("shared/source_text")
     _localize_other_text(document)
     document["languages"] = ["en", "pt-BR"]
@@ -141,7 +155,9 @@ def test_language_ambiguity_is_nonfatal_under_every_input_policy(run, source_jso
     result = run(path=write_input(tmp_path, document), iri_strategy="id", input_policy=input_policy)
     assert result.outcome == "completed"
     for identifier in ("cPerson", "aAge", "vPending"):
-        _assert_source_values(result.ontology, BASE[identifier], RDFS.comment, {Literal("Ambiguous " + identifier)})
+        _assert_source_values(result.ontology, BASE[identifier], DCTERMS.description, {Literal("Ambiguous " + identifier)})
+        assert not list(result.ontology.subjects(RDFS.comment, Literal("Ambiguous " + identifier)))
+    assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in result.ontology
     notices = [d for d in result.diagnostics if d.kind == "ambiguous_language"]
     assert notices and all(d.severity == "WARNING" for d in notices)
     assert any({"multiple_project_languages", "language_unresolved"} <= d.facts for d in notices)
@@ -163,23 +179,27 @@ def test_missing_descriptions_add_neither_annotation_nor_diagnostic(run, source_
         selected["description"] = None if condition == "null" else ""
     result = run(path=write_input(tmp_path, document), iri_strategy="id")
     assert baseline.outcome == result.outcome == "completed"
-    assert not list(result.ontology.subjects(RDFS.comment, Literal(original)))
-    assert not (target, RDFS.comment, Literal("")) in result.ontology
+    for pred in (DCTERMS.description, RDFS.comment):
+        assert not list(result.ontology.subjects(pred, Literal(original)))
+        assert (target, pred, Literal("")) not in result.ontology
     assert diagnostic_signatures(result.diagnostics) == diagnostic_signatures(baseline.diagnostics)
     assert_selected_equal(result.ontology, baseline.ontology, FIXED, {OWL.disjointWith})
 
 
 @pytest.mark.parametrize("inverse_mode", ["named", "none"])
 def test_relation_and_end_descriptions_are_independent_and_do_not_force_inverse(run, source_json, inverse_mode):
-    """Rules: DK-LBL-02."""
+    """Rules: DK-LBL-02, DK-GEN-11."""
     document = source_json("shared/source_text")
     result = run("shared/source_text", iri_strategy="id", inverse_properties=inverse_mode)
     assert result.outcome == "completed"
     for identifier in ("rWorks", "eTarget"):
         value = Literal(source_element(document, identifier)["description"])
-        assert set(result.ontology.subjects(RDFS.comment, value)) == {BASE.eTarget}
+        assert set(result.ontology.subjects(DCTERMS.description, value)) == {BASE.eTarget}
+        assert not list(result.ontology.subjects(RDFS.comment, value))
     source_value = Literal(source_element(document, "eSource")["description"])
-    assert set(result.ontology.subjects(RDFS.comment, source_value)) == ({BASE.eSource} if inverse_mode == "named" else set())
+    assert set(result.ontology.subjects(DCTERMS.description, source_value)) == ({BASE.eSource} if inverse_mode == "named" else set())
+    assert not list(result.ontology.subjects(RDFS.comment, source_value))
+    assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in result.ontology
     if inverse_mode == "none":
         assert not list(result.ontology.triples((None, OWL.inverseOf, None)))
         assert not any(BASE.eSource in triple for triple in result.ontology)
@@ -192,8 +212,9 @@ def test_primitive_description_has_no_external_or_synthetic_host(run, source_jso
     result = run("shared/source_text", iri_strategy="id")
     assert result.outcome == "completed"
     value = Literal(source_element(source, "dInt")["description"])
-    assert not list(result.ontology.subjects(RDFS.comment, value))
-    assert not list(result.ontology.objects(XSD.int, RDFS.comment))
+    for pred in (DCTERMS.description, RDFS.comment):
+        assert not list(result.ontology.subjects(pred, value))
+        assert not list(result.ontology.objects(XSD.int, pred))
     assert not any(BASE.dInt in triple for triple in result.ontology)
     assert not list(result.ontology.subjects(DCTERMS.identifier, Literal("dInt")))
     assert (BASE.aAge, RDFS.range, XSD.int) in result.ontology
@@ -270,7 +291,7 @@ def test_localized_name_selection_does_not_replace_id_strategy(run, source_json,
 
 
 def test_language_override_does_not_propagate_to_generated_comments_or_identifiers(run, source_json, tmp_path):
-    """Rules: DK-LBL-02, DK-CLS-05, DK-IRI-09."""
+    """Rules: DK-LBL-02, DK-GEN-11, DK-CLS-05, DK-IRI-09."""
     document = source_json("shared/source_text")
     source_element(document, "cPerson")["order"] = "*"
     path = write_input(tmp_path, document)
@@ -292,22 +313,25 @@ def test_language_override_does_not_propagate_to_generated_comments_or_identifie
         (BASE.vPending, source_element(document, "vPending")["description"]),
         (BASE.vApproved, source_element(document, "vApproved")["description"]),
     }
-    ordinary_desc_literals = {Literal(text) for _, text in source_descriptions}
-    overridden_desc_literals = {Literal(text, lang="nl") for _, text in source_descriptions}
     for subject, text in source_descriptions:
-        assert (subject, RDFS.comment, Literal(text)) in ordinary.ontology
-        assert (subject, RDFS.comment, Literal(text, lang="nl")) in overridden.ontology
-        assert (subject, RDFS.comment, Literal(text)) not in overridden.ontology
+        assert (subject, DCTERMS.description, Literal(text)) in ordinary.ontology
+        assert (subject, RDFS.comment, Literal(text)) not in ordinary.ontology
+        assert (subject, DCTERMS.description, Literal(text, lang="nl")) in overridden.ontology
+        assert (subject, DCTERMS.description, Literal(text)) not in overridden.ontology
+        assert (subject, RDFS.comment, Literal(text, lang="nl")) not in overridden.ontology
     for result in (ordinary, overridden):
         assert (BASE.cPerson, RDFS.comment, Literal("OntoUML classifier order: orderless (*).", lang="en")) in result.ontology
+        assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in result.ontology
+        assert (RDFS.comment, RDF.type, OWL.AnnotationProperty) not in result.ontology
         assert all(value.language is None for value in result.ontology.objects(None, DCTERMS.identifier))
+    assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in named_overridden.ontology
     named_identifiers = list(named_overridden.ontology.objects(None, DCTERMS.identifier))
     assert named_identifiers
     assert all(isinstance(value, Literal) and value.language is None for value in named_identifiers)
-    # Normalize only meanings of actual produced comments; no fixed wording or
-    # default language for the otherwise unspecified flag comments is imposed.
-    ordinary_meanings = generated_comment_meanings(ordinary.ontology, ignore_literals=ordinary_desc_literals)
-    overridden_meanings = generated_comment_meanings(overridden.ontology, ignore_literals=overridden_desc_literals)
+    # Every rdfs:comment in the ontology is a generated explanatory comment; no
+    # source description may appear under rdfs:comment.
+    ordinary_meanings = generated_comment_meanings(ordinary.ontology)
+    overridden_meanings = generated_comment_meanings(overridden.ontology)
     ordinary_comments = {(c.subject, c.field, c.value, c.literal) for c in ordinary_meanings}
     overridden_comments = {(c.subject, c.field, c.value, c.literal) for c in overridden_meanings}
     assert ordinary_comments
@@ -388,25 +412,26 @@ def test_empty_string_values_and_empty_key_in_language_string_keep_existing_beha
     assert result.outcome == "completed"
     assert not any(d.severity == "ERROR" for d in result.diagnostics)
     assert set(result.ontology.objects(BASE.cPerson, RDFS.label)) == {Literal("Person")}
+    assert not list(result.ontology.objects(BASE.cPerson, DCTERMS.description))
     assert not [v for v in result.ontology.objects(BASE.cPerson, RDFS.comment)
                 if "Description" in str(v) or str(v) == ""]
 
 
 _CARRIER_TARGETS = [
     ("project_name", "projectOne", "name", RDFS.label, ONTOLOGY),
-    ("project_description", "projectOne", "description", RDFS.comment, ONTOLOGY),
+    ("project_description", "projectOne", "description", DCTERMS.description, ONTOLOGY),
     ("class_name", "cPerson", "name", RDFS.label, BASE.cPerson),
-    ("class_description", "cPerson", "description", RDFS.comment, BASE.cPerson),
+    ("class_description", "cPerson", "description", DCTERMS.description, BASE.cPerson),
     ("custom_datatype_name", "cAddress", "name", RDFS.label, BASE.cAddress),
-    ("custom_datatype_description", "cAddress", "description", RDFS.comment, BASE.cAddress),
+    ("custom_datatype_description", "cAddress", "description", DCTERMS.description, BASE.cAddress),
     ("attribute_name", "aAge", "name", RDFS.label, BASE.aAge),
-    ("attribute_description", "aAge", "description", RDFS.comment, BASE.aAge),
+    ("attribute_description", "aAge", "description", DCTERMS.description, BASE.aAge),
     ("relation_name", "rWorks", "name", RDFS.label, BASE.eTarget),
-    ("relation_description", "rWorks", "description", RDFS.comment, BASE.eTarget),
+    ("relation_description", "rWorks", "description", DCTERMS.description, BASE.eTarget),
     ("target_end_name", "eTarget", "name", RDFS.label, BASE.eTarget),
-    ("source_end_description", "eSource", "description", RDFS.comment, BASE.eSource),
+    ("source_end_description", "eSource", "description", DCTERMS.description, BASE.eSource),
     ("literal_name", "vPending", "name", RDFS.label, BASE.vPending),
-    ("literal_description", "vPending", "description", RDFS.comment, BASE.vPending),
+    ("literal_description", "vPending", "description", DCTERMS.description, BASE.vPending),
 ]
 
 
@@ -453,6 +478,7 @@ def test_malformed_textual_carrier_whole_field_types_follow_policy(
     if predicate == RDFS.label:
         assert not list(result.ontology.objects(target, RDFS.label))
     else:
+        assert not list(result.ontology.objects(target, DCTERMS.description))
         forbidden_fragments = ("Project", "Pending", "Description " + identifier, str(bad_value))
         assert not [v for v in result.ontology.objects(target, RDFS.comment)
                     if str(v) == "" or any(fragment in str(v) for fragment in forbidden_fragments)]
@@ -476,12 +502,12 @@ _ZERO_VALID_EDGE_MUTATIONS = [
 
 _REPRESENTATIVE_CARRIERS = [
     ("project_name", "projectOne", "name", RDFS.label, ONTOLOGY),
-    ("project_description", "projectOne", "description", RDFS.comment, ONTOLOGY),
+    ("project_description", "projectOne", "description", DCTERMS.description, ONTOLOGY),
     ("class_name", "cPerson", "name", RDFS.label, BASE.cPerson),
-    ("custom_datatype_description", "cAddress", "description", RDFS.comment, BASE.cAddress),
+    ("custom_datatype_description", "cAddress", "description", DCTERMS.description, BASE.cAddress),
     ("attribute_name", "aAge", "name", RDFS.label, BASE.aAge),
     ("relation_name", "rWorks", "name", RDFS.label, BASE.eTarget),
-    ("source_end_description", "eSource", "description", RDFS.comment, BASE.eSource),
+    ("source_end_description", "eSource", "description", DCTERMS.description, BASE.eSource),
     ("literal_name", "vPending", "name", RDFS.label, BASE.vPending),
 ]
 
@@ -532,11 +558,16 @@ def test_invalid_language_string_entries_follow_policy_and_preserve_siblings(
 
         expected_lang = "nl" if use_override else surviving_lang
         if surviving_text is not None:
-            assert Literal(surviving_text, lang=expected_lang) in set(result.ontology.objects(target, predicate))
+            expected_literal = Literal(surviving_text, lang=expected_lang)
+            assert expected_literal in set(result.ontology.objects(target, predicate))
+            if predicate == DCTERMS.description:
+                assert (target, RDFS.comment, expected_literal) not in result.ontology
+                assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in result.ontology
         else:
             if predicate == RDFS.label:
                 assert not list(result.ontology.objects(target, RDFS.label))
             else:
+                assert not list(result.ontology.objects(target, DCTERMS.description))
                 forbidden_fragments = ("Project", "Pending", "Description " + identifier, "OnlyWrong")
                 assert not [v for v in result.ontology.objects(target, RDFS.comment)
                             if str(v) == "" or any(fragment in str(v) for fragment in forbidden_fragments)]
@@ -638,6 +669,337 @@ def test_malformed_project_languages_follows_policy_and_omits_as_a_whole(
     assert not any(d.kind == "ambiguous_language" or d.code == "AMBIGUOUS_PROJECT_LANGUAGE" for d in result.diagnostics)
     expected_untagged_lang = "nl" if use_override else None
     _assert_source_values(result.ontology, BASE.cPerson, RDFS.label, {Literal("Person", lang=expected_untagged_lang)})
-    _assert_source_values(result.ontology, BASE.cOrg, RDFS.comment, {Literal("Unknown org description", lang=expected_untagged_lang)})
-    _assert_source_values(result.ontology, BASE.cAddress, RDFS.comment, {Literal("Adresse", lang="nl" if use_override else "fr")})
+    _assert_source_values(result.ontology, BASE.cOrg, DCTERMS.description, {Literal("Unknown org description", lang=expected_untagged_lang)})
+    _assert_source_values(result.ontology, BASE.cAddress, DCTERMS.description, {Literal("Adresse", lang="nl" if use_override else "fr")})
+    assert not list(result.ontology.subjects(RDFS.comment, Literal("Unknown org description", lang=expected_untagged_lang)))
+    assert not list(result.ontology.subjects(RDFS.comment, Literal("Adresse", lang="nl" if use_override else "fr")))
+    assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in result.ontology
 
+
+def _clear_all_descriptions(document):
+    """Clear every description field in a runtime copy so description emission is isolated."""
+    for item in source_elements(document):
+        if "description" in item:
+            item["description"] = None
+
+
+_IDENTICAL_LITERAL_CASES = [
+    pytest.param(
+        "class_is_abstract",
+        "cPerson",
+        BASE.cPerson,
+        {"isAbstract": False},
+        {"en": "OntoUML class isAbstract: false."},
+        Literal("OntoUML class isAbstract: false.", lang="en"),
+        True,
+        ("isAbstract", False),
+        None,
+        id="class_is_abstract",
+    ),
+    pytest.param(
+        "class_order_via_project_language",
+        "cPerson",
+        BASE.cPerson,
+        {"order": "2"},
+        "OntoUML classifier order: 2.",
+        Literal("OntoUML classifier order: 2.", lang="en"),
+        True,
+        ("order", "2"),
+        ["en"],
+        id="class_order_via_project_language",
+    ),
+    pytest.param(
+        "class_abstract_stereotype",
+        "cPerson",
+        BASE.cPerson,
+        {"stereotype": "abstract"},
+        {"en": "OntoUML class stereotype: abstract."},
+        Literal("OntoUML class stereotype: abstract.", lang="en"),
+        True,
+        ("stereotype", "abstract"),
+        None,
+        id="class_abstract_stereotype",
+    ),
+    pytest.param(
+        "attribute_is_derived",
+        "aAge",
+        BASE.aAge,
+        {"isDerived": True},
+        {"en": "OntoUML attribute isDerived: true."},
+        Literal("OntoUML attribute isDerived: true.", lang="en"),
+        True,
+        ("isDerived", True),
+        None,
+        id="attribute_is_derived",
+    ),
+    pytest.param(
+        "relation_is_abstract",
+        "rWorks",
+        BASE.eTarget,
+        {"isAbstract": True},
+        {"en": "OntoUML relation isAbstract: true."},
+        Literal("OntoUML relation isAbstract: true.", lang="en"),
+        True,
+        ("isAbstract", True),
+        None,
+        id="relation_is_abstract",
+    ),
+    pytest.param(
+        "target_end_is_ordered",
+        "eTarget",
+        BASE.eTarget,
+        {"isOrdered": True},
+        {"en": "OntoUML source metadata: the target association end is ordered."},
+        Literal("OntoUML source metadata: the target association end is ordered.", lang="en"),
+        True,
+        ("isOrdered", True),
+        None,
+        id="target_end_is_ordered",
+    ),
+    pytest.param(
+        "source_wording_without_flag",
+        "cPerson",
+        BASE.cPerson,
+        {"isExtensional": None},
+        {"en": "OntoUML class isExtensional: true."},
+        Literal("OntoUML class isExtensional: true.", lang="en"),
+        False,
+        ("isExtensional", True),
+        None,
+        id="source_wording_without_flag",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    "case,identifier,target,flag_updates,desc_value,literal,expect_comment,meaning_pair,project_languages",
+    _IDENTICAL_LITERAL_CASES,
+)
+def test_identical_source_description_and_generated_comment_emit_both_predicates(
+        run, source_json, tmp_path, case, identifier, target, flag_updates,
+        desc_value, literal, expect_comment, meaning_pair, project_languages):
+    """Rules: DK-LBL-02, DK-GEN-11, DK-GEN-05, DK-CLS-01, DK-CLS-05, DK-PROP-05, DK-DIAG-15, DK-DIAG-16, DK-DIAG-17, DK-DIAG-18. #60."""
+    document = source_json("shared/source_text")
+    _clear_all_descriptions(document)
+    if project_languages is not None:
+        document["languages"] = list(project_languages)
+    source_element(document, identifier).update(flag_updates)
+    assert not fixture_issues(document)
+
+    baseline = run(path=write_input(tmp_path, document, "baseline.json"), iri_strategy="id", dkgm_vocabulary="none")
+    source_element(document, identifier)["description"] = copy.deepcopy(desc_value)
+    assert not fixture_issues(document)
+    described = run(path=write_input(tmp_path, document, "described.json"), iri_strategy="id", dkgm_vocabulary="none")
+
+    assert baseline.outcome == described.outcome == "completed"
+    assert diagnostic_signatures(baseline.diagnostics) == diagnostic_signatures(described.diagnostics)
+
+    graph = described.ontology
+    assert (target, DCTERMS.description, literal) in graph
+    assert ((target, RDFS.comment, literal) in graph) is expect_comment
+    assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) in graph
+    assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) not in baseline.ontology
+    assert (RDFS.comment, RDF.type, OWL.AnnotationProperty) not in graph
+    assert (RDFS.label, RDF.type, OWL.AnnotationProperty) not in graph
+
+    meanings = generated_comment_meanings(graph, target)
+    assert (meaning_pair in {(c.field, c.value) for c in meanings}) is expect_comment
+    if not expect_comment:
+        assert not any(d.kind == "extensionality" for d in described.diagnostics)
+
+    expected = Graph() + baseline.ontology
+    expected.add((target, DCTERMS.description, literal))
+    expected.add((DCTERMS.description, RDF.type, OWL.AnnotationProperty))
+    assert_graph_equal(graph, expected)
+
+
+@pytest.mark.parametrize("dkgm_mode", ["import", "embed", "none"])
+@pytest.mark.parametrize("provenance_mode", ["none", "embedded", "sidecar"])
+def test_description_annotation_declaration_is_use_dependent_across_modes(
+        run, source_json, tmp_path, monkeypatch, dkgm_mode, provenance_mode):
+    """Rules: DK-LBL-02, DK-GEN-04, DK-GEN-10, DK-GEN-11. #60."""
+    document = source_json("shared/source_text")
+    source_element(document, "eStatus")["description"] = "<p>Status enum & values.</p>"
+    assert not fixture_issues(document)
+    source = write_input(tmp_path, document)
+
+    network_attempts = []
+
+    def refuse_network(*args, **kwargs):
+        network_attempts.append(args)
+        raise OSError("Network access is prohibited during conversion")
+
+    with monkeypatch.context() as offline:
+        offline.setattr(socket, "getaddrinfo", refuse_network)
+        offline.setattr(socket.socket, "connect", refuse_network)
+        offline.setattr(socket.socket, "connect_ex", refuse_network)
+        result = run(path=source, iri_strategy="id", dkgm_vocabulary=dkgm_mode, provenance=provenance_mode)
+
+    assert not network_attempts
+    assert result.outcome == "completed"
+    assert not any(d.severity == "ERROR" for d in result.diagnostics)
+
+    graph = result.ontology
+    expected_descriptions = {
+        (ONTOLOGY, Literal(document["description"])),
+        (BASE.cPerson, Literal(source_element(document, "cPerson")["description"])),
+        (BASE.cOrg, Literal(source_element(document, "cOrg")["description"])),
+        (BASE.cAddress, Literal(source_element(document, "cAddress")["description"])),
+        (BASE.eStatus, Literal(source_element(document, "eStatus")["description"])),
+        (BASE.vPending, Literal(source_element(document, "vPending")["description"])),
+        (BASE.vApproved, Literal(source_element(document, "vApproved")["description"])),
+        (BASE.aAge, Literal(source_element(document, "aAge")["description"])),
+        (BASE.aNote, Literal(source_element(document, "aNote")["description"])),
+        (BASE.aAddress, Literal(source_element(document, "aAddress")["description"])),
+        (BASE.eTarget, Literal(source_element(document, "rWorks")["description"])),
+        (BASE.eTarget, Literal(source_element(document, "eTarget")["description"])),
+        (BASE.eSource, Literal(source_element(document, "eSource")["description"])),
+    }
+    assert set(graph.subject_objects(DCTERMS.description)) == expected_descriptions
+    for subject, value in expected_descriptions:
+        assert (subject, RDFS.comment, value) not in graph
+    generated_comment_meanings(graph)
+
+    assert set(graph.subjects(RDF.type, OWL.AnnotationProperty)) == {DCTERMS.description}
+    assert (RDFS.comment, RDF.type, OWL.AnnotationProperty) not in graph
+    assert (RDFS.label, RDF.type, OWL.AnnotationProperty) not in graph
+    assert_dkgm_vocabulary(graph, ONTOLOGY, dkgm_mode)
+    expected_imports = {(ONTOLOGY, DKGM_ONTOLOGY)} if dkgm_mode == "import" else set()
+    assert set(graph.subject_objects(OWL.imports)) == expected_imports
+
+    if provenance_mode == "sidecar":
+        assert result.provenance is not None
+        assert not list(result.provenance.subjects(RDF.type, OWL.AnnotationProperty))
+        assert not list(result.provenance.subject_objects(OWL.imports))
+    elif provenance_mode == "none" and dkgm_mode == "none":
+        no_desc = copy.deepcopy(document)
+        _clear_all_descriptions(no_desc)
+        baseline = run(path=write_input(tmp_path, no_desc, "no_desc.json"),
+                       iri_strategy="id", dkgm_vocabulary="none", provenance="none")
+        assert baseline.outcome == "completed"
+        expected = Graph() + baseline.ontology
+        for subject, value in expected_descriptions:
+            expected.add((subject, DCTERMS.description, value))
+        expected.add((DCTERMS.description, RDF.type, OWL.AnnotationProperty))
+        assert_graph_equal(graph, expected)
+
+
+@pytest.mark.parametrize("scenario", [
+    "all_empty",
+    "primitive_only",
+    "source_end_inverse_none",
+    "source_end_named_without_role",
+    "datatype_relation_source_end",
+    "malformed_best_effort",
+    "ignored_metadata_description",
+    "package_and_diagram_only",
+])
+def test_description_annotation_declaration_omitted_when_no_description_emitted(
+        run, source_json, tmp_path, scenario):
+    """Rules: DK-LBL-02, DK-GEN-04, DK-GEN-06, DK-GEN-09, DK-GEN-11, DK-REL-01, DK-DIAG-05. #60."""
+    options = {"iri_strategy": "id", "dkgm_vocabulary": "import"}
+    if scenario == "package_and_diagram_only":
+        result = run("ontology/organization", **options)
+    elif scenario == "datatype_relation_source_end":
+        document = source_json("shared/binary_relation")
+        _clear_all_descriptions(document)
+        source_element(document, "cB").update(name="int", stereotype="datatype")
+        source_element(document, "sFocus").update(name=None, cardinality="*", description="Omitted datatype source description.")
+        assert not fixture_issues(document)
+        result = run(path=write_input(tmp_path, document), inverse_properties="all", **options)
+    else:
+        document = source_json("shared/source_text")
+        _clear_all_descriptions(document)
+        if scenario == "primitive_only":
+            source_element(document, "dInt")["description"] = "Primitive only description."
+        elif scenario == "source_end_inverse_none":
+            source_element(document, "eSource")["description"] = "Source end without inverse."
+            options["inverse_properties"] = "none"
+        elif scenario == "source_end_named_without_role":
+            source_element(document, "eSource").update(name=None, description="Source end without role.")
+            options["inverse_properties"] = "named"
+        elif scenario == "malformed_best_effort":
+            source_element(document, "cPerson")["description"] = {"bad tag": "Rejected description"}
+            options["input_policy"] = "best-effort"
+        elif scenario == "ignored_metadata_description":
+            metadata = tmp_path / "metadata.yaml"
+            metadata.write_text(yaml.safe_dump({"title": "Valid Title", "description": "IGNORED_EXTERNAL_DESCRIPTION"}))
+            options["metadata_file"] = metadata
+        if scenario != "malformed_best_effort":
+            assert not fixture_issues(document)
+        result = run(path=write_input(tmp_path, document), **options)
+
+    expected_outcome = "completed-with-errors" if scenario == "malformed_best_effort" else "completed"
+    assert result.outcome == expected_outcome
+    graph = result.ontology
+    assert not list(graph.subject_objects(DCTERMS.description))
+    assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) not in graph
+    expected_ann_props = {DCTERMS.title} if scenario == "ignored_metadata_description" else set()
+    assert set(graph.subjects(RDF.type, OWL.AnnotationProperty)) == expected_ann_props
+    assert set(graph.subject_objects(OWL.imports)) == {(ONTOLOGY, DKGM_ONTOLOGY)}
+
+
+@pytest.mark.parametrize("source_id,property_type,value_range", [
+    pytest.param("aAddress", OWL.ObjectProperty, URIRef(f"{DCTERMS}cAddress"), id="object_property"),
+    pytest.param("aAge", OWL.DatatypeProperty, XSD.int, id="data_property"),
+])
+@pytest.mark.parametrize("provenance_mode", ["none", "embedded"])
+def test_description_annotation_declaration_respects_logical_property_typing(
+        run, source_json, tmp_path, source_id, property_type, value_range, provenance_mode):
+    """Rules: DK-LBL-02, DK-GEN-09, DK-GEN-10, DK-GEN-11, DK-ATT-01, DK-IRI-01, DK-IRI-05. #60."""
+    document = source_json("shared/core_model")
+    source_element(document, source_id)["id"] = "description"
+    assert not fixture_issues(document)
+
+    metadata = tmp_path / "metadata.yaml"
+    metadata.write_text(yaml.safe_dump({"license": "urn:directkg:test:license"}))
+    options = {
+        "base_iri": str(DCTERMS),
+        "iri_strategy": "id",
+        "dkgm_vocabulary": "none",
+        "provenance": provenance_mode,
+        "metadata_file": metadata,
+    }
+    baseline = run(path=write_input(tmp_path, document, "baseline.json"), **options)
+
+    described_doc = copy.deepcopy(document)
+    described_doc["description"] = "Project description under conflict."
+    source_element(described_doc, "cPerson")["description"] = "Class description under conflict."
+    source_element(described_doc, "description")["description"] = "Property description under conflict."
+    source_element(described_doc, "rWorks")["description"] = "Relation description under conflict."
+    source_element(described_doc, "eTarget")["description"] = "Target-end description under conflict."
+    source_element(described_doc, "eSource")["description"] = "Source-end description under conflict."
+    assert not fixture_issues(described_doc)
+    described = run(path=write_input(tmp_path, described_doc, "described.json"), **options)
+
+    assert baseline.outcome == described.outcome == "completed"
+    assert diagnostic_signatures(baseline.diagnostics) == diagnostic_signatures(described.diagnostics)
+
+    graph = described.ontology
+    assert set(graph.objects(DCTERMS.description, RDF.type)) == {property_type}
+    assert (DCTERMS.description, RDF.type, OWL.AnnotationProperty) not in graph
+    assert set(graph.objects(DCTERMS.description, RDFS.domain)) == {URIRef(f"{DCTERMS}cPerson")}
+    assert set(graph.objects(DCTERMS.description, RDFS.range)) == {value_range}
+    assert (DCTERMS.license, RDF.type, OWL.AnnotationProperty) in graph
+
+    ontology = URIRef(str(DCTERMS))
+    additions = {
+        (ontology, DCTERMS.description, Literal("Project description under conflict.")),
+        (URIRef(f"{DCTERMS}cPerson"), DCTERMS.description, Literal("Class description under conflict.")),
+        (DCTERMS.description, DCTERMS.description, Literal("Property description under conflict.")),
+        (URIRef(f"{DCTERMS}eTarget"), DCTERMS.description, Literal("Relation description under conflict.")),
+        (URIRef(f"{DCTERMS}eTarget"), DCTERMS.description, Literal("Target-end description under conflict.")),
+        (URIRef(f"{DCTERMS}eSource"), DCTERMS.description, Literal("Source-end description under conflict.")),
+    }
+    for subject, _, literal in additions:
+        assert (subject, DCTERMS.description, literal) in graph
+        assert (subject, RDFS.comment, literal) not in graph
+
+    if provenance_mode == "none":
+        expected = Graph() + baseline.ontology
+        for triple in additions:
+            expected.add(triple)
+        assert_graph_equal(graph, expected)
+    else:
+        assert entity_declarations(graph) == entity_declarations(baseline.ontology)
+        assert PROVENANCE_DECLARATIONS <= entity_declarations(graph)
