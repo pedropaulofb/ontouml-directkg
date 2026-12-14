@@ -4,7 +4,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 from rdflib import Graph, Literal, URIRef
-from rdflib.namespace import OWL, RDF, RDFS
+from rdflib.namespace import DCTERMS, OWL, RDF, RDFS
 
 from .annotations import TextAnnotations, source_text
 from .datatypes import PRIMITIVES, datatype_key
@@ -461,8 +461,8 @@ def emit_relations(graph: Graph, relations: tuple[Relation, ...], resources: dic
             text.add(graph, primary, RDFS.label, end.data.get("name"))
         elif label_mode == "generated":
             graph.add((primary, RDFS.label, Literal(lexical[source.data["id"]])))
-        text.add(graph, primary, RDFS.comment, source.data.get("description"))
-        text.add(graph, primary, RDFS.comment, end.data.get("description"))
+        text.add(graph, primary, DCTERMS.description, source.data.get("description"))
+        text.add(graph, primary, DCTERMS.description, end.data.get("description"))
         inverse = inverses.get(start.data["id"])
         if inverse is not None:
             graph.add((inverse, RDF.type, OWL.ObjectProperty))
@@ -471,7 +471,7 @@ def emit_relations(graph: Graph, relations: tuple[Relation, ...], resources: dic
             graph.add((inverse, RDFS.range, domain))
             if any(value.strip() for _, value in source_text(start.data.get("name"))):
                 text.add(graph, inverse, RDFS.label, start.data.get("name"))
-            text.add(graph, inverse, RDFS.comment, start.data.get("description"))
+            text.add(graph, inverse, DCTERMS.description, start.data.get("description"))
         elif relation.kind == OWL.DatatypeProperty and any(value.strip() for _, value in source_text(start.data.get("name"))):
             diagnostics.add(
                 "WARNING", "UNREPRESENTABLE_SOURCE_ROLE",

@@ -259,8 +259,9 @@ def convert(source: str | os.PathLike[str], *, base_iri: str | None = None, iri_
         # These are the non-built-in annotation mappings. Check the generated
         # graph before merging execution provenance.
         annotation_properties = {predicate for predicate, _ in metadata.values}
-        if (None, DCTERMS.identifier, None) in graph:
-            annotation_properties.add(DCTERMS.identifier)
+        for predicate in (DCTERMS.identifier, DCTERMS.description):
+            if (None, predicate, None) in graph:
+                annotation_properties.add(predicate)
         if dkgm_vocabulary == "import":
             annotation_properties.difference_update(DKGM_PROPERTIES.values())
         for predicate in annotation_properties:

@@ -1,7 +1,7 @@
 """Preserve source-authored text independently of IRI lexical selection."""
 
 from rdflib import Graph, Literal, URIRef
-from rdflib.namespace import RDFS
+from rdflib.namespace import DCTERMS, RDFS
 
 from .diagnostics import DiagnosticCollector, SourceLocation
 from .identity import is_valid_language_tag, valid_textual_value
@@ -136,4 +136,4 @@ class TextAnnotations:
     def describe(self, graph: Graph, subject: URIRef, source: dict) -> None:
         """Attach source names/descriptions without synthesizing replacements."""
         self.add(graph, subject, RDFS.label, source.get("name"))
-        self.add(graph, subject, RDFS.comment, source.get("description"))
+        self.add(graph, subject, DCTERMS.description, source.get("description"))
