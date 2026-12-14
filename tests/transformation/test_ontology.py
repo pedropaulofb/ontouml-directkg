@@ -450,12 +450,12 @@ def _role(result, name):
     return values[0]
 
 
-def _provenance(result, mode, source_bytes=None, metadata=None):
+def _provenance(result, mode, source_bytes=None, metadata=None, *, ontology=ONTOLOGY):
     graph=result.ontology if mode=='embedded' else result.provenance
     assert isinstance(graph,Graph) and len(graph)>0
     activity=_role(result,'activity')
     assert isinstance(activity,(URIRef,BNode))
-    assert (ONTOLOGY,PROV.wasGeneratedBy,activity) in graph
+    assert (ontology,PROV.wasGeneratedBy,activity) in graph
     assert (activity,RDF.type,PROV.Activity) in graph
     agents=set(graph.objects(activity,PROV.wasAssociatedWith))
     software=[_role(result,'software')]
@@ -744,7 +744,7 @@ def test_external_annotation_declaration_respects_logical_property_typing(
     pytest.param(SCHEMA.name, OWL.DatatypeProperty, 'aAddress', OWL.ObjectProperty, id='conflicting_object'),
 ])
 def test_embedded_provenance_respects_existing_property_typing(
-        run, source_json, tmp_path, predicate, role_type, source_id, existing_type):
+        run, invoke, source_json, tmp_path, predicate, role_type, source_id, existing_type):
     """Rules: DK-GEN-10, DK-ATT-01, DK-IRI-01, DK-IRI-05. #58 Problem C."""
     base, separator, identifier = str(predicate).rpartition('#' if predicate == PROV.used else '/')
     document = source_json('shared/core_model')
@@ -764,15 +764,40 @@ def test_embedded_provenance_respects_existing_property_typing(
         PROVENANCE_DECLARATIONS - {(predicate, RDF.type, role_type)}
     )
     ontology = URIRef(base if separator == '#' else base + separator)
-    activity = one_object(graph, ontology, PROV.wasGeneratedBy)
-    assert (activity, RDF.type, PROV.Activity) in graph
-    if predicate == PROV.used:
-        inputs = set(graph.objects(activity, predicate))
-        assert inputs and all((entity, RDF.type, PROV.Entity) in graph for entity in inputs)
+    _provenance(result, 'embedded', source.read_bytes(), ontology=ontology)
+    software = _role(result, 'software')
+    assert any(isinstance(name, Literal) and 'directkg' in str(name).casefold()
+               for name in graph.objects(software, SCHEMA.name))
+    version = invoke.inspect_controls().software_version
+    assert version and result.software_version == version
+    assert any(isinstance(value, Literal) and str(value) == version
+               for value in graph.objects(software, SCHEMA.softwareVersion))
+    for key, value in {**options, 'provenance': 'embedded'}.items():
+        assert result.configuration_controls[key] == value
+
+
+@pytest.mark.parametrize('mode', ['none', 'sidecar'])
+@pytest.mark.parametrize('local_name,source_id,kind', [
+    pytest.param('format', 'aAge', OWL.DatatypeProperty, id='format'),
+    pytest.param('isFormatOf', 'aAddress', OWL.ObjectProperty, id='is_format_of'),
+])
+def test_model_owned_dcterms_declaration_stays_out_of_main_graph_provenance(
+        run, source_json, tmp_path, mode, local_name, source_id, kind):
+    """Rules: DK-GEN-10, DK-ATT-01, DK-IRI-01, DK-IRI-05. #58 Problem C F2."""
+    document = source_json('shared/core_model')
+    source_element(document, source_id)['id'] = local_name
+    assert not fixture_issues(document)
+    source = write_input(tmp_path, document)
+    result = run(path=source, base_iri=str(DCTERMS), iri_strategy='id', provenance=mode)
+    assert result.outcome == 'completed'
+    assert (DCTERMS[local_name], RDF.type, kind) in result.ontology
+    main_evidence = read_rdf_provenance(result.ontology, provenance_mode=mode)
+    assert main_evidence['transformation_provenance_output'] == ()
+    if mode == 'sidecar':
+        _provenance(result, mode, source.read_bytes(), ontology=URIRef(str(DCTERMS)))
+        assert Counter(result.transformation_provenance_output) == Counter(result.provenance)
     else:
-        software = one_object(graph, activity, PROV.wasAssociatedWith)
-        assert any(isinstance(name, Literal) and 'directkg' in str(name).casefold()
-                   for name in graph.objects(software, predicate))
+        assert result.provenance is None and result.transformation_provenance_output == ()
 
 
 @pytest.mark.parametrize('failure',['missing','permission','malformed','invalid_date','root_list','root_null','root_scalar'])
@@ -1254,6 +1279,7 @@ def test_provenance_omits_local_filesystem_locations_and_keeps_required_records(
     if actual_mode == 'embedded':
         assert not sidecar_path.exists()
         assert result.provenance is None
+        assert (DCTERMS.format, RDF.type, OWL.DatatypeProperty) in result.transformation_provenance_output
         assert result.output_artifact_output == () and result.embedded_output_configuration == ()
         assert delivered.observation.output_artifact_output == ()
         assert delivered.observation.embedded_output_configuration == ()
@@ -1286,6 +1312,7 @@ def test_provenance_omits_local_filesystem_locations_and_keeps_required_records(
     assert_graph_equal(parsed_sidecar, delivered.observation.provenance)
     assert entity_declarations(parsed_sidecar) == PROVENANCE_DECLARATIONS | {OUTPUT_DECLARATION}
     assert not list(parsed_sidecar.subject_objects(OWL.imports))
+    assert OUTPUT_DECLARATION in delivered.observation.transformation_provenance_output
     _provenance(delivered.observation, 'sidecar', source_bytes, abs_metadata)
     post_evidence = read_rdf_provenance(parsed_ontology, parsed_sidecar, 'sidecar')
     assert post_evidence['directkg_metadata_predicates'] == ()

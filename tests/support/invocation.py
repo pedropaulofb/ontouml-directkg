@@ -5070,8 +5070,11 @@ def read_rdf_provenance(ontology_graph, provenance_graph=None, provenance_mode=N
         URIRef("https://schema.org/SoftwareApplication"),
     }
     provenance_links = {PROV.wasGeneratedBy, PROV.used, PROV.wasAssociatedWith, spdx.checksum}
-    dcterms_declarations = {(DCTERMS.format, RDF.type, OWL.DatatypeProperty),
-                           (DCTERMS.isFormatOf, RDF.type, OWL.ObjectProperty)}
+    roots = set(ontology_graph.subjects(RDF.type, OWL.Ontology)) if ontology_graph is not None else set()
+
+    def execution_activities(graph):
+        return {activity for root in roots for activity in graph.objects(root, PROV.wasGeneratedBy)
+                if (activity, RDF.type, PROV.Activity) in graph}
 
     def ontology_provenance_triples(graph):
         if graph is None:
@@ -5082,6 +5085,20 @@ def read_rdf_provenance(ontology_graph, provenance_graph=None, provenance_mode=N
         for link in provenance_links:
             subjects.update(graph.objects(None, link))
         subjects.update(graph.subjects(DCTERMS.isFormatOf, None))
+        activities = execution_activities(graph)
+        inputs = {entity for activity in activities for entity in graph.objects(activity, PROV.used)
+                  if (entity, RDF.type, PROV.Entity) in graph}
+        outputs = {entity for root in roots for entity in graph.subjects(DCTERMS.isFormatOf, root)
+                   if (entity, RDF.type, PROV.Entity) in graph
+                   and activities.intersection(graph.objects(entity, PROV.wasGeneratedBy))}
+        # These IRIs can also be mapped from ordinary source properties. A
+        # declaration belongs in provenance evidence only when the graph uses it there.
+        dcterms_declarations = set()
+        if any(isinstance(value, Literal) for entity in inputs | outputs
+               for value in graph.objects(entity, DCTERMS.format)):
+            dcterms_declarations.add((DCTERMS.format, RDF.type, OWL.DatatypeProperty))
+        if outputs:
+            dcterms_declarations.add((DCTERMS.isFormatOf, RDF.type, OWL.ObjectProperty))
         found = []
         for s, p, o in graph:
             if (s in subjects or p in {DCTERMS.isFormatOf, DCTERMS.format}
@@ -5102,7 +5119,6 @@ def read_rdf_provenance(ontology_graph, provenance_graph=None, provenance_mode=N
         else ont_prov_triples
     )
 
-    roots = set(ontology_graph.subjects(RDF.type, OWL.Ontology)) if ontology_graph is not None else set()
     directkg_predicates = set()
     if provenance_graph is not None:
         for _, predicate, _ in provenance_graph:
@@ -5122,12 +5138,7 @@ def read_rdf_provenance(ontology_graph, provenance_graph=None, provenance_mode=N
                 directkg_predicates.add(predicate)
 
     graph = provenance_graph if provenance_graph is not None else ontology_graph
-    activities = tuple(sorted({
-        activity
-        for root in roots
-        for activity in graph.objects(root, PROV.wasGeneratedBy)
-        if (activity, RDF.type, PROV.Activity) in graph
-    }, key=str))
+    activities = tuple(sorted(execution_activities(graph), key=str))
     software = tuple(sorted({
         agent
         for activity in activities
