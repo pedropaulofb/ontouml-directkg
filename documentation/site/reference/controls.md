@@ -75,4 +75,4 @@ Transformation outcome remains distinct from delivery failure. See [CLI exit cod
 
 ### Controls that are not established
 
-DirectKG derives the ontology IRI from the effective base and serializes the ontology as Turtle. The interfaces expose no independent ontology IRI, format, prefix, sorting, qualified relation cardinality, reverse-cardinality omission, or local `owl:allValuesFrom` control. For CLI delivery, supply an ontology output path.
+DirectKG derives the ontology IRI from the effective base and serializes the ontology as Turtle. The interfaces expose no independent ontology IRI, format, prefix, sorting, qualified-cardinality, reverse-cardinality omission, or local `owl:allValuesFrom` control. For CLI delivery, supply an ontology output path.

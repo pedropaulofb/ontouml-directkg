@@ -112,13 +112,13 @@ For example, `{"de":"Ganzzahl","en":"int"}` selects `Ganzzahl`, so existing cust
 
 ## Untyped and void
 
-An explicit `propertyType: null` means **unspecified typing**. Keep the datatype property, owner domain, and applicable explicit cardinality. Generate no range or value-type restriction; do not guess `rdfs:Literal`, `xsd:string`, or another datatype. Null typing is not automatically an input error.
+An explicit `propertyType: null` means **unspecified typing**. Keep the datatype property, owner domain, and applicable explicit cardinality in the unqualified data form (`owl:minCardinality`, `owl:maxCardinality`, or `owl:cardinality` with neither `owl:onClass` nor `owl:onDataRange`). Generate no range, qualifier, or value-type restriction; do not guess `rdfs:Literal`, `xsd:string`, or another datatype. Null typing is not automatically an input error.
 
 An **absent `propertyType` field** on a class attribute is a structural ERROR. Under `strict` and `tolerant`, conversion aborts. Under `best-effort`, omit the affected attribute and its dependent output while preserving independently transformable elements. See [Absent attribute property type](../reference/diagnostics.md#absent-attribute-property-type) for recovery, dependent references.
 
 The downloadable [classes-and-attributes example](../examples/index.md#classes-and-untyped-attributes) pairs a checked adaptation of an OntoUML/UFO Catalog model with a labeled Turtle illustration of two distinct untyped attributes and their owner domains.
 
-Visual Paradigm `void` (`stereotype == "datatype"`) means **an explicitly selected, recognized but unsupported type**. This rangeless `owl:DatatypeProperty` and warning handling applies to **`void`-typed attributes only** (when owned by a class with a generated local `owl:Class`): keep the attribute as a datatype property, its domain, and applicable explicit cardinality, but supply no range or local value-type restriction from `void`. The datatype element creates neither a local class nor an OWL datatype. A nonfatal warning must identify the attribute, owner, `void`, and missing mapping/range where available. By contrast, an ordinary binary relation whose target resolves to `void` (`Class → void`) is a structural **ERROR** under [Datatype-valued relations](relations.md#datatype-valued-relations-and-compatibility), and an attribute *owned by* `void` (or a registered primitive `datatype`) is a structural **ERROR** under [Attributes owned without a local OWL class](#attributes-owned-without-a-local-owl-class); neither generates a rangeless datatype property or domainless property.
+Visual Paradigm `void` (`stereotype == "datatype"`) means **an explicitly selected, recognized but unsupported type**. This rangeless `owl:DatatypeProperty` and warning handling applies to **`void`-typed attributes only** (when owned by a class with a generated local `owl:Class`): keep the attribute as a datatype property, its domain, and applicable explicit cardinality in the unqualified data form (`owl:minCardinality`, `owl:maxCardinality`, or `owl:cardinality` with neither `owl:onClass` nor `owl:onDataRange`), but supply no range, qualifier, or local value-type restriction from `void`. The datatype element creates neither a local class nor an OWL datatype. A nonfatal warning must identify the attribute, owner, `void`, and missing mapping/range where available. By contrast, an ordinary binary relation whose target resolves to `void` (`Class → void`) is a structural **ERROR** under [Datatype-valued relations](relations.md#datatype-valued-relations-and-compatibility), and an attribute *owned by* `void` (or a registered primitive `datatype`) is a structural **ERROR** under [Attributes owned without a local OWL class](#attributes-owned-without-a-local-owl-class); neither generates a rangeless datatype property or domainless property.
 
 !!! warning "The void type does not prohibit values"
 
@@ -130,9 +130,40 @@ Visual Paradigm `void` (`stereotype == "datatype"`) means **an explicitly select
 
 Attribute constraints use `rdfs:subClassOf` restrictions: they are necessary conditions, not exhaustive `owl:equivalentClass` definitions. Their OWL interpretation does not turn an absent assertion into a closed-world validation failure.
 
-In the accepted v1.0.0 mapping, a class-valued attribute uses [qualified object cardinality predicates](relations.md#relation-cardinalities). Each restriction has exactly one `owl:onClass`, set to the same resolved value class used as the property's global `rdfs:range`. This includes structured datatypes and enumerations mapped as classes. The global range entails that every value belongs to that class. Qualification therefore preserves which values count under OWL 2 Direct Semantics.
+In the accepted v1.0.0 mapping, the cardinality restriction encoding depends on the attribute's resolved property kind and global range (see the complete predicate table in [Relation cardinalities](relations.md#relation-cardinalities)):
 
-Attributes mapped to `owl:DatatypeProperty` retain the unqualified data predicates. This includes primitive-valued, untyped, and recognized Visual Paradigm `void` attributes. Cardinality mapping and the omission of redundant local `owl:allValuesFrom` restrictions are separate rules.
+- **Class-valued attributes (`owl:ObjectProperty`):** Use the qualified object cardinality predicates (`owl:minQualifiedCardinality`, `owl:maxQualifiedCardinality`, `owl:qualifiedCardinality`) with exactly one `owl:onClass`, set to the same resolved value class used as the property's global `rdfs:range`, and no `owl:onDataRange`. This includes structured custom datatypes and enumerations mapped as classes. Do not emit an unqualified object cardinality as a fallback.
+- **Supported primitive-valued attributes (`owl:DatatypeProperty` with a resolved registered primitive datatype):** Use the qualified data cardinality predicates (`owl:minQualifiedCardinality`, `owl:maxQualifiedCardinality`, `owl:qualifiedCardinality`) with exactly one `owl:onDataRange` referencing the same resolved XSD datatype IRI used as the property's global `rdfs:range`, and no `owl:onClass`. Use that resolved mapping directly without deriving a qualifier from other properties or axioms.
+- **Untyped (`propertyType: null`) and recognized Visual Paradigm `void` attributes (`owl:DatatypeProperty` without a global range):** Retain the unqualified data cardinality predicates (`owl:minCardinality`, `owl:maxCardinality`, `owl:cardinality`) with neither `owl:onClass` nor `owl:onDataRange`. Do not invent a range or qualifier, including `rdfs:Literal`.
+
+Every restriction preserves its owning `rdfs:subClassOf` holder, `owl:onProperty`, numeric bound, and `xsd:nonNegativeInteger` literal datatype. Neither the CLI nor the Python API exposes a representation selector. Cardinality mapping and the omission of redundant local `owl:allValuesFrom` restrictions remain separate rules. Note that the current `0.0.0.dev1` development implementation emits unqualified data cardinalities until qualified data cardinalities are implemented for v1.0.0.
+
+Under OWL 2 Direct Semantics, the retained global `rdfs:range` entails that every value of a class-valued attribute belongs to the qualifying class and every value of a primitive-valued attribute lies in the qualifying datatype's value space, including values inherited through subproperty axioms. Qualified and unqualified minimum, maximum, and exact restrictions therefore count the same distinct interpreted values, including at a bound of zero—preserving class extension, consistency, and class satisfiability without implying identical asserted RDF graphs, equivalence under RDF-Based Semantics, or a reasoning-performance guarantee. See [Relation cardinalities](relations.md#relation-cardinalities) for the full comparison across all three encodings and [Graph and text stability](../reference/output.md#graph-and-text-stability) for adapting SPARQL queries.
+
+This **specification illustration** (accepted v1.0.0 mapping, not captured converter output) assumes `Address` owns a primitive-valued attribute `house_number` (`string`, multiplicity `0..1`) and an untyped attribute `note` (`propertyType: null`, multiplicity `0..1`), with name-based identity, no collisions, and entity base `https://example.org/addresses#`. It omits labels, identifier annotations, ontology header and import, and provenance:
+
+```turtle
+@prefix : <https://example.org/addresses#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+:house_number a owl:DatatypeProperty ;
+    rdfs:domain :Address ;
+    rdfs:range xsd:string .
+
+:note a owl:DatatypeProperty ;
+    rdfs:domain :Address .
+
+:Address a owl:Class ;
+    rdfs:subClassOf [ a owl:Restriction ;
+        owl:onProperty :house_number ;
+        owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+        owl:onDataRange xsd:string ] ,
+    [ a owl:Restriction ;
+        owl:onProperty :note ;
+        owl:maxCardinality "1"^^xsd:nonNegativeInteger ] .
+```
 
 | Explicit multiplicity | Required numeric constraint |
 | --- | --- |
