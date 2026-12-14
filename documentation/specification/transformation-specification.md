@@ -1436,6 +1436,8 @@ The wording is illustrative rather than a required literal template.
 
 ### DK-LBL-01 — Source labels and configurable primary-relation labels (RD-26 / ODI-CONTROLS)
 
+The label-preservation requirements in this rule and their applications elsewhere in this specification remain fully applicable to v1.0.0 and to the continued selection of its repeated-label treatment. DK-CONF-05 establishes the limited compatibility boundary for subsequently approved alternative treatments of repeated labels. It does not otherwise modify these requirements.
+
 A named source property or relation that generates a property resource MUST preserve its original name as `rdfs:label`, even if its IRI is disambiguated. This requirement does not create a separate output representation for derivation connectors covered by DK-REL-08 or DK-REL-18 or unsupported relation-valued endpoint connectors covered by DK-REL-17.
 
 For every successfully transformed source-backed non-property resource whose source element has a name, DirectKG MUST emit an `rdfs:label` preserving that source name. This requirement applies under every IRI strategy, including when the resource IRI is derived from the same name. The label value MUST follow the established literal and language-handling rules, including DK-LBL-02 (RD-27 / ODI-CONTROLS).
@@ -3855,3 +3857,13 @@ Name normalization MUST NOT be applied to source IDs. ID escaping MUST NOT be tr
 ### DK-CONF-04 — Testing boundary
 
 This specification defines no standalone test framework, coverage threshold, fixture format, conformance-suite design, CI requirement, or other detailed testing requirement.
+
+### DK-CONF-05 — Compatibility of repeated-label treatment (#68)
+
+All existing transformation requirements remain applicable to v1.0.0. The default treatment of repeated labels on distinct generated domain entities, including the assignment of `rdfs:label` values and the presence or absence of additional generated super-entities and their associated hierarchy axioms, is not guaranteed to remain unchanged across minor releases.
+
+DirectKG MAY evolve this treatment in a minor release through a separately approved, backward-compatible strategy. If a new default is introduced, DirectKG MUST retain the v1.0.0 treatment as an explicitly selectable strategy through both the CLI and the Python API. Alternative strategies MUST preserve original source-authored terminology and applicable language information in a documented, machine-readable form associated with the corresponding original entities.
+
+For unchanged supported input and otherwise equivalent configuration, such strategies MUST preserve existing entity IRIs, distinct identities, applicable source-identifier mappings, independently required domain axioms, and their logical consequences over the pre-existing domain vocabulary. Shared labels alone MUST NOT justify semantic grouping. All unrelated transformation and compatibility guarantees remain applicable.
+
+Any future change to the default MUST be explicitly documented in the public documentation and release notes, including its effects on generated RDF, affected consumer workflows, and how to select the original treatment. This provision establishes no new transformation mapping or configuration control for v1.0.0 and does not establish that any particular future change is backward-compatible under Semantic Versioning.
