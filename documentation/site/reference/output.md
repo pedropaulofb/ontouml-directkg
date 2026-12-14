@@ -101,6 +101,14 @@ Likewise, direct queries against output governed by the accepted mapping retriev
 
 Execution provenance can differ between conversions, including the distinct [transformation activity identifier](../guides/metadata-and-provenance.md#transformation-activity-identifiers) and completion timestamp. Its effective-configuration YAML has a separate deterministic-serialization requirement. Source JSON checksums use SHA-256 over the exact bytes read from the [required source file](input.md#source-file-input), not a serialization of parsed data. A sidecar's ontology-file digest still covers the final serialized ontology bytes. Self-referential digests of embedded provenance remain prohibited. See [Artifacts and digests](../guides/metadata-and-provenance.md#artifacts-and-digests) for checksum scope and accepted exclusions.
 
+### Compatibility of repeated-label treatment
+
+DirectKG v1.0.0 preserves distinct generated entities even when they share the same label. The default treatment of repeated labels, including label disambiguation and the introduction of additional generated superclasses or superproperties, may evolve in future minor releases.
+
+If the default changes, the original treatment will remain explicitly selectable through both the CLI and the Python API. Alternative strategies will preserve existing entity identities, source terminology, and core domain semantics, but may change the generated labels and associated RDF structure.
+
+Such changes will be documented in the release notes and accompanying documentation, including migration guidance. This limited compatibility provision does not relax other guarantees or authorize backward-incompatible changes under [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
 ## OWL profile conformance
 
 DirectKG can produce OWL 2 DL-conformant ontologies from suitable source models and configurations, but gives no general guarantee of OWL 2 DL, EL, QL, or RL conformance. DirectKG does not perform general runtime OWL profile validation, is not an OntoUML semantic validator, and does not select a fallback reasoning regime merely because an ontology falls outside OWL 2 DL. A `completed` transformation outcome, successful Turtle serialization, valid RDF graph, or absence of a particular diagnostic does not establish OWL 2 DL conformance.

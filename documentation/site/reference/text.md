@@ -12,6 +12,8 @@ Preserve original wording rather than normalized, qualified, or collision-suffix
 
 The generated ontology receives a nonempty top-level `Project.name` as `rdfs:label`. Absent, null, or empty project names produce neither fallback labels nor a diagnostic solely for that absence. Naming the project does not select ontology identity or create a project-ID annotation.
 
+The treatment of repeated labels described here applies to v1.0.0. See [Compatibility of repeated-label treatment](output.md#compatibility-of-repeated-label-treatment) for its potential evolution in future minor releases.
+
 ### Primary-relation labels
 
 For a successfully generated primary property, both relation-label modes first use the original relation name, or otherwise a usable **target-end** role name. The source-end role does not substitute for that target role.
