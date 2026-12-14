@@ -1,5 +1,6 @@
 """Required execution provenance, exact-byte checksums and configuration YAML."""
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -8,7 +9,7 @@ from uuid import uuid4
 
 import yaml
 from rdflib import BNode, Graph, Literal, Namespace, URIRef
-from rdflib.namespace import DCTERMS, PROV, RDF, XSD
+from rdflib.namespace import DCTERMS, OWL, PROV, RDF, RDFS, XSD
 
 from .metadata import MetadataInput
 
@@ -16,12 +17,39 @@ SCHEMA = Namespace("https://schema.org/")
 SPDX = Namespace("http://spdx.org/rdf/terms#")
 SOFTWARE_VERSION = "0.0.0.dev1"
 
+_DECLARATION_ENTITIES = {
+    OWL.Class: (PROV.Activity, PROV.Entity, PROV.SoftwareAgent, SCHEMA.SoftwareApplication, SPDX.Checksum),
+    OWL.ObjectProperty: (PROV.used, PROV.wasAssociatedWith, PROV.wasGeneratedBy, SPDX.checksum, SPDX.algorithm,
+                         DCTERMS.isFormatOf),
+    OWL.DatatypeProperty: (PROV.endedAtTime, PROV.value, SCHEMA.name, SCHEMA.softwareVersion, DCTERMS.format,
+                           SPDX.checksumValue),
+}
+_PROPERTY_KINDS = {OWL.ObjectProperty, OWL.DatatypeProperty, OWL.AnnotationProperty}
+
 
 @dataclass(frozen=True)
 class ProvenanceRecord:
     graph: Graph
     activity: URIRef
     ontology: URIRef
+
+
+def _declare_used_entities(graph: Graph, receiving_graph: Graph | None = None,
+                           imported_object_properties: Collection[URIRef] = ()) -> None:
+    """Declare registered roles used in the execution record, subject to existing typing."""
+    for kind, entities in _DECLARATION_ENTITIES.items():
+        existing_kinds = {OWL.Class, RDFS.Datatype} if kind == OWL.Class else _PROPERTY_KINDS
+        for entity in entities:
+            use = (None, RDF.type, entity) if kind == OWL.Class else (None, entity, None)
+            if use not in graph:
+                continue
+            known_types = set(graph.objects(entity, RDF.type))
+            if receiving_graph is not None:
+                known_types.update(receiving_graph.objects(entity, RDF.type))
+            if entity in imported_object_properties:
+                known_types.add(OWL.ObjectProperty)
+            if known_types.isdisjoint(existing_kinds):
+                graph.add((entity, RDF.type, kind))
 
 
 def _checksum(graph: Graph, artifact: BNode, content: bytes) -> None:
@@ -42,7 +70,8 @@ def _input(graph: Graph, activity: URIRef, content: bytes, format_: str) -> None
 
 def construct_provenance(ontology: URIRef, content: bytes,
                          metadata: MetadataInput, configuration: dict,
-                         base: str) -> ProvenanceRecord:
+                         base: str, *, receiving_graph: Graph | None = None,
+                         imported_object_properties: Collection[URIRef] = ()) -> ProvenanceRecord:
     """Construct required records without reading input files again or writing output."""
     graph = Graph(bind_namespaces="none")
     for prefix, namespace in (("", base), ("rdf", RDF), ("xsd", XSD), ("dcterms", DCTERMS),
@@ -68,6 +97,7 @@ def construct_provenance(ontology: URIRef, content: bytes,
         configuration, allow_unicode=True, sort_keys=True, default_flow_style=False))))
     timestamp = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     graph.add((activity, PROV.endedAtTime, Literal(timestamp, datatype=XSD.dateTime)))
+    _declare_used_entities(graph, receiving_graph, imported_object_properties)
     return ProvenanceRecord(graph, activity, ontology)
 
 
@@ -84,4 +114,5 @@ def output_provenance(record: ProvenanceRecord, destination: Path, content: byte
     graph.add((artifact, SCHEMA.name, Literal(destination.name)))
     graph.add((artifact, DCTERMS.format, Literal("text/turtle")))
     _checksum(graph, artifact, content)
+    _declare_used_entities(graph)
     return graph

@@ -286,8 +286,13 @@ def convert(source: str | os.PathLike[str], *, base_iri: str | None = None, iri_
                 "provenance": provenance,
             }
             try:
+                receiving_graph = graph if provenance == "embedded" else None
+                imported_object_properties = (
+                    DKGM_PROPERTIES.values() if receiving_graph is not None and dkgm_vocabulary == "import" else ()
+                )
                 record = execution_provenance.construct_provenance(
-                    ontology, captured[0], metadata, configuration, base)
+                    ontology, captured[0], metadata, configuration, base,
+                    receiving_graph=receiving_graph, imported_object_properties=imported_object_properties)
                 if provenance == "embedded":
                     for prefix, namespace in record.graph.namespaces():
                         graph.bind(prefix, namespace)
