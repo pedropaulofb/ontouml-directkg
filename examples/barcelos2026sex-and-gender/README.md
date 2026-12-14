@@ -64,7 +64,7 @@ Both executions completed (exit code `0`) and delivered 4,493-triple ontologies 
   - *Baseline:* Unnamed stereotyped relations receive stereotype-derived IRIs (for example, `componentOf` relation `j7vxuemGAqAEHBpO` maps to `:componentOf_Person`), while unnamed relations without a target role or stereotype name fall back to endpoint synthesis with `WARNING:RELATION_NAMING` (45 warnings).
   - *Supplementary (`--no-stereotype-relation-naming`):* Disabling stereotype-derived naming shifts those relations to endpoint-synthesized IRIs (for example, `j7vxuemGAqAEHBpO` shifts from `:componentOf_Person` to `:person_visual_Sex_Characteristic`) and raises `WARNING:RELATION_NAMING` from 45 to 57 (+12 warnings).
 
-Each ontology contains 149 qualified object restrictions, seven datatype restrictions, and 149 source descriptions under the locally declared `dcterms:description`. The two 45-triple sidecars each contain 17 execution-provenance declarations. The OWL 2 DL check reported findings attributable to the resolved DKGM Vocabulary in the baseline import closure and no findings for the supplementary graph, which omits the import.
+Each ontology contains 149 qualified object restrictions, seven datatype restrictions, and 149 source descriptions under the locally declared `dcterms:description`. The two 45-triple sidecars each contain 17 execution-provenance declarations. The baseline OWL 2 DL check resolved the import to [DKGM Vocabulary 0.1.4](https://w3id.org/directkg/vocab/dkgm/0.1.4) and attributed its findings to that vocabulary. The check reported no findings for the supplementary graph, which omits the import.
 
 ## Diagnostics and limitations
 
