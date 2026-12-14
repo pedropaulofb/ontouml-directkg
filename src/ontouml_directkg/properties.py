@@ -145,11 +145,13 @@ def emit_attributes(graph: Graph, attributes: tuple[Attribute, ...], resources: 
         graph.add((subject, RDFS.domain, domain))
         value_type = attribute.range_type
         value_class = None
+        value_datatype = None
         if isinstance(value_type, SourceElement):
             value_class = resources[value_type.data["id"]]
             graph.add((subject, RDFS.range, value_class))
         elif value_type is not None:
-            graph.add((subject, RDFS.range, value_type))
+            value_datatype = value_type
+            graph.add((subject, RDFS.range, value_datatype))
         text.describe(graph, subject, data)
         stereotype = data.get("stereotype")
         if stereotype in {"begin", "end"}:
@@ -183,7 +185,7 @@ def emit_attributes(graph: Graph, attributes: tuple[Attribute, ...], resources: 
                             "Attribute and annotation retained without sequence structures or additional logical semantics.",
                             (element.location,))
         bounds = parse_attribute_multiplicity(element, diagnostics, policy)
-        emit_multiplicity(graph, domain, subject, bounds, on_class=value_class)
+        emit_multiplicity(graph, domain, subject, bounds, on_class=value_class, on_data_range=value_datatype)
 
 
 class PropertyExpressions:

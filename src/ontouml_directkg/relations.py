@@ -497,9 +497,10 @@ def emit_relations(graph: Graph, relations: tuple[Relation, ...], resources: dic
                             "is not additionally enforced through OWL logical constraints.",
                             "Primary property and comment retained.", (source.location,))
         target_class = range_ if relation.kind == OWL.ObjectProperty else None
-        for occurrence, context, owner, on_class in (
-            (start, "source", range_, domain),
-            (end, "target", domain, target_class),
+        target_datatype = range_ if relation.kind == OWL.DatatypeProperty else None
+        for occurrence, context, owner, on_class, on_data_range in (
+            (start, "source", range_, domain, None),
+            (end, "target", domain, target_class, target_datatype),
         ):
             stereotype = occurrence.data.get("stereotype")
             if stereotype in {"begin", "end"}:
@@ -524,7 +525,8 @@ def emit_relations(graph: Graph, relations: tuple[Relation, ...], resources: dic
             bounds = parse_relation_multiplicity(occurrence, diagnostics, policy)
             if (bounds.lower is not None and bounds.lower > 0) or bounds.upper is not None:
                 expression = expressions.resolve(occurrence)
-                emit_multiplicity(graph, owner, expression, bounds, on_class=on_class)
+                emit_multiplicity(graph, owner, expression, bounds,
+                                  on_class=on_class, on_data_range=on_data_range)
         stereotype = source.data.get("stereotype")
         generic = DKGM_PROPERTIES.get(stereotype)
         if generic is not None:

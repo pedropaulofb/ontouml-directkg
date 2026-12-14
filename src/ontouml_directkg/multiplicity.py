@@ -98,12 +98,15 @@ def parse_relation_multiplicity_raw(source: SourceElement) -> tuple[Multiplicity
 
 
 def emit_multiplicity(graph: Graph, owner: URIRef, property_iri: URIRef | BNode,
-                      bounds: Multiplicity, *, on_class: URIRef | None) -> None:
-    """Emit necessary cardinalities. A data property has no qualifying class."""
+                      bounds: Multiplicity, *, on_class: URIRef | None = None,
+                      on_data_range: URIRef | None = None) -> None:
+    """Emit necessary cardinalities, qualifying object classes or resolved datatypes."""
+    if on_class is not None and on_data_range is not None:
+        raise ValueError("A cardinality restriction cannot specify both on_class and on_data_range")
     if bounds.standalone_star:
         # The explicit token denotes 0..*: neither bound requires a restriction.
         return
-    if on_class is None:
+    if on_class is None and on_data_range is None:
         exact, minimum, maximum = OWL.cardinality, OWL.minCardinality, OWL.maxCardinality
     else:
         exact, minimum, maximum = (
@@ -125,4 +128,6 @@ def emit_multiplicity(graph: Graph, owner: URIRef, property_iri: URIRef | BNode,
         graph.add((node, predicate, Literal(value, datatype=XSD.nonNegativeInteger)))
         if on_class is not None:
             graph.add((node, OWL.onClass, on_class))
+        elif on_data_range is not None:
+            graph.add((node, OWL.onDataRange, on_data_range))
         graph.add((owner, RDFS.subClassOf, node))
