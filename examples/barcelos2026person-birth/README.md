@@ -2,8 +2,6 @@
 
 This result package documents the OntoUML DirectKG (`ontouml-directkg` `0.0.0.dev1`) baseline execution on **Health-RI Semantic Interoperability Initiative's Person Birth**, a domain OntoUML model covering human birth events, birth multiplicity, birth places, derived temporal attributes, and genetic and gestational parentage. It retains the unmodified source JSON export and all delivered artifacts.
 
-These captures were produced by `ontouml-directkg 0.0.0.dev1` at [`938e014b35ed6775ace08ecbcace0968e758ea60`](https://github.com/pedropaulofb/ontouml-directkg/commit/938e014b35ed6775ace08ecbcace0968e758ea60). See the [refresh verification record](../../documentation/verification/pre-release-example-refresh/README.md) for SHA-256 digests and the [historical result package](https://github.com/pedropaulofb/ontouml-directkg/tree/f29af98b8c9049061b1c2a6ef35ffe0488625034/examples/barcelos2026person-birth) for the original captures.
-
 ## Source model, attribution, and licensing
 
 - **Source catalog entry:** [OntoUML/UFO Catalog — `barcelos2026person-birth`](https://github.com/OntoUML/ontouml-models/tree/master/models/barcelos2026person-birth)
@@ -27,7 +25,7 @@ Person Birth is evaluated under the baseline configuration using `--base-iri htt
 
 ## Reproducible CLI invocation
 
-Run from the repository root with an installed `ontouml-directkg` executable (`0.0.0.dev1`), or replace `ontouml-directkg` with `PYTHONPATH=src python -m ontouml_directkg`. Choose output paths that do not overwrite `input/ontology.json`.
+Run from the repository root with an installed `ontouml-directkg` executable, or replace `ontouml-directkg` with `PYTHONPATH=src python -m ontouml_directkg`. Choose output paths that do not overwrite `input/ontology.json`.
 
 ```bash
 ontouml-directkg examples/barcelos2026person-birth/input/ontology.json \
@@ -39,13 +37,13 @@ ontouml-directkg examples/barcelos2026person-birth/input/ontology.json \
 
 ## Representative mappings and observed behavior
 
-DirectKG completes cleanly with exit code `0` and delivers a 1,005-triple ontology containing 18 `owl:Class` declarations (with `int` and `string` mapped directly to XSD datatypes), 33 `owl:ObjectProperty` declarations, 26 `owl:DatatypeProperty` declarations, 12 `owl:NamedIndividual` enumeration values, and 12 named `owl:inverseOf` properties:
+The baseline completed with exit code `0` and delivered a 1,005-triple ontology containing 18 `owl:Class` declarations (with `int` and `string` mapped directly to XSD datatypes), 33 `owl:ObjectProperty` declarations, 26 `owl:DatatypeProperty` declarations, 12 `owl:NamedIndividual` enumeration values, and 12 named `owl:inverseOf` properties:
 
 - **Typed attributes across all four range categories:**
   - *Primitive datatypes:* Attributes typed by `string` and `int` become `owl:DatatypeProperty` declarations with `xsd:string` and `xsd:int` ranges (for example, `:birth_city_or_location` with domain `:Person` and range `xsd:string`, and `:birth_position` with domain `:Multiple_Birth_Component` and range `xsd:int`).
   - *Custom datatypes, enumerations, and ordinary classes:* Attributes typed by non-primitive datatypes, enumerations, or domain classes map to `owl:ObjectProperty` declarations pointing to the corresponding generated `owl:Class`.
   - *Attribute cardinalities and distinct property identity:* Exact (`1`) and bounded (`0..1`) data-valued attributes use `owl:cardinality` and `owl:maxCardinality`. Class-valued attributes use the corresponding qualified predicates with `owl:onClass`. Each restriction is on the owning class, and same-named attributes on different owners receive distinct owner-qualified IRIs.
-- **Enumerations with individuals, inequality, and closure:** The `Month` enumeration (`X4jkZFmGAqAEHA_Z`) generates `owl:Class :Month`, 12 typed `owl:NamedIndividual` resources (`:Month_January` through `:Month_December`, labeled `"January"` through `"December"`) with distinct enumeration-qualified value identities, an `owl:AllDifferent` axiom over all 12 literals, and an `owl:oneOf` closure list.
+- **Enumerations with individuals, inequality, and closure:** The `Month` enumeration (`X4jkZFmGAqAEHA_Z`) generates `owl:Class :Month`, 12 typed `owl:NamedIndividual` resources (`:Month_January` through `:Month_December`, labeled `"January"` through `"December"`) with distinct enumeration-qualified value identities, an `owl:AllDifferent` axiom over all 12 individuals, and an `owl:oneOf` closure list.
 - **Complete singleton relation generalization set:** Generalization set `rO1FeTmGAqAEHBVa` (one relation generalization between `:is_born_in_Birth` and `:is_born_in_Person`) emits both the forward and reverse `rdfs:subPropertyOf` assertions and logs `INFO:SINGLETON_COMPLETENESS`, reflecting extensional equivalence while keeping identifiers distinct.
 - **Named inverses, collisions, and specialization:** Under default `--inverse-properties all`, role-named source ends preserve their source label, unnamed source ends receive structural fallback IRIs without fabricated labels, colliding inverse candidates are disambiguated without renaming source-backed IRIs, and explicit relation generalizations materialize `rdfs:subPropertyOf` between the corresponding named inverse properties.
 - **Participational and other relation stereotypes:** The `participational` relation (`3gxxWTmAUygefizt`) emits `owl:AsymmetricProperty` alongside its residual-semantics warning; `creation`, `participation`, `mediation`, and `characterization` relations map to ordinary properties with `WARNING:UNMAPPED_RELATION_STEREOTYPE` (10 warnings total).
@@ -56,4 +54,4 @@ The ontology contains 31 qualified object restrictions, including seven for clas
 ## Diagnostics and limitations
 
 - **Zero errors, 10 warnings, 44 info diagnostics:** All 10 warnings are `WARNING:UNMAPPED_RELATION_STEREOTYPE` for partially translated OntoUML relation stereotypes. All 44 `INFO` entries record comment-only preservation of `isAbstract` (30), `isDerived` (13), and singleton relation completeness (1).
-- **No general guarantees:** This evaluation verifies `ontouml-directkg` `0.0.0.dev1` on the Person Birth extract only. Domains, ranges, and cardinality restrictions express open-world inferential axioms rather than closed-world validation rules, and this result does not assert OWL 2 DL profile conformance or general compatibility with other OntoUML/UFO Catalog models.
+- **No general guarantees:** The findings apply to the supplied Person Birth extract and baseline configuration. Domains, ranges, and cardinality restrictions express open-world inferential axioms rather than closed-world validation rules, and this result does not assert OWL 2 DL profile conformance or general compatibility with other OntoUML/UFO Catalog models.

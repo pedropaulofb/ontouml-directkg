@@ -33,12 +33,12 @@ The command requires the concrete input file. It writes the ontology as Turtle a
 
 ## Inspecting the result
 
-The captured run used `ontouml-directkg 0.0.0.dev1` at [`938e014b35ed6775ace08ecbcace0968e758ea60`](https://github.com/pedropaulofb/ontouml-directkg/commit/938e014b35ed6775ace08ecbcace0968e758ea60), with Python 3.12.16, RDFlib 7.6.0, and PyYAML 6.0.4.
+The captured results provide a reference for inspecting your output.
 
 - The conversion completed with exit code `0` and outcome `completed`.
 - `example.ttl` contained **20 triples**. All **10 triples** in the downloadable illustrative excerpt were present.
 - Two INFO diagnostics reported preservation of explicit `isAbstract: false` declarations through comments. The requested JSON report retained both events.
 
-Compare your results with the [complete captured ontology](examples/files/classes-and-attributes-output.ttl) and [diagnostics report](examples/files/classes-and-attributes-diagnostics.json). The [focused Turtle illustration](examples/files/classes-and-attributes.ttl) shows the class and attribute mapping. The complete capture also includes the ontology header and generated comments. Turtle formatting, prefix spelling and statement order may vary.
+Compare your results with the [complete captured ontology](examples/files/classes-and-attributes-output.ttl) and [diagnostics report](examples/files/classes-and-attributes-diagnostics.json). The [focused Turtle illustration](examples/files/classes-and-attributes.ttl) shows the class and attribute mapping. The complete capture also includes the ontology header and generated comments. Turtle formatting, prefix spelling, and statement order may vary.
 
 Use the [Command-line interface](guides/cli.md#exit-codes-and-delivery-failures) to interpret other outcomes and delivery failures. For a verified library call, continue with the [Python library](guides/python.md#conversion-and-configuration); the [generated API reference](reference/api/index.md) describes the actual public objects.

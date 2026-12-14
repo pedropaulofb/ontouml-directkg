@@ -64,7 +64,7 @@ The following **specification illustration** (not captured converter output) ass
 dcterms:description a owl:AnnotationProperty .
 ```
 
-**Querying asserted RDF and earlier output.** Direct queries against output governed by this mapping retrieve source-authored descriptions through `dcterms:description`, while transformation-generated explanatory comments remain under `rdfs:comment`. Consumers that previously queried `rdfs:comment` to retrieve source descriptions must update those queries to use `dcterms:description` for new output. Outputs from before the description-predicate change may contain both kinds of text under `rdfs:comment`. Use the source model to determine their origin. Some development revisions share the same version string, so use the execution revision to identify the applicable mapping.
+**Querying asserted RDF and earlier output.** Query `dcterms:description` for source-authored descriptions and `rdfs:comment` for generated explanatory comments. Earlier output may contain both kinds of text under `rdfs:comment`. When interpreting such output, consult the source model to identify authored descriptions.
 
 ## Language resolution
 

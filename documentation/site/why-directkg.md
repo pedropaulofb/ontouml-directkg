@@ -14,7 +14,7 @@ OntoUML builds on UML and lets modelers make precise distinctions about a domain
 
 DirectKG aims to retain as much of the model's semantics as reasonably possible within its transformation scope while keeping the result simple enough to recognize and use. Domain classes, their hierarchies, and the properties that connect them give the graph its structure. The shape of the JSON export and the modeling language's own classes serve different purposes. The graph retains supported constraints, including applicable cardinalities. OntoUML stereotypes can guide how DirectKG maps an element even where they have no direct representation in the result.
 
-Think of a model with a person, an organization, and a relation that says the person works for the organization. A verified development run produced classes named `Person` and `Organization` and an object property named `worksFor`. The [binary relation example](examples/index.md#ordinary-binary-relation) shows the two qualified cardinality restrictions in that capture.
+Think of a model with a person, an organization, and a relation that says the person works for the organization. DirectKG maps the two classes to `Person` and `Organization` and the relation to the object property `worksFor`. The [binary relation example](examples/index.md#ordinary-binary-relation) shows how the graph expresses the cardinalities in both directions.
 
 That balance between simplicity and preservation is a design choice for DirectKG's intended uses. Some source details carry over only in part or as annotations, and some are intentionally omitted. See [Semantics and limitations](concepts/semantics.md) for what carries over and how to interpret it.
 

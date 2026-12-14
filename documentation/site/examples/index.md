@@ -25,7 +25,7 @@ The adapted JSON and introductory Turtle files are distributed under [CC BY-SA 4
 
 ### Effective configuration and interpretation
 
-These settings describe the illustration. [First conversion](../getting-started.md#first-conversion) records a verified development invocation of the same example.
+The illustration uses the same settings as the runnable [first conversion](../getting-started.md#first-conversion).
 
 | Setting | Selected behavior |
 | --- | --- |
@@ -47,7 +47,7 @@ The [default DKGM import example](../mapping/mereology.md#canonical-vocabulary-a
 
 ### Ordinary binary relation
 
-The verified binary-relation example shows the primary property, its named inverse, and their qualified object cardinalities. The model follows the OntoUML Visual Paradigm plugin (`ontouml-vp-plugin`) 0.5.3 [input requirements](../reference/input.md#exporter-contract) and is distributed under the repository's Apache License 2.0.
+This example shows a primary object property, its named inverse, and their qualified cardinality restrictions. The source model is distributed under the repository's Apache License 2.0.
 
 #### Source model summary
 
@@ -73,7 +73,7 @@ The source model defines one `Project` (`Employment Model`) containing two domai
 
 #### RDF/OWL illustration { #generated-rdfowl-excerpt }
 
-This focused excerpt contains 28 of the 39 triples in the current capture. It shows the two qualified object restrictions and the local declaration for `dcterms:identifier`. The complete capture also contains the ontology header, DKGM import, and generated comments.
+This excerpt from the generated ontology shows the two qualified restrictions and the local `dcterms:identifier` declaration. It omits the ontology header, vocabulary import, and generated comments.
 
 ```turtle
 @prefix : <https://example.org/employment#> .
@@ -119,10 +119,8 @@ dcterms:identifier a owl:AnnotationProperty .
 - **Primary property and direction:** Because both endpoints resolve to domain classes, DirectKG maps `worksFor` to the primary `owl:ObjectProperty` `:worksFor` with `rdfs:domain :Person` and `rdfs:range :Organization`. Under name-based identity, the relation name takes precedence over the target-end role `employer`, and `dcterms:identifier` records the designated target association-end ID (`end_employer`). See [Primary direction and naming](../mapping/relations.md#primary-direction-and-naming) and [Source identifiers](../reference/identifiers.md#source-identifiers).
 - **Generated named inverse:** Under default `--inverse-properties all`, DirectKG generates `:employee` from the source-end role, assigns reversed `rdfs:domain :Organization` and `rdfs:range :Person`, preserves `rdfs:label "employee"` and `dcterms:identifier "end_employee"`, and emits a single directed `owl:inverseOf :worksFor` assertion without a redundant reciprocal triple. See [Direction and anonymous inverses](../mapping/inverses.md#direction-and-anonymous-inverses).
 - **Multiplicity-derived restrictions:** The target-end multiplicity `0..1` yields `owl:maxQualifiedCardinality` on `:Person` over `:worksFor`, qualified by `:Organization`. The source-end multiplicity `1..*` yields `owl:minQualifiedCardinality` on `:Organization` over `:employee`, qualified by `:Person`. With named inverses disabled (`--inverse-properties none`), the reverse restriction uses an anonymous inverse expression (`[ owl:inverseOf :worksFor ]`) with the same `:Person` qualifier. See [Relation cardinalities](../mapping/relations.md#relation-cardinalities).
-- **Output and diagnostics:** The verified CLI conversion completed with exit code 0, zero warnings, and zero errors. Its output includes the ontology header (`<https://example.org/employment> a owl:Ontology`, `rdfs:label "Employment Model"`, and default `owl:imports <https://w3id.org/directkg/vocab/dkgm>`), `rdfs:comment` annotations preserving the explicit `isAbstract: false` and `isDerived: false` declarations on the classes, relation, and association ends, along with three `INFO` diagnostics reporting that explicit `isAbstract: false` declarations are preserved as comments without OWL logical enforcement. Transformation provenance is omitted because `--provenance none` is selected; default conversions embed provenance in the ontology graph.
-- **Scope and limitations:** This example covers one named class-to-class `material` relation without grounding derivations. It does not illustrate datatype-valued relations, stereotype-derived naming, material property chains, mereological bridges, relation hierarchies, or broader exporter compatibility beyond `ontouml-vp-plugin` 0.5.3. Domains and ranges remain [inferential axioms](../concepts/semantics.md#domain-graph-and-inferential-axioms), and cardinality restrictions express necessary conditions rather than closed-world validation checks. Prefix bindings, statement order, whitespace, and blank-node presentation are not guaranteed byte-for-byte; see [Graph and text stability](../reference/output.md#graph-and-text-stability).
-
-Download the [complete source JSON](https://github.com/pedropaulofb/ontouml-directkg/blob/main/documentation/verification/binary-relation-example/input.json), [captured ontology](https://github.com/pedropaulofb/ontouml-directkg/blob/main/documentation/verification/binary-relation-example/output.ttl), and [diagnostics report](https://github.com/pedropaulofb/ontouml-directkg/blob/main/documentation/verification/binary-relation-example/diagnostics.json). The capture uses `ontouml-directkg 0.0.0.dev1` at [`938e014b35ed6775ace08ecbcace0968e758ea60`](https://github.com/pedropaulofb/ontouml-directkg/commit/938e014b35ed6775ace08ecbcace0968e758ea60). The [original #27 capture](https://github.com/pedropaulofb/ontouml-directkg/tree/916857900279956abebc956995d8aa3eac2bd8af/documentation/verification/binary-relation-example) remains available with its verification record.
+- **Diagnostics:** The conversion produced three `INFO` diagnostics for explicit `isAbstract: false` declarations. DirectKG preserves these declarations as comments without OWL logical enforcement. This example uses `--provenance none`.
+- **Scope and limitations:** The example covers one class-to-class `material` relation without grounding derivations. Domains and ranges are [inferential axioms](../concepts/semantics.md#domain-graph-and-inferential-axioms), and cardinality restrictions express necessary conditions in open-world semantics.
 
 ## Downloadable pairs
 
@@ -130,15 +128,15 @@ Download the [complete source JSON](https://github.com/pedropaulofb/ontouml-dire
 | --- | --- | --- | --- |
 | Classes and attributes | [classes-and-attributes.json](files/classes-and-attributes.json) | [classes-and-attributes.ttl](files/classes-and-attributes.ttl) | How do distinct same-named attributes with null typing/cardinality retain their identity and owner domains? |
 
-The introductory example also has a [complete captured ontology](files/classes-and-attributes-output.ttl) and [diagnostics report](files/classes-and-attributes-diagnostics.json). Use [Getting started](../getting-started.md) and the [Python library](../guides/python.md#conversion-and-configuration) for bounded verified conversion calls; the [Command-line interface](../guides/cli.md) explains the wider specified contract.
+The introductory example also has a [complete captured ontology](files/classes-and-attributes-output.ttl) and [diagnostics report](files/classes-and-attributes-diagnostics.json). Run the example with the [command-line interface](../getting-started.md#first-conversion) or the [Python library](../guides/python.md#conversion-and-configuration).
 
 ## Real-world OntoUML/UFO Catalog examples
 
-To evaluate OntoUML DirectKG (`ontouml-directkg` `0.0.0.dev1`) beyond synthetic snippets, four complete, permissively licensed models from the [OntoUML/UFO Catalog](https://github.com/OntoUML/ontouml-models) were converted using the actual command-line interface (CLI) under baseline settings and targeted supplementary configurations. Models were selected to maximize coverage of transformation cases across distinct domains while keeping the set minimal and preserving all observed outcomes, including baseline and policy-triggered aborts.
+Four models from the [OntoUML/UFO Catalog](https://w3id.org/ontouml-models) demonstrate OntoUML DirectKG across different domains and source structures. The packages include default and supplementary command-line configurations, including ones that demonstrate recovery or expected abortion.
 
-The refreshed packages contain results from `ontouml-directkg 0.0.0.dev1` at [`938e014b35ed6775ace08ecbcace0968e758ea60`](https://github.com/pedropaulofb/ontouml-directkg/commit/938e014b35ed6775ace08ecbcace0968e758ea60). Their object restrictions use [qualified predicates with an explicit qualifying class](../mapping/relations.md#relation-cardinalities). The outputs declare the annotation predicates they use where required, preserve [source descriptions under `dcterms:description`](../reference/text.md#description-targets), and keep generated explanatory comments under `rdfs:comment`. Each delivered sidecar declares the entities used by its execution-provenance record.
+The captured ontologies show [qualified object cardinalities](../mapping/relations.md#relation-cardinalities), applicable annotation-property declarations, and [source descriptions under `dcterms:description`](../reference/text.md#description-targets). Generated explanatory comments use `rdfs:comment`. The sidecars include declarations for the terms used in their execution-provenance records.
 
-Each model has a self-contained result package in the [DirectKG GitHub repository](https://github.com/pedropaulofb/ontouml-directkg/tree/main/examples) containing its unmodified source input (`ontology.json`, plus external `metadata.yaml` for ROSE), applicable attribution and license notices, reproducible CLI commands, actual delivered ontology and provenance sidecar Turtle files where produced, and complete JSON diagnostic reports.
+Each model has a self-contained result package in the [repository examples directory](https://github.com/pedropaulofb/ontouml-directkg/tree/main/examples) containing its unmodified source input (`ontology.json`, plus external `metadata.yaml` for ROSE), applicable attribution and license notices, reproducible CLI commands, actual delivered ontology and provenance sidecar Turtle files where produced, and complete JSON diagnostic reports.
 
 Each model's baseline execution uses DirectKG's default transformation settings (see [Established controls](../reference/controls.md#established-controls)), except for the explicitly specified `--base-iri`, `--provenance sidecar`, `--output`, and `--diagnostics-file` arguments required by the evaluation setup. Where shown, supplementary configurations override selected defaults to demonstrate additional transformation cases without introducing more source models.
 
@@ -166,7 +164,7 @@ In all three cases, expected diagnostic errors report handled source-input or po
 
 ### Coverage and evaluation boundaries
 
-The [original evaluation](https://github.com/pedropaulofb/ontouml-directkg/blob/f29af98b8c9049061b1c2a6ef35ffe0488625034/documentation/verification/real-world-examples/evaluation-record.md) verified 81 of 131 evaluated cases at its historical execution baseline. The [pre-release refresh record](https://github.com/pedropaulofb/ontouml-directkg/tree/main/documentation/verification/pre-release-example-refresh) compares the same configurations, records checksums, and reports the observed changes. The comparison did not repeat the full coverage audit.
+The packages demonstrate the listed mappings and diagnostics for the supplied models and configurations. They cover neither every transformation rule nor every kind of OntoUML/UFO Catalog input.
 
 !!! note "Scope of real-world evaluation evidence"
-    These result packages document actual captured outputs of `ontouml-directkg` `0.0.0.dev1` on four unmodified OntoUML/UFO Catalog exports whose historical `ontouml-vp-plugin` serializer versions are unverified. Where the stable import was resolved to DKGM v0.1.4, OWL API reported 32 findings from the vocabulary itself. The checks apply to these captures and the pinned import closure. See [Semantics and limitations](../concepts/semantics.md#validation-boundary) and [OWL profile conformance](../reference/output.md#owl-profile-conformance).
+    The OntoUML Visual Paradigm plugin versions used to export these four inputs are unverified. For the captures with imports resolved to [DKGM Vocabulary 0.1.4](https://w3id.org/directkg/vocab/dkgm/0.1.4), an OWL 2 DL check reported 32 findings per import closure attributable to the vocabulary. Treat those findings as specific to the tested graphs and the resolved vocabulary version. See [Semantics and limitations](../concepts/semantics.md#validation-boundary) and [OWL profile conformance](../reference/output.md#owl-profile-conformance).

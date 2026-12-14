@@ -2,8 +2,6 @@
 
 This result package documents OntoUML DirectKG (`ontouml-directkg` `0.0.0.dev1`) executions on **ROSE (Reference Ontology for Security Engineering / Ontology of Security from a Risk Treatment Perspective)**, a core OntoUML model covering risk, value, security, and safety. It retains the unmodified source JSON export, the OntoUML/UFO Catalog `metadata.yaml` file, three actual CLI executions (one baseline and two targeted supplementary runs), and all delivered artifacts.
 
-These captures were produced by `ontouml-directkg 0.0.0.dev1` at [`938e014b35ed6775ace08ecbcace0968e758ea60`](https://github.com/pedropaulofb/ontouml-directkg/commit/938e014b35ed6775ace08ecbcace0968e758ea60). See the [refresh verification record](../../documentation/verification/pre-release-example-refresh/README.md) for SHA-256 digests and the [historical result package](https://github.com/pedropaulofb/ontouml-directkg/tree/f29af98b8c9049061b1c2a6ef35ffe0488625034/examples/oliveira2022rose) for the original captures.
-
 ## Source model, attribution, and licensing
 
 - **Source catalog entry:** [OntoUML/UFO Catalog — `oliveira2022rose`](https://github.com/OntoUML/ontouml-models/tree/master/models/oliveira2022rose)
@@ -32,7 +30,7 @@ All runs use `--base-iri https://example.org/directkg/examples/oliveira2022rose#
 
 ## Reproducible CLI invocations
 
-Run from the repository root with an installed `ontouml-directkg` executable (`0.0.0.dev1`), or replace `ontouml-directkg` with `PYTHONPATH=src python -m ontouml_directkg`. Choose output paths that do not overwrite `input/ontology.json` or `input/metadata.yaml`.
+Run from the repository root with an installed `ontouml-directkg` executable, or replace `ontouml-directkg` with `PYTHONPATH=src python -m ontouml_directkg`. Choose output paths that do not overwrite `input/ontology.json` or `input/metadata.yaml`.
 
 ### Baseline (aborted)
 
@@ -87,4 +85,4 @@ In the recovered `best-effort-informed-id-metadata` execution, DirectKG delivers
 
 - **Expected missing artifacts:** Neither `baseline/` nor `require-known-stereotypes/` contains `ontology.ttl` or `ontology.provenance.ttl` because both executions aborted (`exit 3`). Complete JSON diagnostics are retained in each directory.
 - **Residual semantics and comments:** In `best-effort-informed-id-metadata`, DirectKG logs 142 `INFO:ABSTRACTNESS_ANNOTATION`, 2 `INFO:DERIVED_STATUS_ANNOTATION`, 7 `WARNING:DISCARDED_INSTANTIATION_INFORMATION`, 43 `WARNING:MISSING_RELATION_NAME`, and 38 `WARNING:UNMAPPED_RELATION_STEREOTYPE` diagnostics alongside the single recovered `ERROR:INVALID_CARDINALITY`.
-- **No general guarantees:** This evaluation verifies `ontouml-directkg` `0.0.0.dev1` on ROSE's pinned export only. It does not assert OWL 2 DL profile conformance, OntoUML semantic validation, or general compatibility with other OntoUML/UFO Catalog models.
+- **No general guarantees:** The findings apply to the supplied ROSE inputs and documented configurations. It does not assert OWL 2 DL profile conformance, OntoUML semantic validation, or general compatibility with other OntoUML/UFO Catalog models.

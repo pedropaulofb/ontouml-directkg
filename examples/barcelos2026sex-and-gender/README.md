@@ -2,8 +2,6 @@
 
 This result package documents OntoUML DirectKG (`ontouml-directkg` `0.0.0.dev1`) executions on **Health-RI Semantic Interoperability Initiative's Sex and Gender Model**, a domain OntoUML model covering sex axes and outcomes, gender contexts, outcomes, and modalities, and the shared sex-gender outcome layer. It retains the unmodified source JSON export, two actual CLI executions (one baseline and one targeted supplementary run), and all delivered artifacts.
 
-These captures were produced by `ontouml-directkg 0.0.0.dev1` at [`938e014b35ed6775ace08ecbcace0968e758ea60`](https://github.com/pedropaulofb/ontouml-directkg/commit/938e014b35ed6775ace08ecbcace0968e758ea60). See the [refresh verification record](../../documentation/verification/pre-release-example-refresh/README.md) for SHA-256 digests and the [historical result package](https://github.com/pedropaulofb/ontouml-directkg/tree/f29af98b8c9049061b1c2a6ef35ffe0488625034/examples/barcelos2026sex-and-gender) for the original captures.
-
 ## Source model, attribution, and licensing
 
 - **Source catalog entry:** [OntoUML/UFO Catalog — `barcelos2026sex-and-gender`](https://github.com/OntoUML/ontouml-models/tree/master/models/barcelos2026sex-and-gender)
@@ -28,7 +26,7 @@ Both runs use `--base-iri https://example.org/directkg/examples/barcelos2026sex-
 
 ## Reproducible CLI invocations
 
-Run from the repository root with an installed `ontouml-directkg` executable (`0.0.0.dev1`), or replace `ontouml-directkg` with `PYTHONPATH=src python -m ontouml_directkg`. Choose output paths that do not overwrite `input/ontology.json`.
+Run from the repository root with an installed `ontouml-directkg` executable, or replace `ontouml-directkg` with `PYTHONPATH=src python -m ontouml_directkg`. Choose output paths that do not overwrite `input/ontology.json`.
 
 ### Baseline (completed)
 
@@ -54,7 +52,7 @@ ontouml-directkg examples/barcelos2026sex-and-gender/input/ontology.json \
 
 ## Representative mappings and observed behavior
 
-Both executions complete cleanly (`exit 0`, 4,493 triples) with 149 `owl:Class` declarations, 8 `owl:DatatypeProperty` declarations, 47 punned `owl:NamedIndividual` classes, and 78 named `owl:inverseOf` properties, while contrasting vocabulary delivery and relation naming:
+Both executions completed (exit code `0`) and delivered 4,493-triple ontologies with 149 `owl:Class` declarations, 8 `owl:DatatypeProperty` declarations, 47 punned `owl:NamedIndividual` classes, and 78 named `owl:inverseOf` properties, while contrasting vocabulary delivery and relation naming:
 
 - **Higher-order powertypes and OWL 2 punning:** Higher-order powertype categorizers (such as generalization set `5MyklDmGAqAEHCMh` with categorizer `4BKMwjmGAqAEHDiM`) classify both the common general class and modeled specializations beyond the listed set members via `rdf:type`. All 47 `owl:NamedIndividual` resources in the ontology are punned `owl:Class` resources whose class and individual facets remain logically separate under OWL 2 punning. Seven explicit `instantiation` relations map to `rdf:type` without emitting ordinary properties (`WARNING:DISCARDED_INSTANTIATION_INFORMATION`).
 - **Complete singleton class generalization sets:** Complete singleton class sets (such as `8MzSJDmAUygefiCM` on `:Sex_at_birth_assigned_Person` and `:Sex_at_birth_Determinate_sex_Person`) emit both forward and reverse `rdfs:subClassOf` axioms alongside `INFO:SINGLETON_COMPLETENESS` (2 info diagnostics).
@@ -66,10 +64,10 @@ Both executions complete cleanly (`exit 0`, 4,493 triples) with 149 `owl:Class` 
   - *Baseline:* Unnamed stereotyped relations receive stereotype-derived IRIs (for example, `componentOf` relation `j7vxuemGAqAEHBpO` maps to `:componentOf_Person`), while unnamed relations without a target role or stereotype name fall back to endpoint synthesis with `WARNING:RELATION_NAMING` (45 warnings).
   - *Supplementary (`--no-stereotype-relation-naming`):* Disabling stereotype-derived naming shifts those relations to endpoint-synthesized IRIs (for example, `j7vxuemGAqAEHBpO` shifts from `:componentOf_Person` to `:person_visual_Sex_Characteristic`) and raises `WARNING:RELATION_NAMING` from 45 to 57 (+12 warnings).
 
-Each ontology contains 149 qualified object restrictions, seven datatype restrictions, and 149 source descriptions under the locally declared `dcterms:description`. The two 45-triple sidecars each contain 17 execution-provenance declarations. The baseline import closure retains 32 profile findings from DKGM v0.1.4. The supplementary graph omits that import and returned zero findings from OWL API 4.5.29.
+Each ontology contains 149 qualified object restrictions, seven datatype restrictions, and 149 source descriptions under the locally declared `dcterms:description`. The two 45-triple sidecars each contain 17 execution-provenance declarations. The OWL 2 DL check reported findings attributable to the resolved DKGM Vocabulary in the baseline import closure and no findings for the supplementary graph, which omits the import.
 
 ## Diagnostics and limitations
 
 - **Baseline diagnostics (0 errors, 136 warnings, 243 info):** Warnings comprise `UNMAPPED_RELATION_STEREOTYPE` (67), `RELATION_NAMING` (45), `RELATION_SET_COMPLETENESS` (17 — multi-member relation coverage is an accepted mapping limitation), and `DISCARDED_INSTANTIATION_INFORMATION` (7). Info entries comprise `ABSTRACTNESS_ANNOTATION` (227), `DERIVED_STATUS_ANNOTATION` (14), and `SINGLETON_COMPLETENESS` (2).
 - **Supplementary diagnostics (0 errors, 148 warnings, 243 info):** Identical except for +12 `WARNING:RELATION_NAMING` entries caused by disabling stereotype-derived relation naming.
-- **No general guarantees:** This evaluation verifies `ontouml-directkg` `0.0.0.dev1` on the Sex and Gender extract only. Under OWL 2 punning, axioms on a class facet do not automatically entail facts on its individual facet. These outputs do not assert OWL 2 DL profile conformance, OntoUML semantic validation, or general compatibility with other OntoUML/UFO Catalog models.
+- **No general guarantees:** The findings apply to the supplied Sex and Gender extract and documented configurations. Under OWL 2 punning, axioms on a class facet do not automatically entail facts on its individual facet. These outputs do not assert OWL 2 DL profile conformance, OntoUML semantic validation, or general compatibility with other OntoUML/UFO Catalog models.

@@ -2,8 +2,6 @@
 
 This result package documents OntoUML DirectKG (`ontouml-directkg` `0.0.0.dev1`) executions on **ResiliOnt (Resilience Core Ontology)**, a core OntoUML model of resilience and risk. It retains the unmodified source JSON export, three actual CLI executions (one baseline and two targeted supplementary runs), and all delivered artifacts.
 
-These captures were produced by `ontouml-directkg 0.0.0.dev1` at [`938e014b35ed6775ace08ecbcace0968e758ea60`](https://github.com/pedropaulofb/ontouml-directkg/commit/938e014b35ed6775ace08ecbcace0968e758ea60). See the [refresh verification record](../../documentation/verification/pre-release-example-refresh/README.md) for SHA-256 digests and the [historical result package](https://github.com/pedropaulofb/ontouml-directkg/tree/f29af98b8c9049061b1c2a6ef35ffe0488625034/examples/barcelos2024resiliont) for the original captures.
-
 ## Source model, attribution, and licensing
 
 - **Source catalog entry:** [OntoUML/UFO Catalog — `barcelos2024resiliont`](https://github.com/OntoUML/ontouml-models/tree/master/models/barcelos2024resiliont)
@@ -33,7 +31,7 @@ All runs use `--base-iri https://example.org/directkg/examples/barcelos2024resil
 
 ## Reproducible CLI invocations
 
-Run from the repository root with an installed `ontouml-directkg` executable (`0.0.0.dev1`), or replace `ontouml-directkg` with `PYTHONPATH=src python -m ontouml_directkg`. Choose output paths that do not overwrite `input/ontology.json`.
+Run from the repository root with an installed `ontouml-directkg` executable, or replace `ontouml-directkg` with `PYTHONPATH=src python -m ontouml_directkg`. Choose output paths that do not overwrite `input/ontology.json`.
 
 ### Baseline (aborted)
 
@@ -93,4 +91,4 @@ In the recovered `best-effort-named-inverses` execution, DirectKG delivers a 2,1
 - **Expected missing artifacts:** Neither `baseline/` nor `allow-missing-stereotypes/` contains `ontology.ttl` or `ontology.provenance.ttl` because both executions aborted (`exit 3`). Complete JSON diagnostics are retained in each directory.
 - **Captured RDF and provenance:** The recovered ontology has 83 qualified object restrictions and a local declaration for `dcterms:identifier`. Its separate provenance graph contains 45 triples, including 17 entity declarations.
 - **Residual semantics and comments:** Explicit `isAbstract` (132 `INFO:ABSTRACTNESS_ANNOTATION`), `isDerived` (24 `INFO:DERIVED_STATUS_ANNOTATION`), read-only, aggregation, and classifier-order declarations are preserved as `rdfs:comment` annotations without OWL logical enforcement. Package hierarchies, diagrams, and `restrictedTo` declarations are omitted by design.
-- **No general guarantees:** This evaluation verifies the observed behavior of `ontouml-directkg` `0.0.0.dev1` on ResiliOnt's pinned export only. It does not assert OWL 2 DL profile conformance, OntoUML semantic validation, or general compatibility with other OntoUML/UFO Catalog models.
+- **No general guarantees:** The findings apply to the supplied ResiliOnt export and documented configurations. It does not assert OWL 2 DL profile conformance, OntoUML semantic validation, or general compatibility with other OntoUML/UFO Catalog models.
