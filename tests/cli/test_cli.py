@@ -32,7 +32,7 @@ from tests.support.invocation import (DKGM_CHAIN_WARNING_FACTS, Fault, Implement
                                       transformation_failure_diagnostic)
 from tests.support.rdf import (
     assert_cardinality_qualifiers, assert_contains, assert_graph_equal, cardinality_facts,
-    load_graph, one_object, property_chains, rdf_list, rooted_graph,
+    load_graph, one_object, one_subject, property_chains, rdf_list, rooted_graph,
 )
 
 BASE=Namespace('https://example.test/model#')
@@ -3473,12 +3473,12 @@ def _rd02_cli_document(case):
     "mixed_kind_property_reference",
 ])
 def test_datatype_valued_relation_and_mixed_kind_cli_parity(invoke, tmp_path, case, input_policy):
-    """Rules: DK-REL-01, DK-PROP-03, DK-INV-01, DK-INV-02, DK-INV-05, DK-LBL-02, DK-DIAG-04, DK-DIAG-05; §15.
+    """Rules: DK-REL-01, DK-REL-10, DK-REL-11, DK-REL-12, DK-PROP-03, DK-INV-01, DK-INV-02, DK-INV-05, DK-LBL-02, DK-DIAG-04, DK-DIAG-05; §15.
 
-    RD-02 Alternative B + Q1-Q7 / Conflicts A-I: Python/CLI parity across
+    RD-02 Alternative B + Q1-Q7 / Conflicts A-I & #67: Python/CLI parity across
     default and all three input policies for compatible datatype relations with
-    source-role warning, incompatible source multiplicity, and mixed-kind
-    DK-PROP-03 inclusions.
+    source-role warning and qualified data cardinality, incompatible source
+    multiplicity, and mixed-kind DK-PROP-03 inclusions.
     """
     document = _rd02_cli_document(case)
     source = write_input(tmp_path, document)
@@ -3536,6 +3536,9 @@ def test_datatype_valued_relation_and_mixed_kind_cli_parity(invoke, tmp_path, ca
             assert set(delivered_graph.objects(BASE.tFocus, RDFS.domain)) == {BASE.cA}
             assert set(delivered_graph.objects(BASE.tFocus, RDFS.range)) == {XSD.int}
             assert not any(BASE.sFocus in triple for triple in delivered_graph)
+            t_facts = cardinality_facts(delivered_graph, BASE.cA, BASE.tFocus)
+            assert [(kind, number) for kind, number, _, _ in t_facts] == [("min", 1)]
+            assert_cardinality_qualifiers(delivered_graph, t_facts, XSD.int, predicate=OWL.onDataRange)
             assert (BASE.sPeer, OWL.inverseOf, BASE.tPeer) in delivered_graph
         elif case == "incompatible_source_multiplicity":
             assert not any(BASE.tFocus in triple or BASE.sFocus in triple for triple in delivered_graph)
@@ -6015,3 +6018,156 @@ def test_cli_description_declaration_conflict_and_omission_match_python(
         ):
             assert (subject, DCTERMS.description, Literal(text)) in delivered
             assert (subject, RDFS.comment, Literal(text)) not in delivered
+
+
+# #67 — Qualified data cardinalities CLI/Python parity across all three encodings.
+@pytest.mark.parametrize("iri_strategy", ["id", "name"])
+@pytest.mark.parametrize("provenance_mode,dkgm_mode", [
+    pytest.param("none", "import", id="none-import"),
+    pytest.param("sidecar", "import", id="sidecar-import"),
+    pytest.param("none", "embed", id="none-embed"),
+    pytest.param("none", "none", id="none-none"),
+])
+def test_cli_qualified_and_unqualified_data_cardinalities_match_python(
+        invoke, tmp_path, monkeypatch, iri_strategy, provenance_mode, dkgm_mode):
+    """Rules: DK-ATT-01, DK-ATT-02, DK-ATT-03, DK-ATT-04, DK-DAT-01, DK-DAT-02, DK-DAT-03, DK-DAT-04, DK-DAT-05, DK-GEN-03, DK-GEN-04, DK-GEN-10, DK-REL-01, DK-REL-09, DK-REL-10, DK-REL-11, DK-REL-12, DK-INV-02, DK-DIAG-04, §15. #67."""
+    document = load_json("shared/core_model")
+    d_char = copy.deepcopy(source_element(document, "dInt"))
+    d_char.update(id="dChar", name="char")
+    d_double = copy.deepcopy(source_element(document, "dInt"))
+    d_double.update(id="dDouble", name="double")
+    d_void = copy.deepcopy(source_element(document, "dInt"))
+    d_void.update(id="dVoid", name="void")
+    document["model"]["contents"].extend([d_char, d_double, d_void])
+
+    # Primitive attributes (exact 0 on xsd:int, bounded 2..5 on char->xsd:string),
+    # rangeless exceptions (untyped 1..*, void exact 0), and custom object attribute (1).
+    source_element(document, "aAge")["cardinality"] = "0"
+    source_element(document, "aNote")["cardinality"] = "1..*"
+    source_element(document, "aAddress")["cardinality"] = "1"
+    a_code = copy.deepcopy(source_element(document, "aAge"))
+    a_code.update(id="aCode", name="code", cardinality="2..5", propertyType={"id": "dChar", "type": "Class"})
+    a_void = copy.deepcopy(source_element(document, "aAge"))
+    a_void.update(id="aVoid", name="voidAttr", cardinality="0", propertyType={"id": "dVoid", "type": "Class"})
+    source_element(document, "cPerson")["properties"].extend([a_code, a_void])
+
+    # Ordinary class-to-class relation (forward min 1, reverse exact 0)
+    # and compatible datatype-valued binary relation (source *, target max 1 on xsd:double).
+    source_element(document, "eSource")["cardinality"] = "0"
+    source_element(document, "eTarget")["cardinality"] = "1..*"
+    r_rating = copy.deepcopy(source_element(document, "rWorks"))
+    r_rating.update(id="rRating", name="hasRating")
+    r_rating["properties"][0].update(
+        id="sRating", name=None, cardinality="*", propertyType={"id": "cPerson", "type": "Class"}
+    )
+    r_rating["properties"][1].update(
+        id="tRating", name="ratingValue", cardinality="0..1", propertyType={"id": "dDouble", "type": "Class"}
+    )
+    document["model"]["contents"].append(r_rating)
+    assert not fixture_issues(document)
+
+    source = write_input(tmp_path, document)
+    destination = tmp_path / "out.ttl"
+    report_path = tmp_path / "report.json"
+    options = {
+        "base_iri": str(BASE),
+        "iri_strategy": iri_strategy,
+        "dkgm_vocabulary": dkgm_mode,
+        "provenance": provenance_mode,
+    }
+    process = invoke.cli(
+        source,
+        options=options,
+        workdir=tmp_path,
+        output_path=destination,
+        diagnostics_path=report_path,
+        faults=(Fault("network", "unavailable"),),
+    )
+    assert process.execution_trace["network_probe"] == {"active": True, "attempts": []}
+    assert process.returncode == 0, process.stderr.decode("utf-8", errors="replace")
+    assert process.conversion_started is True
+
+    python = _convert_without_network(invoke, monkeypatch, source, options, tmp_path)
+    assert python.outcome == process.observation.outcome == "completed"
+    assert diagnostic_signatures(process.observation.diagnostics) == diagnostic_signatures(python.diagnostics)
+    assert any(d.kind == "void_datatype" and d.severity == "WARNING" for d in python.diagnostics)
+    assert not any(d.severity == "ERROR" for d in python.diagnostics)
+    _report(invoke, report_path, process.observation)
+
+    delivered = Graph().parse(destination, format="turtle")
+    assert_graph_equal(delivered, process.observation.ontology)
+    assert_graph_equal(delivered, python.ontology)
+
+    expected_imports = {(ONTOLOGY, DKGM_ONTOLOGY)} if dkgm_mode == "import" else set()
+    for graph in (delivered, python.ontology):
+        assert_dkgm_vocabulary(graph, ONTOLOGY, dkgm_mode)
+        assert set(graph.subject_objects(OWL.imports)) == expected_imports
+        assert not list(graph.triples((None, OWL.allValuesFrom, None)))
+        assert not list(graph.triples((None, OWL.withRestrictions, None)))
+
+        def resolve(sid):
+            return BASE[sid] if iri_strategy == "id" else one_subject(graph, DCTERMS.identifier, Literal(sid))
+
+        c_person = resolve("cPerson")
+        c_org = resolve("cOrg")
+        c_address = resolve("cAddress")
+        a_age = resolve("aAge")
+        a_code_iri = resolve("aCode")
+        a_note = resolve("aNote")
+        a_void_iri = resolve("aVoid")
+        a_address = resolve("aAddress")
+        e_target = resolve("eTarget")
+        e_source = resolve("eSource")
+        t_rating = resolve("tRating")
+
+        # 1. Qualified data cardinalities: primitive attributes & datatype-valued relation.
+        for prop, expected_range, expected_counts in (
+            (a_age, XSD.int, {("exact", 0)}),
+            (a_code_iri, XSD.string, {("min", 2), ("max", 5)}),
+            (t_rating, XSD.double, {("max", 1)}),
+        ):
+            assert (prop, RDF.type, OWL.DatatypeProperty) in graph
+            assert set(graph.objects(prop, RDFS.domain)) == {c_person}
+            assert set(graph.objects(prop, RDFS.range)) == {expected_range}
+            facts = cardinality_facts(graph, c_person, prop)
+            assert {(k, n) for k, n, _, _ in facts} == expected_counts
+            assert_cardinality_qualifiers(graph, facts, expected_range, predicate=OWL.onDataRange)
+            assert not any(prop in pair for pair in graph.subject_objects(OWL.inverseOf))
+
+        # 2. Unqualified data cardinalities: untyped (null) and void attributes.
+        for prop, expected_counts in (
+            (a_note, {("min", 1)}),
+            (a_void_iri, {("exact", 0)}),
+        ):
+            assert (prop, RDF.type, OWL.DatatypeProperty) in graph
+            assert set(graph.objects(prop, RDFS.domain)) == {c_person}
+            assert not list(graph.objects(prop, RDFS.range))
+            facts = cardinality_facts(graph, c_person, prop)
+            assert {(k, n) for k, n, _, _ in facts} == expected_counts
+            assert_cardinality_qualifiers(graph, facts, None, predicate=OWL.onDataRange)
+
+        # 3. Retained #59 qualified object cardinalities: custom attribute & class-to-class relation.
+        for owner, prop, expected_cls, expected_counts in (
+            (c_person, a_address, c_address, {("exact", 1)}),
+            (c_person, e_target, c_org, {("min", 1)}),
+            (c_org, e_source, c_person, {("exact", 0)}),
+        ):
+            assert (prop, RDF.type, OWL.ObjectProperty) in graph
+            assert set(graph.objects(prop, RDFS.domain)) == {owner}
+            assert set(graph.objects(prop, RDFS.range)) == {expected_cls}
+            facts = cardinality_facts(graph, owner, prop)
+            assert {(k, n) for k, n, _, _ in facts} == expected_counts
+            assert_cardinality_qualifiers(graph, facts, expected_cls, predicate=OWL.onClass)
+
+    # Sidecar checksum must be computed over the final ontology bytes containing #67 restrictions.
+    sidecar_path = destination.with_name(destination.stem + ".provenance.ttl")
+    if provenance_mode == "sidecar":
+        assert sidecar_path.is_file()
+        sidecar = Graph().parse(sidecar_path, format="turtle")
+        evidence = read_rdf_provenance(delivered, sidecar, "sidecar")
+        roles = evidence["provenance_roles"]
+        assert roles.get("output") and roles.get("source"), roles
+        _assert_cli_sha256(sidecar, roles["output"][0], destination.read_bytes())
+        _assert_cli_sha256(sidecar, roles["source"][0], source.read_bytes())
+    else:
+        assert not sidecar_path.exists()

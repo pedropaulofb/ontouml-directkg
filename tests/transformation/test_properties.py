@@ -326,7 +326,7 @@ def test_same_kind_attribute_and_end_references_ignore_semantic_compatibility(
 @pytest.mark.parametrize('input_policy', POLICIES)
 @pytest.mark.parametrize('field', REFERENCE_FIELDS, ids=['subsets', 'redefines'])
 def test_attribute_inclusion_does_not_merge_replace_or_copy_constraints(run, source_json, tmp_path, input_policy, field):
-    """Rules: DK-PROP-01, DK-PROP-03, DK-GEN-03, DK-GEN-02, DK-ATT-03, DK-DIAG-02; §3.4 semantic compatibility."""
+    """Rules: DK-PROP-01, DK-PROP-03, DK-GEN-03, DK-GEN-02, DK-ATT-03, DK-REL-10, DK-DIAG-02; §3.4 semantic compatibility."""
     document = source_json('properties/references')
     d_string = copy.deepcopy(source_element(document, 'dInt'))
     d_string.update(id='dString', name='string')
@@ -346,8 +346,12 @@ def test_attribute_inclusion_does_not_merge_replace_or_copy_constraints(run, sou
         assert set(result.ontology.objects(prop, RDFS.domain)) == {BASE.cOwner}
         assert not list(result.ontology.objects(prop, OWL.equivalentProperty))
         assert not list(result.ontology.objects(prop, OWL.sameAs))
-    assert {(kind,n) for kind,n,_,_ in cardinality_facts(result.ontology,BASE.cOwner,BASE.pBase)} == {('min',2),('max',5)}
-    assert {(kind,n) for kind,n,_,_ in cardinality_facts(result.ontology,BASE.cOwner,BASE.pChild)} == {('max',1)}
+    base_facts = cardinality_facts(result.ontology, BASE.cOwner, BASE.pBase)
+    child_facts = cardinality_facts(result.ontology, BASE.cOwner, BASE.pChild)
+    assert {(kind, n) for kind, n, _, _ in base_facts} == {('min', 2), ('max', 5)}
+    assert {(kind, n) for kind, n, _, _ in child_facts} == {('max', 1)}
+    assert_cardinality_qualifiers(result.ontology, base_facts, XSD.int, predicate=OWL.onDataRange)
+    assert_cardinality_qualifiers(result.ontology, child_facts, XSD.string, predicate=OWL.onDataRange)
     assert not any(d.kind in {'semantic_validation','redefinition_warning'} or d.severity == 'ERROR' for d in result.diagnostics)
 
 
@@ -556,7 +560,7 @@ def test_intentionally_unrepresented_end_reference_does_not_create_a_property(ru
     ids=[field+'_'+label for field in ('isDerived','isReadOnly','isOrdered')
          for label in (['true','false'] if field=='isReadOnly' else ['true','false','null','absent'])])
 def test_attribute_source_flags_preserve_only_their_accepted_meaning(run, source_json, tmp_path, field, state):
-    """Rules: DK-GEN-05, DK-PROP-04, DK-PROP-05, DK-DIAG-16, DK-DIAG-18, DK-ATT-01, DK-ATT-03."""
+    """Rules: DK-GEN-05, DK-PROP-04, DK-PROP-05, DK-DIAG-16, DK-DIAG-18, DK-ATT-01, DK-ATT-03, DK-REL-10."""
     document = source_json('properties/source_flags')
     source_element(document,'pFocus')['cardinality'] = '2..5'
     baseline = run(path=write_input(tmp_path,document,'baseline.json'),iri_strategy='id')
@@ -579,7 +583,9 @@ def test_attribute_source_flags_preserve_only_their_accepted_meaning(run, source
             facts = {'preserved_as_annotation', 'no_derivation_rule_supplied'} if field == 'isDerived' else {'preserved_as_annotation', 'ordering_not_represented'}
             assert any(facts <= d.facts for d in notices)
         else: assert not notices
-    assert {(kind, n) for kind, n, _, _ in cardinality_facts(result.ontology, BASE.cOwner, BASE.pFocus)} == {('min', 2), ('max', 5)}
+    focus_facts = cardinality_facts(result.ontology, BASE.cOwner, BASE.pFocus)
+    assert {(kind, n) for kind, n, _, _ in focus_facts} == {('min', 2), ('max', 5)}
+    assert_cardinality_qualifiers(result.ontology, focus_facts, XSD.int, predicate=OWL.onDataRange)
     assert not list(result.ontology.objects(BASE.cOwner, OWL.equivalentClass))
     for predicate in (OWL.someValuesFrom, OWL.allValuesFrom, OWL.hasValue):
         assert not list(result.ontology.triples((None, predicate, None)))
@@ -892,11 +898,18 @@ def _boundary_logic_equal(first,second,strategy='id'):
                          for node in necessary_restrictions(graph,owner)
                          if any((node,p,None) in graph for p in _BOUNDARY_COUNTS)}
             for expression in expressions:
-                primary=expression[1] if isinstance(expression,tuple) else expression
+                primary = expression[1] if isinstance(expression, tuple) else expression
                 endpoint = RDFS.domain if isinstance(expression, tuple) else RDFS.range
-                qualifier = None if (primary, RDF.type, OWL.DatatypeProperty) in graph else one_object(graph, primary, endpoint)
+                if (primary, RDF.type, OWL.DatatypeProperty) in graph:
+                    ranges = set(graph.objects(primary, RDFS.range))
+                    assert len(ranges) <= 1, (primary, ranges)
+                    qualifier = next(iter(ranges), None)
+                    qual_pred = OWL.onDataRange
+                else:
+                    qualifier = one_object(graph, primary, endpoint)
+                    qual_pred = OWL.onClass
                 facts = cardinality_facts(graph, owner, expression)
-                assert_cardinality_qualifiers(graph, facts, qualifier)
+                assert_cardinality_qualifiers(graph, facts, qualifier, predicate=qual_pred)
                 for kind,number,_,node in facts:
                     counts.add((owner,expression,kind,number));count_nodes.add(node)
         selected=rooted_graph(graph,roots,_BOUNDARY_LOGIC,type_objects=types)
@@ -975,7 +988,7 @@ def test_boundary_stereotype_reader_distinguishes_exact_source_description_pairs
 @pytest.mark.parametrize('kind',['primitive','untyped','custom','enumeration','void'])
 @pytest.mark.parametrize('stereotype',['begin','end'])
 def test_boundary_attribute_stereotypes_preserve_comments_and_existing_value_mappings(run,invoke,source_json,tmp_path,strategy,language,kind,stereotype):
-    """Rules: DK-ATT-01, DK-ATT-03, DK-ATT-04, DK-DAT-01, DK-DAT-03, DK-DAT-04, DK-DAT-05, DK-PROP-04, DK-PROP-06, DK-LBL-02, DK-DIAG-06; RD-18 rules 1–5."""
+    """Rules: DK-ATT-01, DK-ATT-03, DK-ATT-04, DK-DAT-01, DK-DAT-03, DK-DAT-04, DK-DAT-05, DK-PROP-04, DK-PROP-06, DK-REL-10, DK-LBL-02, DK-DIAG-06; RD-18 rules 1–5."""
     document=source_json('properties/source_flags');document['languages']=['nl']
     focus=source_element(document,'pFocus');focus.update(name='startTime',cardinality='2..5',stereotype=None)
     value=source_element(document,'dValue')
@@ -1002,7 +1015,14 @@ def test_boundary_attribute_stereotypes_preserve_comments_and_existing_value_map
     expected_range={_boundary_resource(result,'dValue',strategy)} if object_kind else {XSD.int} if kind=='primitive' else set()
     assert set(result.ontology.objects(prop,RDFS.domain))=={owner}
     assert set(result.ontology.objects(prop,RDFS.range))==expected_range
-    assert {(k,n) for k,n,_,_ in cardinality_facts(result.ontology,owner,prop)}=={('min',2),('max',5)}
+    focus_facts = cardinality_facts(result.ontology, owner, prop)
+    assert {(k, n) for k, n, _, _ in focus_facts} == {('min', 2), ('max', 5)}
+    assert_cardinality_qualifiers(
+        result.ontology,
+        focus_facts,
+        next(iter(expected_range), None),
+        predicate=OWL.onClass if object_kind else OWL.onDataRange,
+    )
     assert diagnostic_signatures(result.diagnostics)==diagnostic_signatures(baseline.diagnostics)
     assert any(d.kind=='void_datatype' and d.severity=='WARNING' for d in result.diagnostics)==(kind=='void')
     _boundary_annotations(invoke,result,{(prop,'attribute',stereotype)})
@@ -2385,3 +2405,114 @@ def test_omitted_relation_diagnostic_readers_verify_meaning_without_fixed_codes(
             )
             assert observed.kind == expected_kind
             assert "unresolved_property_reference" not in observed.facts
+
+
+# #67 — Qualified data cardinalities: subproperty non-inheritance and chain controls.
+@pytest.mark.parametrize('field', REFERENCE_FIELDS, ids=['subsets', 'redefines'])
+@pytest.mark.parametrize('rangeless_kind', ['untyped', 'void'])
+@pytest.mark.parametrize('direction', ['rangeless_sub_of_typed', 'typed_sub_of_rangeless'])
+def test_rangeless_attribute_subproperty_does_not_inherit_superproperty_data_qualifier(
+        run, source_json, tmp_path, field, rangeless_kind, direction):
+    """Rules: DK-PROP-01, DK-PROP-03, DK-GEN-02, DK-GEN-03, DK-ATT-01, DK-ATT-03, DK-DAT-02, DK-DAT-03, DK-DAT-04, DK-REL-10. #67."""
+    document = source_json('properties/references')
+    if rangeless_kind == 'void':
+        d_void = copy.deepcopy(source_element(document, 'dInt'))
+        d_void.update(id='dVoid', name='void')
+        document['model']['contents'].append(d_void)
+        rangeless_type = {'id': 'dVoid', 'type': 'Class'}
+    else:
+        rangeless_type = None
+    typed_type = {'id': 'dInt', 'type': 'Class'}
+
+    if direction == 'rangeless_sub_of_typed':
+        source_element(document, 'pBase').update(cardinality='2..5', propertyType=typed_type)
+        source_element(document, 'pChild').update(
+            cardinality='0..1', propertyType=rangeless_type, **{field: [_reference('pBase')]}
+        )
+        typed_prop, rangeless_prop = BASE.pBase, BASE.pChild
+        typed_expected, rangeless_expected = {('min', 2), ('max', 5)}, {('max', 1)}
+    else:
+        source_element(document, 'pBase').update(cardinality='0..1', propertyType=rangeless_type)
+        source_element(document, 'pChild').update(
+            cardinality='2..5', propertyType=typed_type, **{field: [_reference('pBase')]}
+        )
+        typed_prop, rangeless_prop = BASE.pChild, BASE.pBase
+        typed_expected, rangeless_expected = {('min', 2), ('max', 5)}, {('max', 1)}
+    assert not fixture_issues(document)
+
+    result = run(path=write_input(tmp_path, document), iri_strategy='id', inverse_properties='none')
+    assert result.outcome == 'completed'
+    assert not any(d.severity == 'ERROR' for d in result.diagnostics), result.diagnostics
+    graph = result.ontology
+    assert _hierarchy(graph) == {(BASE.pChild, BASE.pBase)}
+    assert (typed_prop, RDF.type, OWL.DatatypeProperty) in graph
+    assert (rangeless_prop, RDF.type, OWL.DatatypeProperty) in graph
+    assert set(graph.objects(typed_prop, RDFS.range)) == {XSD.int}
+    assert not list(graph.objects(rangeless_prop, RDFS.range))
+
+    typed_facts = cardinality_facts(graph, BASE.cOwner, typed_prop)
+    rangeless_facts = cardinality_facts(graph, BASE.cOwner, rangeless_prop)
+    assert {(kind, n) for kind, n, _, _ in typed_facts} == typed_expected
+    assert {(kind, n) for kind, n, _, _ in rangeless_facts} == rangeless_expected
+    assert_cardinality_qualifiers(graph, typed_facts, XSD.int, predicate=OWL.onDataRange)
+    assert_cardinality_qualifiers(graph, rangeless_facts, None, predicate=OWL.onDataRange)
+    if rangeless_kind == 'void':
+        assert any(d.kind == 'void_datatype' and d.severity == 'WARNING' for d in result.diagnostics)
+    else:
+        assert not any(d.kind == 'void_datatype' for d in result.diagnostics)
+
+
+@pytest.mark.parametrize('mode', ['none', 'omit-conflicting-constraints', 'preserve-conflicting-constraints'])
+def test_material_chain_omission_preserves_qualified_and_unqualified_data_cardinalities(
+        run, source_json, tmp_path, mode):
+    """Rules: DK-REL-07, DK-REL-09, DK-REL-10, DK-ATT-03, DK-DAT-02, DK-DAT-03, DK-DAT-04, DK-GEN-03, DK-DIAG-07. #67."""
+    document = source_json('shared/material_pattern')
+    d_int = copy.deepcopy(source_element(document, 'cB'))
+    d_int.update(id='dInt', name='int', stereotype='datatype')
+    d_void = copy.deepcopy(source_element(document, 'cB'))
+    d_void.update(id='dVoid', name='void', stereotype='datatype')
+    document['model']['contents'].extend([d_int, d_void])
+
+    template = copy.deepcopy(source_element(document, 'sUnrelated'))
+    p_typed = copy.deepcopy(template)
+    p_typed.update(id='pTyped', name='typedValue', propertyType={'id': 'dInt', 'type': 'Class'}, cardinality='0', aggregationKind=None)
+    p_untyped = copy.deepcopy(template)
+    p_untyped.update(id='pUntyped', name='untypedValue', propertyType=None, cardinality='1..*', aggregationKind=None)
+    p_void = copy.deepcopy(template)
+    p_void.update(id='pVoid', name='voidValue', propertyType={'id': 'dVoid', 'type': 'Class'}, cardinality='0..1', aggregationKind=None)
+    source_element(document, 'cExtra')['properties'] = [p_typed, p_untyped, p_void]
+    assert not fixture_issues(document)
+
+    result = run(path=write_input(tmp_path, document), iri_strategy='id',
+                 inverse_properties='none', material_property_chains=mode)
+    assert result.outcome == 'completed'
+    assert not any(d.severity == 'ERROR' for d in result.diagnostics), result.diagnostics
+    graph = result.ontology
+    assert bool(property_chains(graph, BASE.tMaterial)) == (mode != 'none')
+    omit = mode == 'omit-conflicting-constraints'
+
+    # Material object restrictions follow DK-REL-07; unrelated object restriction stays qualified.
+    mat_fwd = cardinality_facts(graph, BASE.cA, BASE.tMaterial)
+    mat_rev = cardinality_facts(graph, BASE.cB, ('inverse', BASE.tMaterial))
+    assert {(k, n) for k, n, _, _ in mat_fwd} == (set() if omit else {('min', 2), ('max', 5)})
+    assert {(k, n) for k, n, _, _ in mat_rev} == (set() if omit else {('exact', 1)})
+    assert_cardinality_qualifiers(graph, mat_fwd, BASE.cB, predicate=OWL.onClass)
+    assert_cardinality_qualifiers(graph, mat_rev, BASE.cA, predicate=OWL.onClass)
+
+    unrelated_fwd = cardinality_facts(graph, BASE.cA, BASE.tUnrelated)
+    assert {(k, n) for k, n, _, _ in unrelated_fwd} == {('exact', 4)}
+    assert_cardinality_qualifiers(graph, unrelated_fwd, BASE.cExtra, predicate=OWL.onClass)
+
+    # All three data attribute restrictions are unaffected by material-chain omission.
+    typed_facts = cardinality_facts(graph, BASE.cExtra, BASE.pTyped)
+    untyped_facts = cardinality_facts(graph, BASE.cExtra, BASE.pUntyped)
+    void_facts = cardinality_facts(graph, BASE.cExtra, BASE.pVoid)
+    assert {(k, n) for k, n, _, _ in typed_facts} == {('exact', 0)}
+    assert {(k, n) for k, n, _, _ in untyped_facts} == {('min', 1)}
+    assert {(k, n) for k, n, _, _ in void_facts} == {('max', 1)}
+    assert_cardinality_qualifiers(graph, typed_facts, XSD.int, predicate=OWL.onDataRange)
+    assert_cardinality_qualifiers(graph, untyped_facts, None, predicate=OWL.onDataRange)
+    assert_cardinality_qualifiers(graph, void_facts, None, predicate=OWL.onDataRange)
+    assert set(graph.objects(BASE.pTyped, RDFS.range)) == {XSD.int}
+    assert not list(graph.objects(BASE.pUntyped, RDFS.range))
+    assert not list(graph.objects(BASE.pVoid, RDFS.range))

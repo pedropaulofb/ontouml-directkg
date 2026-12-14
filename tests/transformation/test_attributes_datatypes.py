@@ -31,9 +31,13 @@ def _counts(graph, owner, prop, expected, range_=None):
     """Explicit allowed count forms; no inferred count satisfies an assertion."""
     facts = cardinality_facts(graph, owner, prop)
     object_property = (prop, RDF.type, OWL.ObjectProperty) in graph
+    datatype_property = (prop, RDF.type, OWL.DatatypeProperty) in graph
+    assert object_property != datatype_property, (prop, object_property, datatype_property)
     if object_property:
         assert range_ is not None
-    assert_cardinality_qualifiers(graph, facts, range_ if object_property else None)
+        assert_cardinality_qualifiers(graph, facts, range_, predicate=OWL.onClass)
+    else:
+        assert_cardinality_qualifiers(graph, facts, range_, predicate=OWL.onDataRange)
     actual = frozenset((kind, value) for kind, value, _, _ in facts)
     alternatives = {frozenset(expected)}
     pairs = dict(expected)
@@ -221,7 +225,7 @@ def test_attribute_kind_range_and_no_local_value_type_restriction(run, source_js
 @pytest.mark.parametrize("carrier", ["absent", "null"])
 def test_absent_attribute_property_type_is_distinct_from_explicit_null(
         run, source_json, tmp_path, input_policy, iri_strategy, carrier):
-    """Rules: DK-ATT-01, DK-ATT-03, DK-DAT-03, DK-GEN-03, DK-DIAG-05. RD-02 Alternative A."""
+    """Rules: DK-ATT-01, DK-ATT-03, DK-DAT-03, DK-GEN-03, DK-REL-10, DK-DIAG-05. RD-02 Alternative A."""
     document = source_json("shared/core_model")
     focus = source_element(document, "aAge")
     focus.update(description="FOCUS_DESCRIPTION_SENTINEL", cardinality="1")
@@ -395,7 +399,7 @@ VALID_COUNTS = [
 @pytest.mark.parametrize('input_policy', POLICIES)
 @pytest.mark.parametrize('cardinality,expected', VALID_COUNTS)
 def test_attribute_counts_are_necessary_and_preserve_numeric_boundaries(run, source_json, tmp_path, input_policy, cardinality, expected):
-    """Rules: DK-ATT-02, DK-ATT-03, DK-ATT-04, DK-DIAG-11, DK-DIAG-05; §3.4 contradictory numeric bounds."""
+    """Rules: DK-ATT-02, DK-ATT-03, DK-ATT-04, DK-GEN-03, DK-REL-10, DK-DIAG-11, DK-DIAG-05; §3.4 contradictory numeric bounds."""
     document = source_json('attributes_datatypes/value_types')
     source_element(document, 'pFocus')['cardinality'] = cardinality
     result = run(path=write_input(tmp_path, document), iri_strategy='id', input_policy=input_policy)
@@ -445,7 +449,7 @@ def test_null_absent_and_unbounded_attribute_cardinality_are_distinguished(run, 
     pytest.param(' \t* \n', id='spaces_tab_newline'), pytest.param('\n *\t ', id='newline_spaces_tab')])
 def test_standalone_star_matches_zero_unbounded_without_losing_attribute_or_independent_counts(
         run, source_json, tmp_path, input_policy, iri_strategy, value_kind, star):
-    """Rules: DK-ATT-01, DK-ATT-02, DK-ATT-03, DK-ATT-04, DK-DAT-01, DK-DAT-05, DK-GEN-03, DK-IRI-02, DK-IRI-06, DK-DIAG-05, DK-DIAG-11.
+    """Rules: DK-ATT-01, DK-ATT-02, DK-ATT-03, DK-ATT-04, DK-DAT-01, DK-DAT-05, DK-GEN-03, DK-REL-10, DK-IRI-02, DK-IRI-06, DK-DIAG-05, DK-DIAG-11.
 
     D3/A4 reviewed NO CHANGE assessment at 4fdef7bbaf8b73bf1ed0ff47fc793494493083dc.
     Complete attributes_datatypes/value_types runtime variants; no stored
@@ -532,7 +536,7 @@ INVALID_COUNTS = [
 @pytest.mark.parametrize('input_policy', POLICIES)
 @pytest.mark.parametrize('cardinality,expected', INVALID_COUNTS)
 def test_invalid_attribute_counts_retain_errors_and_only_valid_numeric_bounds(run, source_json, tmp_path, input_policy, cardinality, expected):
-    """Rules: DK-DIAG-10, DK-DIAG-11, DK-DIAG-05, DK-ATT-02, DK-ATT-03, DK-GEN-03."""
+    """Rules: DK-DIAG-10, DK-DIAG-11, DK-DIAG-05, DK-ATT-02, DK-ATT-03, DK-GEN-03, DK-REL-10."""
     document = source_json('attributes_datatypes/value_types')
     source_element(document, 'pFocus')['cardinality'] = cardinality
     assert fixture_issues(document) == (frozenset() if isinstance(cardinality, str) else {'invalid_cardinality_type'})
@@ -570,7 +574,7 @@ EXCESSIVE_ZERO_COUNTS = [
 @pytest.mark.parametrize('cardinality,reference,expected,invalid', EXCESSIVE_ZERO_COUNTS)
 def test_attribute_counts_with_excessive_redundant_leading_zeros_match_ordinary_counts(
         run, source_json, tmp_path, input_policy, cardinality, reference, expected, invalid):
-    """Rules: DK-ATT-02, DK-ATT-03, DK-ATT-04, DK-DIAG-05, DK-DIAG-10, DK-DIAG-11, DK-GEN-03; §3.4 contradictory numeric bounds.
+    """Rules: DK-ATT-02, DK-ATT-03, DK-ATT-04, DK-DIAG-05, DK-DIAG-10, DK-DIAG-11, DK-GEN-03, DK-REL-10; §3.4 contradictory numeric bounds.
 
     Audit remediation C7 (28 Nov 2026; Implementation Auditor I2): permanent
     regression for production correction e047e95c29e658eb97e4eb9740777d893dd7b580.
@@ -632,57 +636,107 @@ def test_id_primitive_partial_ground_graph_includes_ontology_and_labels(run, sou
 @pytest.mark.parametrize('combined', [False, True], ids=['direct_subclasses', 'intersection'])
 def test_rdf_helper_attribute_counts_accept_asserted_alternative_forms(qualified, combined):
     """Harness only: validate RDF assertions, never simulate DirectKG execution."""
-    graph = Graph()
-    kind, range_ = (OWL.ObjectProperty, BASE.dValue) if qualified else (OWL.DatatypeProperty, XSD.int)
-    graph.add((BASE.pFocus, RDF.type, kind))
-    nodes=[]
-    for predicate,n in [(OWL.minQualifiedCardinality if qualified else OWL.minCardinality,2),
-                        (OWL.maxQualifiedCardinality if qualified else OWL.maxCardinality,5)]:
-        node=BNode();nodes.append(node)
-        graph.add((node,RDF.type,OWL.Restriction));graph.add((node,OWL.onProperty,BASE.pFocus))
-        graph.add((node,predicate,Literal(n,datatype=XSD.nonNegativeInteger)))
-        if qualified: graph.add((node, OWL.onClass, range_))
-    if combined:
-        from rdflib.collection import Collection
-        expression,head=BNode(),BNode()
-        graph.add((BASE.cOwner,RDFS.subClassOf,expression));graph.add((expression,OWL.intersectionOf,head))
-        Collection(graph,head,nodes)
-    else:
-        for node in nodes: graph.add((BASE.cOwner,RDFS.subClassOf,node))
-    _counts(graph,BASE.cOwner,BASE.pFocus,{('min',2),('max',5)},range_)
-    with pytest.raises(AssertionError): _counts(graph,BASE.cOwner,BASE.pFocus,{('exact',3)},range_)
-    if qualified:
-        graph.remove((nodes[0], OWL.onClass, range_))
-        graph.add((nodes[0], OWL.onDataRange, range_))
-        with pytest.raises(AssertionError): _counts(graph,BASE.cOwner,BASE.pFocus,{('min',2),('max',5)},range_)
-        graph.remove((nodes[0], OWL.onDataRange, range_))
-        graph.add((nodes[0], OWL.onClass, range_))
-    else:
-        graph.remove((nodes[0], OWL.minCardinality, None))
-        graph.add((nodes[0], OWL.minQualifiedCardinality, Literal(2, datatype=XSD.nonNegativeInteger)))
-        graph.add((nodes[0], OWL.onDataRange, range_))
-        with pytest.raises(AssertionError): _counts(graph,BASE.cOwner,BASE.pFocus,{('min',2),('max',5)},range_)
-        graph.remove((nodes[0], OWL.onDataRange, range_))
-        graph.remove((nodes[0], OWL.minQualifiedCardinality, None))
-        graph.add((nodes[0], OWL.minCardinality, Literal(2, datatype=XSD.nonNegativeInteger)))
-    graph.remove((BASE.cOwner,RDFS.subClassOf,None))
-    graph.add((BASE.cOwner,OWL.equivalentClass,nodes[0]))
-    with pytest.raises(AssertionError): _counts(graph,BASE.cOwner,BASE.pFocus,{('min',2),('max',5)},range_)
+    cases = (
+        [(OWL.ObjectProperty, BASE.dValue, OWL.onClass, OWL.onDataRange),
+         (OWL.DatatypeProperty, XSD.int, OWL.onDataRange, OWL.onClass)]
+        if qualified
+        else [(OWL.DatatypeProperty, None, None, None)]
+    )
+    for kind, range_, qual_pred, other_pred in cases:
+        graph = Graph()
+        graph.add((BASE.pFocus, RDF.type, kind))
+        nodes = []
+        for predicate, n in [
+            (OWL.minQualifiedCardinality if qualified else OWL.minCardinality, 2),
+            (OWL.maxQualifiedCardinality if qualified else OWL.maxCardinality, 5),
+        ]:
+            node = BNode()
+            nodes.append(node)
+            graph.add((node, RDF.type, OWL.Restriction))
+            graph.add((node, OWL.onProperty, BASE.pFocus))
+            graph.add((node, predicate, Literal(n, datatype=XSD.nonNegativeInteger)))
+            if qualified:
+                graph.add((node, qual_pred, range_))
+        if combined:
+            from rdflib.collection import Collection
+            expression, head = BNode(), BNode()
+            graph.add((BASE.cOwner, RDFS.subClassOf, expression))
+            graph.add((expression, OWL.intersectionOf, head))
+            Collection(graph, head, nodes)
+        else:
+            for node in nodes:
+                graph.add((BASE.cOwner, RDFS.subClassOf, node))
+        _counts(graph, BASE.cOwner, BASE.pFocus, {('min', 2), ('max', 5)}, range_)
+        with pytest.raises(AssertionError):
+            _counts(graph, BASE.cOwner, BASE.pFocus, {('exact', 3)}, range_)
+        if qualified:
+            # Swapped qualifier predicate must be rejected.
+            graph.remove((nodes[0], qual_pred, range_))
+            graph.add((nodes[0], other_pred, range_))
+            with pytest.raises(AssertionError):
+                _counts(graph, BASE.cOwner, BASE.pFocus, {('min', 2), ('max', 5)}, range_)
+            # Simultaneous onClass and onDataRange must be rejected.
+            graph.add((nodes[0], qual_pred, range_))
+            with pytest.raises(AssertionError):
+                _counts(graph, BASE.cOwner, BASE.pFocus, {('min', 2), ('max', 5)}, range_)
+            graph.remove((nodes[0], other_pred, range_))
+            # Unqualified fallback on a typed property must be rejected.
+            graph.remove((nodes[0], qual_pred, range_))
+            graph.remove((nodes[0], OWL.minQualifiedCardinality, None))
+            graph.add((nodes[0], OWL.minCardinality, Literal(2, datatype=XSD.nonNegativeInteger)))
+            with pytest.raises(AssertionError):
+                _counts(graph, BASE.cOwner, BASE.pFocus, {('min', 2), ('max', 5)}, range_)
+            graph.remove((nodes[0], OWL.minCardinality, None))
+            graph.add((nodes[0], OWL.minQualifiedCardinality, Literal(2, datatype=XSD.nonNegativeInteger)))
+            graph.add((nodes[0], qual_pred, range_))
+        else:
+            # Qualified form on a rangeless attribute must be rejected (including rdfs:Literal).
+            for bad_pred, bad_target in (
+                (OWL.onDataRange, XSD.int),
+                (OWL.onDataRange, RDFS.Literal),
+                (OWL.onClass, BASE.dValue),
+            ):
+                graph.remove((nodes[0], OWL.minCardinality, None))
+                graph.add((nodes[0], OWL.minQualifiedCardinality, Literal(2, datatype=XSD.nonNegativeInteger)))
+                graph.add((nodes[0], bad_pred, bad_target))
+                with pytest.raises(AssertionError):
+                    _counts(graph, BASE.cOwner, BASE.pFocus, {('min', 2), ('max', 5)}, None)
+                graph.remove((nodes[0], bad_pred, bad_target))
+                graph.remove((nodes[0], OWL.minQualifiedCardinality, None))
+                graph.add((nodes[0], OWL.minCardinality, Literal(2, datatype=XSD.nonNegativeInteger)))
+        graph.remove((BASE.cOwner, RDFS.subClassOf, None))
+        graph.add((BASE.cOwner, OWL.equivalentClass, nodes[0]))
+        with pytest.raises(AssertionError):
+            _counts(graph, BASE.cOwner, BASE.pFocus, {('min', 2), ('max', 5)}, range_)
 
 
 def test_rdf_helper_equal_attribute_counts_accept_exact_bounds_and_zero_maximum():
-    """Harness only: check allowed attribute alternatives, including zero."""
-    for number in (0,2):
-        forms=[[(OWL.cardinality,number)],[(OWL.minCardinality,number),(OWL.maxCardinality,number)]]
-        if number==0: forms.append([(OWL.maxCardinality,0)])
-        for form in forms:
-            graph=Graph();graph.add((BASE.pFocus,RDF.type,OWL.DatatypeProperty))
-            for predicate,n in form:
-                node=BNode();graph.add((BASE.cOwner,RDFS.subClassOf,node))
-                graph.add((node,RDF.type,OWL.Restriction));graph.add((node,OWL.onProperty,BASE.pFocus))
-                graph.add((node,predicate,Literal(n,datatype=XSD.nonNegativeInteger)))
-            _counts(graph,BASE.cOwner,BASE.pFocus,{('exact',number)},XSD.int)
-            with pytest.raises(AssertionError): _counts(graph,BASE.cOwner,BASE.pFocus,{('exact',number+1)},XSD.int)
+    """Harness only: check allowed attribute alternatives, including zero, for typed and rangeless data."""
+    for range_ in (XSD.int, None):
+        exact_p = OWL.qualifiedCardinality if range_ is not None else OWL.cardinality
+        min_p = OWL.minQualifiedCardinality if range_ is not None else OWL.minCardinality
+        max_p = OWL.maxQualifiedCardinality if range_ is not None else OWL.maxCardinality
+        other_range = None if range_ is not None else XSD.int
+        for number in (0, 2):
+            forms = [[(exact_p, number)], [(min_p, number), (max_p, number)]]
+            if number == 0:
+                forms.append([(max_p, 0)])
+            for form in forms:
+                graph = Graph()
+                graph.add((BASE.pFocus, RDF.type, OWL.DatatypeProperty))
+                for predicate, n in form:
+                    node = BNode()
+                    graph.add((BASE.cOwner, RDFS.subClassOf, node))
+                    graph.add((node, RDF.type, OWL.Restriction))
+                    graph.add((node, OWL.onProperty, BASE.pFocus))
+                    graph.add((node, predicate, Literal(n, datatype=XSD.nonNegativeInteger)))
+                    if range_ is not None:
+                        graph.add((node, OWL.onDataRange, range_))
+                _counts(graph, BASE.cOwner, BASE.pFocus, {('exact', number)}, range_)
+                with pytest.raises(AssertionError):
+                    _counts(graph, BASE.cOwner, BASE.pFocus, {('exact', number + 1)}, range_)
+                with pytest.raises(AssertionError):
+                    _counts(graph, BASE.cOwner, BASE.pFocus, {('exact', number)}, other_range)
 
 
 _RELATION_AXIOM_TYPES = (
@@ -1241,7 +1295,7 @@ def test_omitted_primitive_or_void_owned_attribute_suppresses_attribute_level_di
 ])
 def test_custom_datatype_owned_attribute_and_primitive_or_void_typed_attribute_remain_preserved(
         run, source_json, tmp_path, input_policy, case):
-    """Rules: DK-ATT-01, DK-CLS-01, DK-DAT-02, DK-DAT-04, DK-DAT-05, DK-GEN-03, DK-IRI-10, DK-DIAG-05."""
+    """Rules: DK-ATT-01, DK-ATT-03, DK-CLS-01, DK-DAT-02, DK-DAT-04, DK-DAT-05, DK-GEN-03, DK-REL-10, DK-IRI-10, DK-DIAG-05."""
     document = source_json('attributes_datatypes/value_types')
     if case in {'custom_datatype_name', 'custom_localized_datatype'}:
         d_custom = source_element(document, 'dValue')
@@ -1271,6 +1325,7 @@ def test_custom_datatype_owned_attribute_and_primitive_or_void_typed_attribute_r
     if case in {'custom_datatype_name', 'custom_localized_datatype'}:
         assert (BASE.dValue, RDF.type, OWL.Class) in graph
         _focus(graph, OWL.ObjectProperty, BASE.dValue, BASE.cOwner, BASE.pFocus)
+        _counts(graph, BASE.cOwner, BASE.pFocus, {('exact', 1)}, BASE.dValue)
         _focus(graph, OWL.DatatypeProperty, XSD.int, BASE.dValue, BASE.pCustomOwned)
         _counts(graph, BASE.dValue, BASE.pCustomOwned, {('exact', 1)}, XSD.int)
     elif case == 'kind_owned_primitive_typed':
@@ -1794,3 +1849,247 @@ def test_attribute_owned_by_class_without_local_class_precedes_malformed_boolean
         assert result.outcome == 'completed-with-errors'
         _focus(result.ontology, OWL.DatatypeProperty, None if owner_kind == 'void' else XSD.int, BASE.cOwner, BASE.pFocus)
         assert not any(BASE.pOwnedByNoClass in triple or BASE.dValue in triple for triple in result.ontology)
+
+
+# #67 — Qualified data cardinalities (Alternative B with untyped and void exceptions).
+_PRIMITIVE_QUALIFIED_BOUNDS = (
+    ('pMin', 'minVal', '1..*', {('min', 1)}),
+    ('pMax', 'maxVal', '0..1', {('max', 1)}),
+    ('pBounded', 'boundedVal', '2..5', {('min', 2), ('max', 5)}),
+    ('pExact', 'exactVal', '1', {('exact', 1)}),
+    ('pZero', 'zeroVal', '0', {('exact', 0)}),
+    ('pZeroRange', 'zeroRangeVal', '0..0', {('exact', 0)}),
+)
+
+
+@pytest.mark.parametrize('iri_strategy', ['name', 'id'])
+@pytest.mark.parametrize('name,target', REGISTRY, ids=[p[0] for p in REGISTRY])
+def test_all_nine_registered_primitives_emit_qualified_data_cardinalities(
+        run, source_json, tmp_path, iri_strategy, name, target):
+    """Rules: DK-DAT-01, DK-DAT-02, DK-ATT-01, DK-ATT-02, DK-ATT-03, DK-ATT-04, DK-GEN-03, DK-REL-10, DK-IRI-09. #67."""
+    document = source_json('attributes_datatypes/value_types')
+    source_element(document, 'dValue')['name'] = name
+    template = copy.deepcopy(source_element(document, 'pFocus'))
+    props = []
+    for prop_id, prop_name, card, _ in _PRIMITIVE_QUALIFIED_BOUNDS:
+        attr = copy.deepcopy(template)
+        attr.update(id=prop_id, name=prop_name, cardinality=card)
+        props.append(attr)
+    source_element(document, 'cOwner')['properties'] = props
+    assert not fixture_issues(document)
+
+    result = run(path=write_input(tmp_path, document), iri_strategy=iri_strategy)
+    assert result.outcome == 'completed'
+    assert not any(d.severity in {'WARNING', 'ERROR'} for d in result.diagnostics), result.diagnostics
+    graph = result.ontology
+    owner = BASE.cOwner if iri_strategy == 'id' else BASE.Owner
+    assert not any(BASE.dValue in triple for triple in graph)
+    assert not list(graph.subjects(DCTERMS.identifier, Literal('dValue')))
+    if name == 'char':
+        assert not list(graph.triples((None, OWL.withRestrictions, None)))
+    for prop_id, _, _, expected in _PRIMITIVE_QUALIFIED_BOUNDS:
+        prop = BASE[prop_id] if iri_strategy == 'id' else one_subject(graph, DCTERMS.identifier, Literal(prop_id))
+        _focus(graph, OWL.DatatypeProperty, target, owner, prop)
+        _counts(graph, owner, prop, expected, target)
+
+
+_RANGELESS_VALID_COUNTS = [
+    pytest.param('1', {('exact', 1)}, id='exact_one'),
+    pytest.param('0', {('exact', 0)}, id='exact_zero'),
+    pytest.param('0..0', {('exact', 0)}, id='equal_zero'),
+    pytest.param('0..1', {('max', 1)}, id='max_one'),
+    pytest.param('1..*', {('min', 1)}, id='min_one'),
+    pytest.param('2..5', {('min', 2), ('max', 5)}, id='bounded'),
+    pytest.param('5..2', {('min', 5), ('max', 2)}, id='contradictory'),
+    pytest.param('*', set(), id='standalone_star'),
+    pytest.param(None, set(), id='explicit_null'),
+    pytest.param('absent', set(), id='absent_field'),
+]
+
+
+@pytest.mark.parametrize('kind', ['untyped', 'void'])
+@pytest.mark.parametrize('iri_strategy', ['name', 'id'])
+@pytest.mark.parametrize('cardinality,expected', _RANGELESS_VALID_COUNTS)
+def test_rangeless_attribute_cardinalities_retain_unqualified_form(
+        run, source_json, tmp_path, kind, iri_strategy, cardinality, expected):
+    """Rules: DK-ATT-01, DK-ATT-02, DK-ATT-03, DK-ATT-04, DK-DAT-03, DK-DAT-04, DK-GEN-03, DK-REL-10, DK-DIAG-09, DK-DIAG-11; §3.4. #67."""
+    document = source_json('attributes_datatypes/value_types')
+    focus = source_element(document, 'pFocus')
+    if kind == 'untyped':
+        focus['propertyType'] = None
+    else:
+        source_element(document, 'dValue')['name'] = 'void'
+    if cardinality == 'absent':
+        del focus['cardinality']
+    else:
+        focus['cardinality'] = cardinality
+    assert not fixture_issues(document)
+
+    result = run(path=write_input(tmp_path, document), iri_strategy=iri_strategy, input_policy='strict')
+    assert result.outcome == 'completed'
+    assert not any(d.severity == 'ERROR' for d in result.diagnostics), result.diagnostics
+    graph = result.ontology
+    owner = BASE.cOwner if iri_strategy == 'id' else BASE.Owner
+    prop = BASE.pFocus if iri_strategy == 'id' else one_subject(graph, DCTERMS.identifier, Literal('pFocus'))
+    _focus(graph, OWL.DatatypeProperty, None, owner, prop)
+    _counts(graph, owner, prop, expected, None)
+    assert not list(graph.triples((None, OWL.onDataRange, None)))
+    assert not list(graph.triples((None, OWL.onClass, None)))
+    assert not any(
+        (prop, RDFS.range, term) in graph
+        for term in (RDFS.Literal, XSD.string, OWL.Nothing, OWL.bottomDataProperty)
+    )
+    void_warnings = [d for d in result.diagnostics if d.kind == 'void_datatype']
+    if kind == 'void':
+        assert void_warnings and all(d.severity == 'WARNING' for d in void_warnings)
+    else:
+        assert not void_warnings
+    missing_warnings = [d for d in result.diagnostics if d.kind == 'missing_cardinality']
+    if cardinality == 'absent':
+        assert missing_warnings and all(d.severity == 'WARNING' for d in missing_warnings)
+    else:
+        assert not missing_warnings
+
+
+_RANGELESS_INVALID_COUNTS = [
+    pytest.param('1..n', {('min', 1)}, id='invalid_upper_recovers_min'),
+    pytest.param('..3', {('max', 3)}, id='empty_lower_recovers_max'),
+    pytest.param('2...*', set(), id='ambiguous_recovers_none'),
+]
+
+
+@pytest.mark.parametrize('kind', ['untyped', 'void'])
+@pytest.mark.parametrize('input_policy', POLICIES)
+@pytest.mark.parametrize('cardinality,expected', _RANGELESS_INVALID_COUNTS)
+def test_rangeless_attribute_invalid_cardinality_recovery_retains_unqualified_form(
+        run, source_json, tmp_path, kind, input_policy, cardinality, expected):
+    """Rules: DK-ATT-01, DK-ATT-02, DK-ATT-03, DK-DAT-03, DK-DAT-04, DK-GEN-03, DK-REL-10, DK-DIAG-05, DK-DIAG-10, DK-DIAG-11. #67."""
+    document = source_json('attributes_datatypes/value_types')
+    focus = source_element(document, 'pFocus')
+    focus['cardinality'] = cardinality
+    if kind == 'untyped':
+        focus['propertyType'] = None
+    else:
+        source_element(document, 'dValue')['name'] = 'void'
+    assert not fixture_issues(document)
+
+    result = run(path=write_input(tmp_path, document), iri_strategy='id', input_policy=input_policy)
+    assert any(d.kind == 'invalid_cardinality' and d.severity == 'ERROR' for d in result.diagnostics)
+    if input_policy != 'best-effort':
+        assert result.outcome == 'aborted' and result.ontology is None
+        return
+    assert result.outcome == 'completed-with-errors'
+    graph = result.ontology
+    _focus(graph, OWL.DatatypeProperty, None, BASE.cOwner, BASE.pFocus)
+    _counts(graph, BASE.cOwner, BASE.pFocus, expected, None)
+    assert not list(graph.triples((None, OWL.onDataRange, None)))
+    assert not list(graph.triples((None, OWL.onClass, None)))
+    if kind == 'void':
+        assert any(d.kind == 'void_datatype' and d.severity == 'WARNING' for d in result.diagnostics)
+    else:
+        assert not any(d.kind == 'void_datatype' for d in result.diagnostics)
+
+
+@pytest.mark.parametrize('iri_strategy', ['name', 'id'])
+@pytest.mark.parametrize('names,expected_kind', [
+    pytest.param({'en': 'int', 'nl': 'float'}, 'int', id='selected_int'),
+    pytest.param({'': 'void', 'en': 'int'}, 'void', id='selected_void'),
+    pytest.param({'de': 'Ganzzahl', 'en': 'int'}, 'custom', id='selected_custom'),
+])
+def test_multilingual_datatype_selection_governs_attribute_cardinality_qualification(
+        run, source_json, tmp_path, iri_strategy, names, expected_kind):
+    """Rules: DK-DAT-02, DK-DAT-04, DK-DAT-05, DK-ATT-01, DK-ATT-03, DK-GEN-03, DK-REL-10, DK-IRI-10. #67."""
+    document = source_json('attributes_datatypes/value_types')
+    document['languages'] = ['nl']
+    source_element(document, 'dValue')['name'] = copy.deepcopy(names)
+    source_element(document, 'pFocus')['cardinality'] = '2..5'
+    assert not fixture_issues(document)
+
+    result = run(path=write_input(tmp_path, document), iri_strategy=iri_strategy, language='nl')
+    assert result.outcome == 'completed'
+    assert not any(d.severity == 'ERROR' for d in result.diagnostics)
+    graph = result.ontology
+    owner = BASE.cOwner if iri_strategy == 'id' else BASE.Owner
+    prop = BASE.pFocus if iri_strategy == 'id' else one_subject(graph, DCTERMS.identifier, Literal('pFocus'))
+    if expected_kind == 'int':
+        _focus(graph, OWL.DatatypeProperty, XSD.int, owner, prop)
+        _counts(graph, owner, prop, {('min', 2), ('max', 5)}, XSD.int)
+    elif expected_kind == 'void':
+        _focus(graph, OWL.DatatypeProperty, None, owner, prop)
+        _counts(graph, owner, prop, {('min', 2), ('max', 5)}, None)
+        assert any(d.kind == 'void_datatype' and d.severity == 'WARNING' for d in result.diagnostics)
+    else:
+        custom = one_object(graph, prop, RDFS.range)
+        _focus(graph, OWL.ObjectProperty, custom, owner, prop)
+        _counts(graph, owner, prop, {('min', 2), ('max', 5)}, custom)
+
+
+@pytest.mark.parametrize('iri_strategy', ['name', 'id'])
+def test_qualified_data_attribute_cardinalities_preserve_exact_non_cardinality_rdf_delta(
+        run, source_json, tmp_path, iri_strategy):
+    """Rules: DK-ATT-01, DK-ATT-02, DK-ATT-03, DK-ATT-04, DK-DAT-01, DK-DAT-03, DK-DAT-04, DK-DAT-05, DK-GEN-03, DK-REL-10. #67."""
+    document = source_json('attributes_datatypes/value_types')
+    d_str = copy.deepcopy(source_element(document, 'dValue'))
+    d_str.update(id='dString', name='string')
+    d_void = copy.deepcopy(source_element(document, 'dValue'))
+    d_void.update(id='dVoid', name='void')
+    d_custom = copy.deepcopy(source_element(document, 'dValue'))
+    d_custom.update(id='dCustom', name='Structured')
+    document['model']['contents'].extend([d_str, d_void, d_custom])
+
+    template = copy.deepcopy(source_element(document, 'pFocus'))
+    p_prim_zero = copy.deepcopy(template)
+    p_prim_zero.update(id='pPrimZero', name='zeroCount', cardinality='0', propertyType={'id': 'dValue', 'type': 'Class'})
+    p_prim_bounded = copy.deepcopy(template)
+    p_prim_bounded.update(id='pPrimBounded', name='boundedText', cardinality='2..5', propertyType={'id': 'dString', 'type': 'Class'})
+    p_untyped = copy.deepcopy(template)
+    p_untyped.update(id='pUntyped', name='untypedAttr', cardinality='1', propertyType=None)
+    p_void = copy.deepcopy(template)
+    p_void.update(id='pVoid', name='voidAttr', cardinality='0..1', propertyType={'id': 'dVoid', 'type': 'Class'})
+    p_custom = copy.deepcopy(template)
+    p_custom.update(id='pCustom', name='customAttr', cardinality='1..*', propertyType={'id': 'dCustom', 'type': 'Class'})
+    source_element(document, 'cOwner')['properties'] = [p_prim_zero, p_prim_bounded, p_untyped, p_void, p_custom]
+
+    control_doc = copy.deepcopy(document)
+    source_element(control_doc, 'pPrimZero')['cardinality'] = None
+    source_element(control_doc, 'pPrimBounded')['cardinality'] = None
+    assert not fixture_issues(document) and not fixture_issues(control_doc)
+
+    actual = run(path=write_input(tmp_path, document, 'actual.json'), iri_strategy=iri_strategy)
+    control = run(path=write_input(tmp_path, control_doc, 'control.json'), iri_strategy=iri_strategy)
+    assert actual.outcome == control.outcome == 'completed'
+    assert diagnostic_signatures(actual.diagnostics) == diagnostic_signatures(control.diagnostics)
+
+    graph = actual.ontology
+    owner = BASE.cOwner if iri_strategy == 'id' else BASE.Owner
+    resolve = lambda sid: BASE[sid] if iri_strategy == 'id' else one_subject(graph, DCTERMS.identifier, Literal(sid))
+    prim_zero_iri = resolve('pPrimZero')
+    prim_bounded_iri = resolve('pPrimBounded')
+    untyped_iri = resolve('pUntyped')
+    void_iri = resolve('pVoid')
+    custom_iri = resolve('pCustom')
+    custom_cls = resolve('dCustom')
+
+    _focus(graph, OWL.DatatypeProperty, XSD.int, owner, prim_zero_iri)
+    _focus(graph, OWL.DatatypeProperty, XSD.string, owner, prim_bounded_iri)
+    _focus(graph, OWL.DatatypeProperty, None, owner, untyped_iri)
+    _focus(graph, OWL.DatatypeProperty, None, owner, void_iri)
+    _focus(graph, OWL.ObjectProperty, custom_cls, owner, custom_iri)
+    _counts(graph, owner, prim_zero_iri, {('exact', 0)}, XSD.int)
+    _counts(graph, owner, prim_bounded_iri, {('min', 2), ('max', 5)}, XSD.string)
+    _counts(graph, owner, untyped_iri, {('exact', 1)}, None)
+    _counts(graph, owner, void_iri, {('max', 1)}, None)
+    _counts(graph, owner, custom_iri, {('min', 1)}, custom_cls)
+
+    # Stripping ONLY the qualified data restriction blank nodes on the two
+    # primitive attributes must restore exact isomorphism with control.
+    stripped = Graph() + graph
+    removed_nodes = (
+        {node for _, _, _, node in cardinality_facts(graph, owner, prim_zero_iri)}
+        | {node for _, _, _, node in cardinality_facts(graph, owner, prim_bounded_iri)}
+    )
+    assert len(removed_nodes) == 3
+    for node in removed_nodes:
+        stripped.remove((owner, RDFS.subClassOf, node))
+        stripped.remove((node, None, None))
+    assert_graph_equal(stripped, control.ontology)

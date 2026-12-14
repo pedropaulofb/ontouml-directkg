@@ -128,14 +128,42 @@ def cardinality_facts(graph: Graph, owner, expression):
     return facts
 
 
-def assert_cardinality_qualifiers(graph, facts, expected_class):
-    """Check object qualification or the absence of qualification for data."""
+def assert_cardinality_qualifiers(graph, facts, expected_qualifier, *, predicate=OWL.onClass):
+    """Check exact cardinality qualification and predicate exclusivity.
+
+    When expected_qualifier is None, each restriction must use an unqualified
+    cardinality predicate with neither owl:onClass nor owl:onDataRange.
+    Otherwise, predicate must be OWL.onClass or OWL.onDataRange, and each
+    restriction must use a qualified cardinality predicate with exactly one
+    triple on that predicate and zero triples on the opposite qualifier.
+    """
+    if predicate not in {OWL.onClass, OWL.onDataRange}:
+        raise ValueError(f"Unsupported qualifier predicate: {predicate!r}")
+    other = OWL.onDataRange if predicate == OWL.onClass else OWL.onClass
+    qualified_preds = {
+        OWL.minQualifiedCardinality, OWL.maxQualifiedCardinality, OWL.qualifiedCardinality,
+    }
+    unqualified_preds = {OWL.minCardinality, OWL.maxCardinality, OWL.cardinality}
     for _, _, qualifier, node in facts:
-        assert qualifier == expected_class, (node, qualifier, expected_class)
-        assert set(graph.objects(node, OWL.onClass)) == (
-            set() if expected_class is None else {expected_class}
-        )
-        assert not list(graph.objects(node, OWL.onDataRange))
+        assert qualifier == expected_qualifier, (node, qualifier, expected_qualifier)
+        if expected_qualifier is None:
+            assert not list(graph.objects(node, OWL.onClass)), (
+                node, list(graph.objects(node, OWL.onClass))
+            )
+            assert not list(graph.objects(node, OWL.onDataRange)), (
+                node, list(graph.objects(node, OWL.onDataRange))
+            )
+            assert any((node, p, None) in graph for p in unqualified_preds), node
+            assert not any((node, p, None) in graph for p in qualified_preds), node
+        else:
+            assert set(graph.objects(node, predicate)) == {expected_qualifier}, (
+                node, predicate, set(graph.objects(node, predicate)), expected_qualifier
+            )
+            assert not list(graph.objects(node, other)), (
+                node, other, list(graph.objects(node, other))
+            )
+            assert any((node, p, None) in graph for p in qualified_preds), node
+            assert not any((node, p, None) in graph for p in unqualified_preds), node
 
 
 def assert_selected_equal(actual: Graph, expected: Graph, predicates, unordered_predicates=(),

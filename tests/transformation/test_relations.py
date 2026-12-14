@@ -287,10 +287,17 @@ def _counts(graph, owner, expression, expected, *, datatype=False):
     assert len(facts) == len(expected)
     assert len({node for _, _, _, node in facts}) == len(expected)
     if facts:
-        prop, endpoint = (expression[1], RDFS.domain) if isinstance(expression, tuple) else (expression, RDFS.range)
-        assert (prop, RDF.type, OWL.DatatypeProperty if datatype else OWL.ObjectProperty) in graph
-        qualifier = None if datatype else one_object(graph, prop, endpoint)
-        assert_cardinality_qualifiers(graph, facts, qualifier)
+        if datatype:
+            assert not isinstance(expression, tuple), expression
+            prop, predicate = expression, OWL.onDataRange
+            assert (prop, RDF.type, OWL.DatatypeProperty) in graph
+            qualifier = one_object(graph, prop, RDFS.range)
+        else:
+            prop, endpoint = (expression[1], RDFS.domain) if isinstance(expression, tuple) else (expression, RDFS.range)
+            predicate = OWL.onClass
+            assert (prop, RDF.type, OWL.ObjectProperty) in graph
+            qualifier = one_object(graph, prop, endpoint)
+        assert_cardinality_qualifiers(graph, facts, qualifier, predicate=predicate)
     assert not list(graph.objects(owner, OWL.equivalentClass))
     assert not list(graph.subjects(OWL.equivalentClass, owner))
 
@@ -1735,6 +1742,36 @@ def test_rdf_helper_relation_exact_zero_requires_the_qualified_object_form():
     graph.add((node, OWL.qualifiedCardinality, zero))
     graph.add((node, OWL.onClass, BASE.cB))
     _counts(graph, BASE.cA, BASE.tFocus, {("exact", 0)})
+
+
+def test_rdf_helper_relation_exact_zero_requires_the_qualified_data_form():
+    """Harness only: reject wrong predicates and missing, extra or incorrect qualifiers for typed data relations (#67)."""
+    graph, node = Graph(), BNode()
+    zero = Literal(0, datatype=XSD.nonNegativeInteger)
+    graph.add((BASE.tFocus, RDF.type, OWL.DatatypeProperty))
+    graph.add((BASE.tFocus, RDFS.range, XSD.int))
+    graph.add((BASE.cA, RDFS.subClassOf, node))
+    graph.add((node, RDF.type, OWL.Restriction))
+    graph.add((node, OWL.onProperty, BASE.tFocus))
+    for form in (
+        [(OWL.cardinality, zero)],
+        [(OWL.maxQualifiedCardinality, zero), (OWL.onDataRange, XSD.int)],
+        [(OWL.qualifiedCardinality, zero)],
+        [(OWL.qualifiedCardinality, zero), (OWL.onDataRange, RDFS.Literal)],
+        [(OWL.qualifiedCardinality, zero), (OWL.onDataRange, XSD.string)],
+        [(OWL.qualifiedCardinality, zero), (OWL.onDataRange, XSD.int), (OWL.onDataRange, XSD.string)],
+        [(OWL.qualifiedCardinality, zero), (OWL.onClass, XSD.int)],
+        [(OWL.qualifiedCardinality, zero), (OWL.onDataRange, XSD.int), (OWL.onClass, XSD.int)],
+    ):
+        for predicate, value in form:
+            graph.add((node, predicate, value))
+        with pytest.raises(AssertionError):
+            _counts(graph, BASE.cA, BASE.tFocus, {("exact", 0)}, datatype=True)
+        for predicate, value in form:
+            graph.remove((node, predicate, value))
+    graph.add((node, OWL.qualifiedCardinality, zero))
+    graph.add((node, OWL.onDataRange, XSD.int))
+    _counts(graph, BASE.cA, BASE.tFocus, {("exact", 0)}, datatype=True)
 
 
 def test_rdf_helper_hierarchy_rejects_forced_named_inverse_resources():
@@ -4371,10 +4408,10 @@ def test_datatype_valued_relations_map_all_nine_primitives_and_retain_custom_dat
 ])
 def test_datatype_valued_relation_compatible_counts_and_target_recovery(
         run, source_json, tmp_path, input_policy, source_card, target_card, expected_counts, valid):
-    """Rules: DK-REL-01, DK-REL-10, DK-REL-11, DK-REL-12, DK-REL-13, DK-DIAG-05, DK-DIAG-09, DK-DIAG-10, DK-DIAG-11; §3.4.
+    """Rules: DK-REL-01, DK-GEN-03, DK-REL-10, DK-REL-11, DK-REL-12, DK-REL-13, DK-DIAG-05, DK-DIAG-09, DK-DIAG-10, DK-DIAG-11; §3.4.
 
-    RD-02 Q3a/Q3b: compatible source multiplicities (*, 0..*, null, absent)
-    keep target-end unqualified necessary counts and target-end DK-DIAG-10 recovery.
+    RD-02 Q3a/Q3b & #67: compatible source multiplicities (*, 0..*, null, absent)
+    keep target-end qualified data necessary counts and target-end DK-DIAG-10 recovery.
     """
     document = source_json('shared/binary_relation')
     source_element(document, 'cB').update(name='int', stereotype='datatype')
@@ -4738,7 +4775,7 @@ def test_datatype_valued_relation_allows_compatible_stereotypes_with_warnings(
 ])
 def test_datatype_valued_material_relation_with_chain_modes_preserves_compatible_property(
         run, source_json, tmp_path, mode, input_policy, case):
-    """Rules: DK-REL-01, DK-REL-07, DK-REL-08, DK-DIAG-05, DK-DIAG-07.
+    """Rules: DK-REL-01, DK-GEN-03, DK-REL-07, DK-REL-08, DK-REL-10, DK-REL-11, DK-DIAG-05, DK-DIAG-07.
 
     RD-02 Q2 & Conflict F: enabling --material-property-chains alone does not
     conflict with a datatype-valued material relation; under best-effort, failed
@@ -4845,7 +4882,7 @@ def test_datatype_valued_comparative_relation_conflicts_only_with_quality_deriva
 @pytest.mark.parametrize('cardinality', ['0', '0..0', '1', '0..1', '2..5', '1..*', '5..2', '1..0'])
 def test_datatype_valued_relation_meaningful_source_multiplicities_fail_before_naming(
         run, source_json, tmp_path, input_policy, strategy, cardinality):
-    """Rules: DK-REL-01, DK-REL-11, DK-REL-12, DK-INV-02, DK-DIAG-04, DK-DIAG-05.
+    """Rules: DK-REL-01, DK-REL-10, DK-REL-11, DK-REL-12, DK-INV-02, DK-DIAG-04, DK-DIAG-05.
 
     RD-02 Q3a & Conflict H: valid meaningful source-end multiplicities on a
     datatype-valued relation require an unavailable inverse and fail with a
@@ -4910,7 +4947,7 @@ def test_datatype_valued_relation_meaningful_source_multiplicities_fail_before_n
 ])
 def test_datatype_valued_relation_invalid_source_multiplicity_dk_diag_10_precedence(
         run, source_json, tmp_path, input_policy, cardinality, recoverable_reverse):
-    """Rules: DK-REL-01, DK-DIAG-10, DK-DIAG-11, DK-DIAG-05, DK-INV-02.
+    """Rules: DK-REL-01, DK-GEN-03, DK-REL-10, DK-REL-11, DK-DIAG-10, DK-DIAG-11, DK-DIAG-05, DK-INV-02.
 
     RD-02 Q3a + Conflict A: invalid source-end bounds retain INVALID_CARDINALITY;
     under best-effort, inverse unavailability takes precedence when a meaningful
@@ -6466,3 +6503,57 @@ def test_malformed_aggregation_kind_reader_requires_affirmative_conditions():
             retain_unclassified=True,
         )
         assert 'malformed_aggregation_kind' not in observed.facts
+
+
+# #67 — Qualified data cardinalities on compatible datatype-valued ordinary binary relations.
+_DATATYPE_REL_QUALIFIED_COUNTS = [
+    pytest.param('0', {('exact', 0)}, id='exact_zero'),
+    pytest.param('0..0', {('exact', 0)}, id='equal_zero'),
+    pytest.param('1', {('exact', 1)}, id='exact_one'),
+    pytest.param('0..1', {('max', 1)}, id='max_one'),
+    pytest.param('2..5', {('min', 2), ('max', 5)}, id='bounded'),
+    pytest.param('1..*', {('min', 1)}, id='min_one'),
+]
+
+
+@pytest.mark.parametrize('strategy', ['name', 'id'])
+@pytest.mark.parametrize('cardinality,expected', _DATATYPE_REL_QUALIFIED_COUNTS)
+def test_datatype_valued_relation_qualified_data_cardinalities_and_rdf_delta(
+        run, source_json, tmp_path, strategy, cardinality, expected):
+    """Rules: DK-GEN-03, DK-REL-01, DK-REL-10, DK-REL-11, DK-REL-12, DK-INV-02, DK-IRI-06, DK-IRI-09. #67."""
+    document = source_json('shared/binary_relation')
+    source_element(document, 'cB').update(name='string', stereotype='datatype')
+    source_element(document, 'rFocus')['name'] = 'hasCode'
+    source_element(document, 'sFocus').update(name=None, cardinality='*')
+    source_element(document, 'tFocus').update(name='codeValue', cardinality=cardinality)
+
+    control_doc = copy.deepcopy(document)
+    source_element(control_doc, 'tFocus')['cardinality'] = None
+    assert not fixture_issues(document) and not fixture_issues(control_doc)
+
+    actual = run(path=write_input(tmp_path, document, 'actual.json'), iri_strategy=strategy, inverse_properties='all')
+    control = run(path=write_input(tmp_path, control_doc, 'control.json'), iri_strategy=strategy, inverse_properties='all')
+    assert actual.outcome == control.outcome == 'completed'
+    assert not any(d.severity in {'WARNING', 'ERROR'} for d in actual.diagnostics), actual.diagnostics
+    assert diagnostic_signatures(actual.diagnostics) == diagnostic_signatures(control.diagnostics)
+
+    graph = actual.ontology
+    primary = _primary(actual, 'tFocus', strategy)
+    domain = BASE.cA if strategy == 'id' else BASE.HTTPServer
+    assert (primary, RDF.type, OWL.DatatypeProperty) in graph
+    assert (primary, RDF.type, OWL.ObjectProperty) not in graph
+    assert set(graph.objects(primary, RDFS.domain)) == {domain}
+    assert set(graph.objects(primary, RDFS.range)) == {XSD.string}
+    assert not any(BASE.cB in triple or BASE.sFocus in triple for triple in graph)
+    assert not list(graph.subject_objects(OWL.inverseOf))
+    _counts(graph, domain, primary, expected, datatype=True)
+
+    # Stripping ONLY the qualified data restriction blank nodes must restore
+    # exact isomorphism with the null-cardinality control ontology.
+    stripped = Graph() + graph
+    nodes = {node for _, _, _, node in cardinality_facts(graph, domain, primary)}
+    assert len(nodes) == len(expected)
+    for node in nodes:
+        stripped.remove((domain, RDFS.subClassOf, node))
+        stripped.remove((node, None, None))
+    assert_graph_equal(stripped, control.ontology)
