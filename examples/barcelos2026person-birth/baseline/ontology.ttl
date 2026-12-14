@@ -632,13 +632,13 @@ Genetic Motherhood captures biological/genetic parentage (not legal or social pa
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :Person ;
-            owl:onProperty :is_genetic_mother_of ],
-        [ a owl:Restriction ;
             owl:onClass :Birth_Biological_Provenance ;
             owl:onProperty :has_genetic_mother ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Person ;
+            owl:onProperty :is_genetic_mother_of ],
         :Karyotypic_Female_sex_Person ;
     owl:disjointWith :Date,
         :Month,
@@ -653,8 +653,10 @@ A Multiple Birth aggregates at least two Multiple Birth Components. Each Multipl
     dcterms:identifier "6RcBHJmAUygeKxim" ;
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
-    rdfs:subClassOf [ a owl:Class ;
-            owl:unionOf ( :Single_Birth :Multiple_Birth ) ],
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:onClass :Gestational_Carrier ;
+            owl:onProperty :inverseOfParticipates_in ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
             owl:onClass :Birth_Place ;
             owl:onProperty :happened_in ;
@@ -663,10 +665,8 @@ A Multiple Birth aggregates at least two Multiple Birth Components. Each Multipl
             owl:onClass :Person ;
             owl:onProperty :is_born_in_Birth ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Restriction ;
-            owl:onClass :Gestational_Carrier ;
-            owl:onProperty :inverseOfParticipates_in ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ] ;
+        [ a owl:Class ;
+            owl:unionOf ( :Single_Birth :Multiple_Birth ) ] ;
     owl:disjointWith :Address,
         :Addressable_Place,
         :Birth_Biological_Provenance,
@@ -698,9 +698,9 @@ A Single Birth is associated with exactly one Person via offspring (1), and each
             owl:onProperty :inverseOfIs_born_in_Person ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
-            owl:minQualifiedCardinality "2"^^xsd:nonNegativeInteger ;
-            owl:onClass :Multiple_Birth_Component ;
-            owl:onProperty :inverseOfIs_component_of ],
+            owl:onClass :OffsetDateTime ;
+            owl:onProperty :start_Single_Birth ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
             owl:onClass :OffsetDateTime ;
             owl:onProperty :end_Single_Birth ;
@@ -708,9 +708,9 @@ A Single Birth is associated with exactly one Person via offspring (1), and each
         [ a owl:Class ;
             owl:unionOf ( :Singleton_Birth :Multiple_Birth_Component ) ],
         [ a owl:Restriction ;
-            owl:onClass :OffsetDateTime ;
-            owl:onProperty :start_Single_Birth ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+            owl:minQualifiedCardinality "2"^^xsd:nonNegativeInteger ;
+            owl:onClass :Multiple_Birth_Component ;
+            owl:onProperty :inverseOfIs_component_of ],
         :Birth ;
     owl:disjointWith :Address,
         :Addressable_Place,
@@ -737,13 +737,13 @@ Genetic Fatherhood captures biological/genetic parentage (not legal or social pa
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :Person ;
-            owl:onProperty :is_genetic_father_of ],
-        [ a owl:Restriction ;
             owl:onClass :Birth_Biological_Provenance ;
             owl:onProperty :has_genetic_father ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Person ;
+            owl:onProperty :is_genetic_father_of ],
         :Karyotypic_Male_sex_Person ;
     owl:disjointWith :Date .
 
@@ -799,8 +799,9 @@ birth position (int, derived, multiplicity 1) records the ordinal delivery posit
             owl:onProperty :is_component_of ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :birth_position ],
+            owl:onDataRange xsd:int ;
+            owl:onProperty :birth_position ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         :Single_Birth ;
     owl:disjointWith :Date,
         :Genetic_Father,
@@ -820,13 +821,13 @@ The same Genetic Mother, Genetic Father, or Gestational Carrier may be related t
             owl:onClass :Genetic_Mother ;
             owl:onProperty :inverseOfHas_genetic_mother ],
         [ a owl:Restriction ;
-            owl:onClass :Person ;
-            owl:onProperty :has_subject_person ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :Gestational_Carrier ;
             owl:onProperty :inverseOfHas_gestational_carrier ],
+        [ a owl:Restriction ;
+            owl:onClass :Person ;
+            owl:onProperty :has_subject_person ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :Genetic_Father ;
@@ -845,24 +846,29 @@ The UTC offset is expressed as an integer number of minutes east of UTC in the c
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :hour ],
-        [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :second ],
-        [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :utcOffsetMinutes ],
-        [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onDataRange xsd:int ;
             owl:onProperty :nanosecond ],
+        [ a owl:Restriction ;
+            owl:onDataRange xsd:int ;
+            owl:onProperty :second ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:onDataRange xsd:int ;
+            owl:onProperty :minute ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:onDataRange xsd:int ;
+            owl:onProperty :utcOffsetMinutes ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:onDataRange xsd:int ;
+            owl:onProperty :hour ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
             owl:onClass :Date ;
             owl:onProperty :date ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :minute ] ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ] ;
     owl:disjointWith :Address,
         :Addressable_Place,
         :Birth_Biological_Provenance,
@@ -884,15 +890,17 @@ Day ranges follow the usual calendar limits: April, June, September, and Novembe
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:onClass :Month ;
-            owl:onProperty :month ;
+            owl:onDataRange xsd:int ;
+            owl:onProperty :day ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :day ],
+            owl:onDataRange xsd:int ;
+            owl:onProperty :year ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :year ] ;
+            owl:onClass :Month ;
+            owl:onProperty :month ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ] ;
     owl:disjointWith :Gestational_Carrier,
         :Karyotypic_Male_sex_Person .
 
@@ -919,51 +927,65 @@ Each Address is associated with one or more Addressable Places, and each Address
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :country ],
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onDataRange xsd:string ;
+            owl:onProperty :region_or_state ],
         [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :house_number ],
+            owl:onDataRange xsd:string ;
+            owl:onProperty :country ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :street_name ],
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onDataRange xsd:string ;
+            owl:onProperty :unit_designator ],
         [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onDataRange xsd:string ;
+            owl:onProperty :city_or_location ],
+        [ a owl:Restriction ;
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onDataRange xsd:string ;
+            owl:onProperty :district_or_neighborhood ],
+        [ a owl:Restriction ;
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onDataRange xsd:string ;
             owl:onProperty :floor ],
         [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :region_or_state ],
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onDataRange xsd:string ;
+            owl:onProperty :post_office_box ],
+        [ a owl:Restriction ;
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onDataRange xsd:string ;
+            owl:onProperty :house_number_extension ],
+        [ a owl:Restriction ;
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onDataRange xsd:string ;
+            owl:onProperty :care_of ],
         [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :Addressable_Place ;
             owl:onProperty :is_address_of ],
         [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :unit_designator ],
-        [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :post_office_box ],
-        [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onDataRange xsd:string ;
             owl:onProperty :postal_code ],
         [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :care_of ],
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onDataRange xsd:string ;
+            owl:onProperty :house_number ],
         [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :house_number_extension ],
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onDataRange xsd:string ;
+            owl:onProperty :street_name ],
         [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :country_code ],
-        [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :city_or_location ],
-        [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onDataRange xsd:string ;
             owl:onProperty :building_name ],
         [ a owl:Restriction ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :district_or_neighborhood ] ;
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onDataRange xsd:string ;
+            owl:onProperty :country_code ] ;
     owl:disjointWith :Birth_Biological_Provenance,
         :Date,
         :Month,
@@ -979,37 +1001,17 @@ A Person may bear intrinsic modes such as Sex and Gender, which can be assessed,
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :birth_city_or_location ],
-        [ a owl:Restriction ;
-            owl:onClass :OffsetDateTime ;
-            owl:onProperty :birth_date_time ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :birth_country ],
-        [ a owl:Restriction ;
-            owl:onClass :Birth_Biological_Provenance ;
-            owl:onProperty :inverseOfHas_subject_person ;
+            owl:onDataRange xsd:string ;
+            owl:onProperty :birth_country ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
             owl:onClass :Address ;
             owl:onProperty :birth_place_address ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :birth_year ],
-        [ a owl:Restriction ;
-            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :Birth ;
-            owl:onProperty :inverseOfIs_born_in_Birth ],
-        [ a owl:Restriction ;
-            owl:onClass :Single_Birth ;
-            owl:onProperty :is_born_in_Person ;
+            owl:onDataRange xsd:string ;
+            owl:onProperty :birth_city_or_location ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :current_age ],
         [ a owl:Restriction ;
             owl:onClass :Date ;
             owl:onProperty :birth_date ;
@@ -1019,8 +1021,32 @@ A Person may bear intrinsic modes such as Sex and Gender, which can be assessed,
             owl:onProperty :inverseOfIs_genetic_father_of ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
+            owl:onClass :Single_Birth ;
+            owl:onProperty :is_born_in_Person ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Birth ;
+            owl:onProperty :inverseOfIs_born_in_Birth ],
+        [ a owl:Restriction ;
+            owl:onDataRange xsd:int ;
+            owl:onProperty :current_age ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
             owl:onClass :Genetic_Mother ;
             owl:onProperty :inverseOfIs_genetic_mother_of ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:onClass :OffsetDateTime ;
+            owl:onProperty :birth_date_time ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:onClass :Birth_Biological_Provenance ;
+            owl:onProperty :inverseOfHas_subject_person ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:onDataRange xsd:int ;
+            owl:onProperty :birth_year ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ] ;
     owl:disjointWith :Address,
         :Birth_Biological_Provenance,

@@ -32,7 +32,7 @@ prov:Activity a <http://www.w3.org/2002/07/owl#Class> .
 
 prov:SoftwareAgent a <http://www.w3.org/2002/07/owl#Class> .
 
-<https://example.org/directkg/examples/barcelos2026sex-and-gender> prov:wasGeneratedBy <urn:uuid:d8a6593a-ef63-4520-b9b4-27d9f1c9411a> .
+<https://example.org/directkg/examples/barcelos2026sex-and-gender> prov:wasGeneratedBy <urn:uuid:e383d75c-15e4-45ea-b01c-e932ed4436e0> .
 
 <https://github.com/pedropaulofb/ontouml-directkg> a prov:SoftwareAgent,
         schema:SoftwareApplication ;
@@ -43,14 +43,9 @@ schema:SoftwareApplication a <http://www.w3.org/2002/07/owl#Class> .
 
 spdx:Checksum a <http://www.w3.org/2002/07/owl#Class> .
 
-<urn:uuid:d8a6593a-ef63-4520-b9b4-27d9f1c9411a> a prov:Activity ;
-    prov:endedAtTime "2026-12-14T13:22:29.880372+00:00"^^xsd:dateTime ;
+<urn:uuid:e383d75c-15e4-45ea-b01c-e932ed4436e0> a prov:Activity ;
+    prov:endedAtTime "2026-12-14T21:18:11.893961+00:00"^^xsd:dateTime ;
     prov:used [ a prov:Entity ;
-            dcterms:format "application/json" ;
-            spdx:checksum [ a spdx:Checksum ;
-                    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
-                    spdx:checksumValue "0a03dea2599744650118e4a74cafeff753c659ce9ed33fc46ed2e5dcd59e5622"^^xsd:hexBinary ] ],
-        [ a prov:Entity ;
             dcterms:format "application/yaml" ;
             prov:value """base_iri: https://example.org/directkg/examples/barcelos2026sex-and-gender#
 dkgm_vocabulary: import
@@ -67,7 +62,12 @@ provenance: sidecar
 relation_labels: source-only
 stereotype_policy: allow-custom
 stereotype_relation_naming: true
-""" ] ;
+""" ],
+        [ a prov:Entity ;
+            dcterms:format "application/json" ;
+            spdx:checksum [ a spdx:Checksum ;
+                    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+                    spdx:checksumValue "0a03dea2599744650118e4a74cafeff753c659ce9ed33fc46ed2e5dcd59e5622"^^xsd:hexBinary ] ] ;
     prov:wasAssociatedWith <https://github.com/pedropaulofb/ontouml-directkg> .
 
 prov:Entity a <http://www.w3.org/2002/07/owl#Class> .
@@ -77,7 +77,7 @@ prov:Entity a <http://www.w3.org/2002/07/owl#Class> .
     dcterms:isFormatOf <https://example.org/directkg/examples/barcelos2026sex-and-gender> ;
     spdx:checksum [ a spdx:Checksum ;
             spdx:algorithm spdx:checksumAlgorithm_sha256 ;
-            spdx:checksumValue "ec8641b1201fda5adc0ed42d75571e72410f50350d326bf7f0aa56ab56a878ba"^^xsd:hexBinary ] ;
-    prov:wasGeneratedBy <urn:uuid:d8a6593a-ef63-4520-b9b4-27d9f1c9411a> ;
+            spdx:checksumValue "51035a6f32ea30bf67ca1a7268a57dfd9abd3b0f90a595025ed57157b3239041"^^xsd:hexBinary ] ;
+    prov:wasGeneratedBy <urn:uuid:e383d75c-15e4-45ea-b01c-e932ed4436e0> ;
     schema:name "ontology.ttl" .
 

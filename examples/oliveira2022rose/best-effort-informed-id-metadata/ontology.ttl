@@ -1474,13 +1474,13 @@ mod:acronym a owl:AnnotationProperty .
         "OntoUML class isDerived: false."@en,
         "OntoUML classifier order: 2."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :JBnLB36AUB2wqhCr ;
-            owl:onProperty :nGlGkf6AUB2wig5L ],
-        [ a owl:Restriction ;
             owl:onClass :E5WBcf6AUB2wigxi ;
             owl:onProperty :G95Bcf6AUB2wigyC ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ] ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :JBnLB36AUB2wqhCr ;
+            owl:onProperty :nGlGkf6AUB2wig5L ] ;
     owl:disjointWith :G99hne6GAqAC6goK,
         :JBnLB36AUB2wqhCr,
         :Ju4jv_x2E6AUB2wURZn,
@@ -1522,12 +1522,12 @@ mod:acronym a owl:AnnotationProperty .
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :FkC_x2Ene6GAqAC6glA ;
-            owl:onProperty :id_2LMZv_x2E6AUB2wURBK ],
-        [ a owl:Restriction ;
-            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :G99hne6GAqAC6goK ;
             owl:onProperty :t0Gxne6GAqAC6gpd ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :FkC_x2Ene6GAqAC6glA ;
+            owl:onProperty :id_2LMZv_x2E6AUB2wURBK ],
         [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :gqChne6GAqAC6gnc ;
@@ -1873,20 +1873,20 @@ mod:acronym a owl:AnnotationProperty .
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :jbxpne6GAqAC6gq7 ;
-            owl:onProperty :sF3Fv_x2E6AUB2wURH1 ],
+            owl:onClass :gqChne6GAqAC6gnc ;
+            owl:onProperty :k8XFv_x2E6AUB2wURHt ],
         [ a owl:Restriction ;
             owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :YAM5v_x2E6AUB2wUREB ;
             owl:onProperty :id_32olv_x2E6AUB2wURIX ],
         [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :jbxpne6GAqAC6gq7 ;
+            owl:onProperty :sF3Fv_x2E6AUB2wURH1 ],
+        [ a owl:Restriction ;
             owl:onClass :FkC_x2Ene6GAqAC6glA ;
             owl:onProperty :L0wVv_x2E6AUB2wURKK ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Restriction ;
-            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :gqChne6GAqAC6gnc ;
-            owl:onProperty :k8XFv_x2E6AUB2wURHt ],
         :OfU5v_x2E6AUB2wURDm ;
     owl:disjointWith :RZHiv_x2E6AUB2wUQsu,
         :WMbiv_x2E6AUB2wUQsK,
@@ -1982,12 +1982,12 @@ mod:acronym a owl:AnnotationProperty .
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :atp1v_x2E6AUB2wUROv ;
-            owl:onProperty :Il8Nv_x2E6AUB2wURQa ],
-        [ a owl:Restriction ;
-            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :Ptfiv_x2E6AUB2wUQtk ;
             owl:onProperty :eY52v_x2E6AUB2wUQ5e ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :atp1v_x2E6AUB2wUROv ;
+            owl:onProperty :Il8Nv_x2E6AUB2wURQa ],
         [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :hjriv_x2E6AUB2wUQsB ;
@@ -2017,20 +2017,20 @@ mod:acronym a owl:AnnotationProperty .
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :twZ1v_x2E6AUB2wURO4 ;
-            owl:onProperty :Zxodv_x2E6AUB2wURVe ],
-        [ a owl:Restriction ;
-            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :PbXiv_x2E6AUB2wUQtb ;
-            owl:onProperty :eY52v_x2E6AUB2wUQ5g ],
-        [ a owl:Restriction ;
-            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :WMbiv_x2E6AUB2wUQsK ;
             owl:onProperty :id_2zSav_x2E6AUB2wUQ03 ],
         [ a owl:Restriction ;
             owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :Dxbiv_x2E6AUB2wUQsT ;
-            owl:onProperty :YatWv_x2E6AUB2wUQ2x ] ;
+            owl:onProperty :YatWv_x2E6AUB2wUQ2x ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :twZ1v_x2E6AUB2wURO4 ;
+            owl:onProperty :Zxodv_x2E6AUB2wURVe ],
+        [ a owl:Restriction ;
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :PbXiv_x2E6AUB2wUQtb ;
+            owl:onProperty :eY52v_x2E6AUB2wUQ5g ] ;
     owl:disjointWith :RZHiv_x2E6AUB2wUQsu,
         :WMbiv_x2E6AUB2wUQsK,
         :YySpne6GAqAC6gql,
@@ -2056,12 +2056,12 @@ mod:acronym a owl:AnnotationProperty .
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :PjP6B36AUB2wqg2s ;
-            owl:onProperty :ZETpyf6AUB2wig2Q ],
+            owl:onClass :jbxpne6GAqAC6gq7 ;
+            owl:onProperty :VATCGf6AUB2wihGV ],
         [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :jbxpne6GAqAC6gq7 ;
-            owl:onProperty :VATCGf6AUB2wihGV ] ;
+            owl:onClass :PjP6B36AUB2wqg2s ;
+            owl:onProperty :ZETpyf6AUB2wig2Q ] ;
     owl:disjointWith :hjriv_x2E6AUB2wUQsB,
         :iQJbFf6AUB2wihce,
         :i_x5Fspne6GAqAC6gqX,
@@ -2130,11 +2130,11 @@ mod:acronym a owl:AnnotationProperty .
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
             owl:onClass :Y44jv_x2E6AUB2wURZe ;
-            owl:onProperty :heYzv_x2E6AUB2wURds ;
+            owl:onProperty :gZTTv_x2E6AUB2wURdO ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
             owl:onClass :Y44jv_x2E6AUB2wURZe ;
-            owl:onProperty :gZTTv_x2E6AUB2wURdO ;
+            owl:onProperty :heYzv_x2E6AUB2wURds ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ] ;
     owl:disjointWith :WMbiv_x2E6AUB2wUQsK,
         :Y44jv_x2E6AUB2wURZe,
@@ -2166,12 +2166,12 @@ mod:acronym a owl:AnnotationProperty .
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :YAM5v_x2E6AUB2wUREB ;
-            owl:onProperty :xU9Fv_x2E6AUB2wURHV ],
-        [ a owl:Restriction ;
-            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :gqChne6GAqAC6gnc ;
             owl:onProperty :id_522hne6GAqAC6gnv ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :YAM5v_x2E6AUB2wUREB ;
+            owl:onProperty :xU9Fv_x2E6AUB2wURHV ],
         [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :FkC_x2Ene6GAqAC6glA ;
@@ -2193,15 +2193,15 @@ mod:acronym a owl:AnnotationProperty .
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
+            owl:onClass :Ly05v_x2E6AUB2wURDv ;
+            owl:onProperty :id_38GFv_x2E6AUB2wURGf ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
             owl:onClass :g6M5v_x2E6AUB2wUREK ;
             owl:onProperty :HQ_x2EFv_x2E6AUB2wURG1 ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Class ;
-            owl:unionOf ( :JZ05v_x2E6AUB2wURD4 :YAM5v_x2E6AUB2wUREB ) ],
-        [ a owl:Restriction ;
-            owl:onClass :Ly05v_x2E6AUB2wURDv ;
-            owl:onProperty :id_38GFv_x2E6AUB2wURGf ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ] ;
+            owl:unionOf ( :JZ05v_x2E6AUB2wURD4 :YAM5v_x2E6AUB2wUREB ) ] ;
     owl:disjointWith :P1_x2EPR36GAqAC6gsC,
         :RZHiv_x2E6AUB2wUQsu,
         :Rb4jv_x2E6AUB2wURZw,
@@ -2239,13 +2239,13 @@ mod:acronym a owl:AnnotationProperty .
             owl:onClass :twZ1v_x2E6AUB2wURO4 ;
             owl:onProperty :id_2NYdv_x2E6AUB2wURVm ],
         [ a owl:Restriction ;
-            owl:onClass :jAniv_x2E6AUB2wUQs3 ;
-            owl:onProperty :M2kqv_x2E6AUB2wUQzC ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :sG7iv_x2E6AUB2wUQsl ;
-            owl:onProperty :ACWqv_x2E6AUB2wUQzp ] ;
+            owl:onProperty :ACWqv_x2E6AUB2wUQzp ],
+        [ a owl:Restriction ;
+            owl:onClass :jAniv_x2E6AUB2wUQs3 ;
+            owl:onProperty :M2kqv_x2E6AUB2wUQzC ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ] ;
     owl:disjointWith :qrYjv_x2E6AUB2wURZV,
         :rVRzFf6AUB2wihQs,
         :sG7iv_x2E6AUB2wUQsl,
@@ -2279,16 +2279,16 @@ mod:acronym a owl:AnnotationProperty .
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :qnniv_x2E6AUB2wUQtJ ;
-            owl:onProperty :M2kqv_x2E6AUB2wUQzA ],
+            owl:onClass :sG7iv_x2E6AUB2wUQsl ;
+            owl:onProperty :id_2FPKv_x2E6AUB2wUQyg ],
         [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :hjriv_x2E6AUB2wUQsB ;
             owl:onProperty :zGMtv_x2E6AUB2wURTw ],
         [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :sG7iv_x2E6AUB2wUQsl ;
-            owl:onProperty :id_2FPKv_x2E6AUB2wUQyg ] ;
+            owl:onClass :qnniv_x2E6AUB2wUQtJ ;
+            owl:onProperty :M2kqv_x2E6AUB2wUQzA ] ;
     owl:disjointWith :qrYjv_x2E6AUB2wURZV,
         :rVRzFf6AUB2wihQs,
         :sG7iv_x2E6AUB2wUQsl,
@@ -2304,12 +2304,12 @@ mod:acronym a owl:AnnotationProperty .
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
             owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :bM2Bne6GAqAC6gmQ ;
-            owl:onProperty :id_522hne6GAqAC6gnx ],
+            owl:onClass :id_8fFRne6GAqAC6gpQ ;
+            owl:onProperty :I5txne6GAqAC6gp1 ],
         [ a owl:Restriction ;
             owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :id_8fFRne6GAqAC6gpQ ;
-            owl:onProperty :I5txne6GAqAC6gp1 ] ;
+            owl:onClass :bM2Bne6GAqAC6gmQ ;
+            owl:onProperty :id_522hne6GAqAC6gnx ] ;
     owl:disjointWith :hjriv_x2E6AUB2wUQsB,
         :iQJbFf6AUB2wihce,
         :i_x5Fspne6GAqAC6gqX,
@@ -2334,16 +2334,16 @@ mod:acronym a owl:AnnotationProperty .
     rdfs:label "Value Event" ;
     rdfs:comment "OntoUML class isAbstract: true."@en,
         "OntoUML class isDerived: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :FkC_x2Ene6GAqAC6glA ;
-            owl:onProperty :CHvhne6GAqAC6goX ],
+    rdfs:subClassOf [ a owl:Class ;
+            owl:unionOf ( :YySpne6GAqAC6gql :i_x5Fspne6GAqAC6gqX ) ],
         [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :gqChne6GAqAC6gnc ;
             owl:onProperty :mlyRne6GAqAC6go1 ],
-        [ a owl:Class ;
-            owl:unionOf ( :YySpne6GAqAC6gql :i_x5Fspne6GAqAC6gqX ) ] ;
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :FkC_x2Ene6GAqAC6glA ;
+            owl:onProperty :CHvhne6GAqAC6goX ] ;
     owl:disjointWith :JBnLB36AUB2wqhCr,
         :JZ05v_x2E6AUB2wURD4,
         :Ju4jv_x2E6AUB2wURZn,
@@ -2390,17 +2390,17 @@ mod:acronym a owl:AnnotationProperty .
     rdfs:comment "OntoUML class isAbstract: true."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :bM2Bne6GAqAC6gmQ ;
-            owl:onProperty :_x5FAxBne6GAqAC6gmb ],
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :_x2E3A_x2Ene6GAqAC6ghi ;
+            owl:onProperty :Zt6_x2Ene6GAqAC6glN ],
         [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :JZ05v_x2E6AUB2wURD4 ;
             owl:onProperty :L0wVv_x2E6AUB2wURKI ],
         [ a owl:Restriction ;
-            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :_x2E3A_x2Ene6GAqAC6ghi ;
-            owl:onProperty :Zt6_x2Ene6GAqAC6glN ] ;
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :bM2Bne6GAqAC6gmQ ;
+            owl:onProperty :_x5FAxBne6GAqAC6gmb ] ;
     owl:disjointWith :FnQ7B36AUB2wqhHN,
         :JBnLB36AUB2wqhCr,
         :JZ05v_x2E6AUB2wURD4,
@@ -2531,6 +2531,10 @@ mod:acronym a owl:AnnotationProperty .
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :atp1v_x2E6AUB2wUROv ;
+            owl:onProperty :id_7Azdv_x2E6AUB2wURW9 ],
+        [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :jbxpne6GAqAC6gq7 ;
             owl:onProperty :JO4dv_x2E6AUB2wURVw ],
@@ -2538,10 +2542,6 @@ mod:acronym a owl:AnnotationProperty .
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :Ptfiv_x2E6AUB2wUQtk ;
             owl:onProperty :Zxodv_x2E6AUB2wURVg ],
-        [ a owl:Restriction ;
-            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :atp1v_x2E6AUB2wUROv ;
-            owl:onProperty :id_7Azdv_x2E6AUB2wURW9 ],
         :cj5dv_x2E6AUB2wURWt ;
     owl:disjointWith :uAU_x5FR36GAqAC6gx7,
         :uPHSp_x5F6AUB2wihjy,
@@ -2573,15 +2573,15 @@ mod:acronym a owl:AnnotationProperty .
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:onClass :KCp1v_x2E6AUB2wUROm ;
-            owl:onProperty :id_0cq9v_x2E6AUB2wURYf ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Restriction ;
             owl:onClass :MuZ1v_x2E6AUB2wURPB ;
             owl:onProperty :id_7QU9v_x2E6AUB2wURX9 ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Class ;
-            owl:unionOf ( :atp1v_x2E6AUB2wUROv :twZ1v_x2E6AUB2wURO4 ) ] ;
+            owl:unionOf ( :atp1v_x2E6AUB2wUROv :twZ1v_x2E6AUB2wURO4 ) ],
+        [ a owl:Restriction ;
+            owl:onClass :KCp1v_x2E6AUB2wUROm ;
+            owl:onProperty :id_0cq9v_x2E6AUB2wURYf ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ] ;
     owl:disjointWith :dxWPR36GAqAC6gry,
         :f689yf6AUB2wihD4,
         :fdj7B36AUB2wqhIA,
@@ -2709,12 +2709,12 @@ mod:acronym a owl:AnnotationProperty .
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:onClass :Y44jv_x2E6AUB2wURZe ;
-            owl:onProperty :RXXTv_x2E6AUB2wURdg ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Restriction ;
             owl:onClass :Ju4jv_x2E6AUB2wURZn ;
             owl:onProperty :xThTv_x2E6AUB2wURcy ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:onClass :Y44jv_x2E6AUB2wURZe ;
+            owl:onProperty :RXXTv_x2E6AUB2wURdg ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ] ;
     owl:disjointWith :qrYjv_x2E6AUB2wURZV,
         :rVRzFf6AUB2wihQs,
@@ -2730,13 +2730,13 @@ mod:acronym a owl:AnnotationProperty .
     rdfs:comment "OntoUML class isAbstract: true."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :i_x5Fspne6GAqAC6gqX ;
-            owl:onProperty :qawXne6GAqAC6gsa ],
-        [ a owl:Restriction ;
             owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :wqtpne6GAqAC6grJ ;
             owl:onProperty :id_3Z1Xne6GAqAC6gtM ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :i_x5Fspne6GAqAC6gqX ;
+            owl:onProperty :qawXne6GAqAC6gsa ],
         :G99hne6GAqAC6goK ;
     owl:disjointWith :ZiB_x5FR36GAqAC6gyj,
         :atp1v_x2E6AUB2wUROv,
@@ -2952,13 +2952,13 @@ mod:acronym a owl:AnnotationProperty .
             owl:onClass :WMbiv_x2E6AUB2wUQsK ;
             owl:onProperty :AKDqv_x2E6AUB2wUQ0D ],
         [ a owl:Restriction ;
-            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :PbXiv_x2E6AUB2wUQtb ;
-            owl:onProperty :qWFtv_x2E6AUB2wURUc ],
-        [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :jqriv_x2E6AUB2wUQr4 ;
-            owl:onProperty :jskyv_x2E6AUB2wUQwV ] ;
+            owl:onProperty :jskyv_x2E6AUB2wUQwV ],
+        [ a owl:Restriction ;
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :PbXiv_x2E6AUB2wUQtb ;
+            owl:onProperty :qWFtv_x2E6AUB2wURUc ] ;
     owl:disjointWith :iQJbFf6AUB2wihce,
         :jAniv_x2E6AUB2wUQs3,
         :jbxpne6GAqAC6gq7,
@@ -3004,19 +3004,19 @@ mod:acronym a owl:AnnotationProperty .
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:onClass :id_8O8XggGAUB2yOBic ;
-            owl:onProperty :KYb_x5FQgGAUB2yODQg ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Restriction ;
             owl:onClass :tM_x2E6Lv6AUB2wigtc ;
             owl:onProperty :TdomLv6AUB2wig54 ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
+            owl:onClass :id_8O8XggGAUB2yOBic ;
+            owl:onProperty :KYb_x5FQgGAUB2yODQg ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Class ;
+            owl:unionOf ( :ldKKMgGAUB2yOA00 :yAmKMgGAUB2yOA09 ) ],
+        [ a owl:Restriction ;
             owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :_x2E3A_x2Ene6GAqAC6ghi ;
             owl:onProperty :Wfq3ne6GAqAC6guB ],
-        [ a owl:Class ;
-            owl:unionOf ( :ldKKMgGAUB2yOA00 :yAmKMgGAUB2yOA09 ) ],
         [ a owl:Restriction ;
             owl:onClass :dOj6kf6AUB2wig2A ;
             owl:onProperty :VATCGf6AUB2wihGX ;

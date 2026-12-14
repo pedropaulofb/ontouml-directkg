@@ -21,7 +21,7 @@ Person Birth is evaluated under the baseline configuration using `--base-iri htt
 
 | Execution | Additional CLI options | Exit code | Outcome | Delivered artifacts | Diagnostics (`ERROR` / `WARNING` / `INFO`) |
 | --- | --- | ---: | --- | --- | --- |
-| **Baseline** | None (defaults) | `0` | `completed` | [Ontology (1,005 triples)](baseline/ontology.ttl), [Provenance sidecar](baseline/ontology.provenance.ttl), [Diagnostics](baseline/ontology-diagnostics.json) | 0 / 10 / 44 |
+| **Baseline** | None (defaults) | `0` | `completed` | [Ontology (1,031 triples)](baseline/ontology.ttl), [Provenance sidecar](baseline/ontology.provenance.ttl), [Diagnostics](baseline/ontology-diagnostics.json) | 0 / 10 / 44 |
 
 ## Reproducible CLI invocation
 
@@ -37,19 +37,19 @@ ontouml-directkg examples/barcelos2026person-birth/input/ontology.json \
 
 ## Representative mappings and observed behavior
 
-The baseline completed with exit code `0` and delivered a 1,005-triple ontology containing 18 `owl:Class` declarations (with `int` and `string` mapped directly to XSD datatypes), 33 `owl:ObjectProperty` declarations, 26 `owl:DatatypeProperty` declarations, 12 `owl:NamedIndividual` enumeration values, and 12 named `owl:inverseOf` properties:
+The baseline completed with exit code `0` and delivered a 1,031-triple ontology containing 18 `owl:Class` declarations (with `int` and `string` mapped directly to XSD datatypes), 33 `owl:ObjectProperty` declarations, 26 `owl:DatatypeProperty` declarations, 12 `owl:NamedIndividual` enumeration values, and 12 named `owl:inverseOf` properties:
 
 - **Typed attributes across all four range categories:**
   - *Primitive datatypes:* Attributes typed by `string` and `int` become `owl:DatatypeProperty` declarations with `xsd:string` and `xsd:int` ranges (for example, `:birth_city_or_location` with domain `:Person` and range `xsd:string`, and `:birth_position` with domain `:Multiple_Birth_Component` and range `xsd:int`).
   - *Custom datatypes, enumerations, and ordinary classes:* Attributes typed by non-primitive datatypes, enumerations, or domain classes map to `owl:ObjectProperty` declarations pointing to the corresponding generated `owl:Class`.
-  - *Attribute cardinalities and distinct property identity:* In this captured `0.0.0.dev1` output, exact (`1`) and bounded (`0..1`) primitive-valued attributes use unqualified `owl:cardinality` and `owl:maxCardinality`; under the accepted v1.0.0 mapping, those typed primitive attributes use `owl:qualifiedCardinality` and `owl:maxQualifiedCardinality` with `owl:onDataRange` matching each property's global `rdfs:range`. Class-valued attributes use the corresponding qualified predicates with `owl:onClass`. Each restriction is on the owning class, and same-named attributes on different owners receive distinct owner-qualified IRIs.
+  - *Attribute cardinalities and distinct property identity:* Exact (`1`) and bounded (`0..1`) primitive-valued attributes use `owl:qualifiedCardinality` and `owl:maxQualifiedCardinality` with `owl:onDataRange` matching each property's global `rdfs:range`. Class-valued attributes use the corresponding qualified predicates with `owl:onClass`. Each restriction is on the owning class, and same-named attributes on different owners receive distinct owner-qualified IRIs.
 - **Enumerations with individuals, inequality, and closure:** The `Month` enumeration (`X4jkZFmGAqAEHA_Z`) generates `owl:Class :Month`, 12 typed `owl:NamedIndividual` resources (`:Month_January` through `:Month_December`, labeled `"January"` through `"December"`) with distinct enumeration-qualified value identities, an `owl:AllDifferent` axiom over all 12 individuals, and an `owl:oneOf` closure list.
 - **Complete singleton relation generalization set:** Generalization set `rO1FeTmGAqAEHBVa` (one relation generalization between `:is_born_in_Birth` and `:is_born_in_Person`) emits both the forward and reverse `rdfs:subPropertyOf` assertions and logs `INFO:SINGLETON_COMPLETENESS`, reflecting extensional equivalence while keeping identifiers distinct.
 - **Named inverses, collisions, and specialization:** Under default `--inverse-properties all`, role-named source ends preserve their source label, unnamed source ends receive structural fallback IRIs without fabricated labels, colliding inverse candidates are disambiguated without renaming source-backed IRIs, and explicit relation generalizations materialize `rdfs:subPropertyOf` between the corresponding named inverse properties.
 - **Participational and other relation stereotypes:** The `participational` relation (`3gxxWTmAUygefizt`) emits `owl:AsymmetricProperty` alongside its residual-semantics warning; `creation`, `participation`, `mediation`, and `characterization` relations map to ordinary properties with `WARNING:UNMAPPED_RELATION_STEREOTYPE` (10 warnings total).
 - **Comments and intentional omissions:** The 18 source descriptions use `dcterms:description`, declared locally alongside `dcterms:identifier`. Read-only flags, composite aggregation, `isAbstract` (30 `INFO:ABSTRACTNESS_ANNOTATION`), and `isDerived` (13 `INFO:DERIVED_STATUS_ANNOTATION`) remain `rdfs:comment` annotations. Packages, diagrams, `restrictedTo`, and custom `propertyAssignments` are omitted without error.
 
-The captured ontology contains 31 qualified object restrictions, including seven for class-valued attributes, and 26 unqualified datatype restrictions (all on primitive-valued `string` or `int` attributes, which use qualified data restrictions with `owl:onDataRange` under the accepted v1.0.0 mapping). The separate 45-triple provenance graph includes 17 entity declarations.
+The captured ontology contains 31 qualified object restrictions, including seven for class-valued attributes, and 26 qualified data restrictions (16 on `xsd:string` attributes and 10 on `xsd:int` attributes, comprising 12 exact `1` and 14 bounded `0..1` restrictions, each with `owl:onDataRange` matching the property's global `rdfs:range` and zero unqualified data restrictions). The separate 45-triple provenance graph includes 17 entity declarations.
 
 ## Diagnostics and limitations
 

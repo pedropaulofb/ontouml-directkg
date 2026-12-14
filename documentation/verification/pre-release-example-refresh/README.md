@@ -1,5 +1,7 @@
 # Pre-release example refresh
 
+**Historical record.** The captures, digests, and graph counts below record the pre-#67 refresh executed at `938e014b35ed6775ace08ecbcace0968e758ea60` and published at [`b7e298e49a3ded64f3132b76c22fb96371fab72b`](https://github.com/pedropaulofb/ontouml-directkg/tree/b7e298e49a3ded64f3132b76c22fb96371fab72b/examples). The current post-#67 real-world `examples/` captures (executed at `fa0331f6646eb87c826fb7c00f6edb5476a8a99d`) and their verification evidence are recorded in [`qualified-data-cardinalities.md`](../qualified-data-cardinalities.md).
+
 The captures use [revision `938e014b35ed6775ace08ecbcace0968e758ea60`](https://github.com/pedropaulofb/ontouml-directkg/commit/938e014b35ed6775ace08ecbcace0968e758ea60) of `ontouml-directkg 0.0.0.dev1`. The eleven configurations ran on 14 December 2026. Five completed, two completed with errors and delivered best-effort results, and four aborted as expected. The publication reuses the captured bytes and execution timestamps.
 
 - The [comparative investigation report](comparison-report.md) records the empirical method, before-and-after graphs, diagnostics, provenance checks, and OWL 2 DL profile findings.

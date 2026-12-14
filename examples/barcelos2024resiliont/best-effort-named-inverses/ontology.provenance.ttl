@@ -32,7 +32,7 @@ prov:Activity a <http://www.w3.org/2002/07/owl#Class> .
 
 prov:SoftwareAgent a <http://www.w3.org/2002/07/owl#Class> .
 
-<https://example.org/directkg/examples/barcelos2024resiliont> prov:wasGeneratedBy <urn:uuid:6082b28c-720e-4ae1-8917-87f382c59a15> .
+<https://example.org/directkg/examples/barcelos2024resiliont> prov:wasGeneratedBy <urn:uuid:182bc103-1eda-4aa0-ba27-7ba69c6e2dc2> .
 
 <https://github.com/pedropaulofb/ontouml-directkg> a prov:SoftwareAgent,
         schema:SoftwareApplication ;
@@ -43,9 +43,14 @@ schema:SoftwareApplication a <http://www.w3.org/2002/07/owl#Class> .
 
 spdx:Checksum a <http://www.w3.org/2002/07/owl#Class> .
 
-<urn:uuid:6082b28c-720e-4ae1-8917-87f382c59a15> a prov:Activity ;
-    prov:endedAtTime "2026-12-14T13:22:28.719040+00:00"^^xsd:dateTime ;
+<urn:uuid:182bc103-1eda-4aa0-ba27-7ba69c6e2dc2> a prov:Activity ;
+    prov:endedAtTime "2026-12-14T21:18:09.193160+00:00"^^xsd:dateTime ;
     prov:used [ a prov:Entity ;
+            dcterms:format "application/json" ;
+            spdx:checksum [ a spdx:Checksum ;
+                    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+                    spdx:checksumValue "bc8c3e99670dfea5b504f2cb609ae0414bfd03eea866de30c283217b85e5c93e"^^xsd:hexBinary ] ],
+        [ a prov:Entity ;
             dcterms:format "application/yaml" ;
             prov:value """base_iri: https://example.org/directkg/examples/barcelos2024resiliont#
 dkgm_vocabulary: import
@@ -62,12 +67,7 @@ provenance: sidecar
 relation_labels: source-only
 stereotype_policy: allow-custom
 stereotype_relation_naming: true
-""" ],
-        [ a prov:Entity ;
-            dcterms:format "application/json" ;
-            spdx:checksum [ a spdx:Checksum ;
-                    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
-                    spdx:checksumValue "bc8c3e99670dfea5b504f2cb609ae0414bfd03eea866de30c283217b85e5c93e"^^xsd:hexBinary ] ] ;
+""" ] ;
     prov:wasAssociatedWith <https://github.com/pedropaulofb/ontouml-directkg> .
 
 prov:Entity a <http://www.w3.org/2002/07/owl#Class> .
@@ -77,7 +77,7 @@ prov:Entity a <http://www.w3.org/2002/07/owl#Class> .
     dcterms:isFormatOf <https://example.org/directkg/examples/barcelos2024resiliont> ;
     spdx:checksum [ a spdx:Checksum ;
             spdx:algorithm spdx:checksumAlgorithm_sha256 ;
-            spdx:checksumValue "1be0d4646b32e0dc9c0f183ae104fb02bb7b24e8361c8cd538f4e5ba95fdf0ca"^^xsd:hexBinary ] ;
-    prov:wasGeneratedBy <urn:uuid:6082b28c-720e-4ae1-8917-87f382c59a15> ;
+            spdx:checksumValue "c950da3886c338cba44e0166e855ed944095fc37a3a72d197885b97dc8c12971"^^xsd:hexBinary ] ;
+    prov:wasGeneratedBy <urn:uuid:182bc103-1eda-4aa0-ba27-7ba69c6e2dc2> ;
     schema:name "ontology.ttl" .
 
