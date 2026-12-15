@@ -104,6 +104,7 @@ class SourceContract:
     keywords: tuple[str, ...] = ()
     landing_page: URIRef | None = None
     required_term_annotations: tuple[tuple[URIRef, URIRef], ...] = ()
+    annotation_properties: tuple[URIRef, ...] = ()
 
 # DK-GEN-04 in the 2026-10-21 specification and the released 0.1.0 graph.
 # One table supplies both the property inventory and ordered chain expectations.
@@ -146,6 +147,27 @@ SOURCE_CONTRACTS["0.1.4"] = replace(
         (DKGM.subQuantityOf, SKOS.example),
         (DKGM.subQuantityOf, SKOS.scopeNote),
         (DKGM.componentOf, SKOS.example),
+    ),
+)
+
+# OWL 2 DL annotation-property declaration patch; preserve preceding metadata and logical core.
+SOURCE_CONTRACTS["0.1.5"] = replace(
+    SOURCE_CONTRACTS["0.1.4"],
+    annotation_properties=(
+        DCAT.keyword,
+        DCAT.landingPage,
+        DCTERMS.bibliographicCitation,
+        DCTERMS.created,
+        DCTERMS.creator,
+        DCTERMS.description,
+        DCTERMS.license,
+        DCTERMS.modified,
+        DCTERMS.title,
+        SKOS.definition,
+        SKOS.example,
+        SKOS.scopeNote,
+        VANN.preferredNamespacePrefix,
+        VANN.preferredNamespaceUri,
     ),
 )
 
@@ -465,8 +487,22 @@ def validate_release(file: Path, history: list[Path] | None = None) -> None:
             _check(file, node, RDF.type, node in contract,
                    "one of the four approved DKGM property IRIs", node.n3())
 
+    expected_annotation_properties = set(policy.annotation_properties)
+    for prop in policy.annotation_properties:
+        types = set(graph.objects(prop, RDF.type))
+        _check(file, prop, RDF.type,
+               types == {OWL.AnnotationProperty},
+               "an explicit owl:AnnotationProperty declaration only",
+               sorted(node.n3() for node in types))
+    declared_annotation_properties = set(graph.subjects(RDF.type, OWL.AnnotationProperty))
+    _check(file, ONTOLOGY, OWL.AnnotationProperty,
+           declared_annotation_properties == expected_annotation_properties,
+           sorted(prop.n3() for prop in expected_annotation_properties),
+           sorted(node.n3() for node in declared_annotation_properties))
+
     approved = {(ONTOLOGY, RDF.type, OWL.Ontology)}
     approved.update((term, RDF.type, OWL.ObjectProperty) for term in contract)
+    approved.update((prop, RDF.type, OWL.AnnotationProperty) for prop in policy.annotation_properties)
     list_nodes = set()
     for conclusion, head in graph.subject_objects(OWL.propertyChainAxiom):
         expected = contract.get(conclusion)
@@ -653,7 +689,7 @@ def _term_row(soup, table, predicate, title):
 
 def _sections(soup, graph, file):
     sections = {}
-    for entity in soup.select(".property.entity"):
+    for entity in soup.select("#objectproperties .property.entity"):
         iri = entity.select_one("table tr td code")
         require(iri is not None, f"{file}: property section has no IRI")
         term = URIRef(iri.get_text(strip=True))
@@ -662,6 +698,21 @@ def _sections(soup, graph, file):
         sections[term] = entity
     expected = set(graph.subjects(RDF.type, OWL.ObjectProperty))
     require(set(sections) == expected, f"{file}: property sections must match {sorted(map(str, expected))}")
+    return sections
+
+
+def _annotation_sections(soup, graph, file):
+    sections = {}
+    for entity in soup.select("#annotationproperties .property.entity"):
+        iri = entity.select_one("table tr td code")
+        require(iri is not None, f"{file}: annotation property section has no IRI")
+        term = URIRef(iri.get_text(strip=True))
+        require(term not in sections and entity.get("id"),
+                f"{file}: missing or duplicate annotation property anchor for {term}")
+        sections[term] = entity
+    expected = set(graph.subjects(RDF.type, OWL.AnnotationProperty))
+    require(set(sections) == expected,
+            f"{file}: annotation property sections must match {sorted(map(str, expected))}")
     return sections
 
 
@@ -918,6 +969,7 @@ def _check_current_documentation(file, soup, source, history):
     graph = _source_graph(source)
     version = version_of(source)
     sections = _sections(soup, graph, file)
+    _annotation_sections(soup, graph, file)
     for term, entity in sections.items():
         table = entity.find("table")
         for predicate in (SKOS.definition, RDFS.comment, SKOS.scopeNote, SKOS.example):
@@ -1029,9 +1081,28 @@ def check_documentation(file: Path, version: str, source: Path | None = None,
     ontology = soup.select_one("#metadata code")
     require(ontology is not None and ontology.get_text(strip=True) == BASE,
             f"{file}: incorrect HTML ontology identity")
-    terms = {node.get_text(strip=True) for node in soup.select(".property.entity tr td code")}
-    require(terms == set(map(str, SOURCE_CONTRACTS[version].properties)),
+    policy = SOURCE_CONTRACTS[version]
+    object_entities = soup.select("#objectproperties .property.entity")
+    annotation_entities = soup.select("#annotationproperties .property.entity")
+    all_entities = soup.select(".property.entity")
+    require(len(object_entities) + len(annotation_entities) == len(all_entities),
+            f"{file}: unexpected HTML property sections outside object/annotation property containers")
+    terms = []
+    for entity in object_entities:
+        iri = entity.select_one("tr td code")
+        require(iri is not None, f"{file}: property section has no IRI")
+        terms.append(iri.get_text(strip=True))
+    require(len(terms) == len(set(terms)) and set(terms) == set(map(str, policy.properties)),
             f"{file}: incorrect HTML property identities in property sections")
+    annotation_terms = []
+    for entity in annotation_entities:
+        iri = entity.select_one("tr td code")
+        require(iri is not None and entity.get("id"),
+                f"{file}: annotation property section has no IRI or anchor")
+        annotation_terms.append(iri.get_text(strip=True))
+    require(len(annotation_terms) == len(set(annotation_terms))
+            and set(annotation_terms) == set(map(str, policy.annotation_properties)),
+            f"{file}: incorrect HTML annotation property identities in property sections")
     scripts = soup.select('script[type="application/ld+json"]')
     require(bool(scripts), f"{file}: missing PyLODE JSON-LD")
     for script in scripts:

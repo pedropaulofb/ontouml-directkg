@@ -44,13 +44,26 @@ ontology identity, creator, license and logical axioms remain unchanged. The
 version-specific citation, version fields, predecessor and modification date
 identify the new release.
 
+The `0.1.5` patch adds explicit `owl:AnnotationProperty` declarations for the
+14 external non-built-in annotation predicates used in the vocabulary
+(`dcat:keyword`, `dcat:landingPage`, `dcterms:bibliographicCitation`,
+`dcterms:created`, `dcterms:creator`, `dcterms:description`, `dcterms:license`,
+`dcterms:modified`, `dcterms:title`, `skos:definition`, `skos:example`,
+`skos:scopeNote`, `vann:preferredNamespacePrefix` and
+`vann:preferredNamespaceUri`) to resolve residual OWL 2 DL undeclared
+annotation-property findings when DKGM is checked standalone or imported. All
+existing ontology and property identities, descriptive annotations, creator,
+license and logical axioms (the four generic object properties and three ordered
+property chains) remain unchanged. The version-specific citation, version
+fields, predecessor and modification date identify the new release.
+
 ## Citing DKGM
 
 Cite the specific DKGM vocabulary version used, separately from the DirectKG
-converter software. For version 0.1.4:
+converter software. For version 0.1.5:
 
-> Barcelos, P. P. F. (2026). *DirectKG Mereology Vocabulary*, version 0.1.4.
-> https://w3id.org/directkg/vocab/dkgm/0.1.4
+> Barcelos, P. P. F. (2026). *DirectKG Mereology Vocabulary*, version 0.1.5.
+> https://w3id.org/directkg/vocab/dkgm/0.1.5
 
 The versioned Turtle source provides this citation as
 `dcterms:bibliographicCitation` from 0.1.2 onward. The generated HTML displays
@@ -103,16 +116,21 @@ mixed timezone presence must establish an unambiguous order across the possible
 14-hour offset range. No execution-machine timezone or build timestamp is added.
 
 `SOURCE_CONTRACTS` in `scripts/build.py` explicitly registers releases `0.1.0`,
-`0.1.1`, `0.1.2`, `0.1.3` and `0.1.4`, sharing the same property/chain inventory.
+`0.1.1`, `0.1.2`, `0.1.3`, `0.1.4` and `0.1.5`, sharing the same property/chain inventory.
 Versions `0.1.1` onward also require term `rdfs:isDefinedBy`, verified project links, focused
 English scope notes and examples, and `owl:priorVersion` derived from the actual
 preceding release. Versions `0.1.2` onward additionally require their approved
 version-specific bibliographic citation as a single English literal. Versions
-`0.1.3` and `0.1.4` require exactly the seven approved English keywords and the stable
-landing-page IRI; earlier contracts do not permit these new predicates. Version
-`0.1.4` also requires the additional focused English examples for `subCollectionOf`,
+`0.1.3` onward require exactly the seven approved English keywords and the stable
+landing-page IRI; earlier contracts do not permit these new predicates. Versions
+`0.1.4` onward also require the additional focused English examples for `subCollectionOf`,
 `subQuantityOf` and `componentOf`, and scope notes for `subCollectionOf` and
-`subQuantityOf`. Earlier contracts retain their original annotation requirements.
+`subQuantityOf`. Version `0.1.5` additionally requires explicit
+`owl:AnnotationProperty` declarations for exactly the 14 approved external
+annotation predicates, rejecting missing declarations, unrelated declarations,
+incompatible entity typing and extra assertions on those predicates. Earlier
+contracts retain their original annotation requirements and do not permit
+`owl:AnnotationProperty` declarations.
 For subsequent releases, retain the citation metadata in the reviewed contract.
 Reuse the preceding contract when its rules and citation components remain
 appropriate; review the author, title and citation year when they change.
@@ -186,12 +204,15 @@ Postprocessing removes only PyLODE's orphaned comma-only separator spans directl
 under the content container, preserving actual cardinality annotations and
 separators inside property tables.
 
-New-contract HTML is checked against its source graph for term sections, exact
-annotation text, chains and references, creator attribution, branding, navigation,
-Turtle alternate links, JSON-LD presence, unique anchors and local resources.
-Historical `0.1.0` HTML retains its earlier presentation contract; all releases
-check the exact ontology/property identities and embedded JSON-LD ontology IRI. Builds check that
-`latest/` representations equal the highest versioned artifacts byte for byte.
+New-contract HTML is checked against its source graph for object-property term
+sections, declared annotation-property sections (when required by the release
+contract), exact annotation text, chains and references, creator attribution,
+branding, navigation, Turtle alternate links, JSON-LD presence, unique anchors
+and local resources. Historical `0.1.0` HTML retains its earlier presentation
+contract; all releases check the exact ontology/property identities (including
+exact object- and annotation-property section inventories) and embedded JSON-LD
+ontology IRI. Builds check that `latest/` representations equal the highest
+versioned artifacts byte for byte.
 
 ## Building representations locally
 
