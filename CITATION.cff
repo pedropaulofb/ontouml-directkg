@@ -12,7 +12,7 @@ authors:
     orcid: "https://orcid.org/0000-0003-2736-7817"
     website: "https://w3id.org/pedropaulofb"
 
-version: "0.0.0.dev1"
+version: "1.0.0"
 license: Apache-2.0
 
 url: "https://w3id.org/directkg/docs"
@@ -22,6 +22,9 @@ identifiers:
   - type: url
     value: "https://w3id.org/directkg/"
     description: "Persistent identifier for the software project."
+  - type: url
+    value: "https://w3id.org/directkg/releases/v1.0.0"
+    description: "Version-specific release identifier."
 
 abstract: >-
   OntoUML DirectKG is an independent open-source software
@@ -31,7 +34,8 @@ abstract: >-
   properties, and selected logical constraints, rather than
   reproduce the OntoUML metamodel or the structure of its
   model exports. The software provides a Python library and
-  command-line interface currently under development.
+  command-line interface within the documented input and
+  transformation scope.
 
 keywords:
   - OntoUML

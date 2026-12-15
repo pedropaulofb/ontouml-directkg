@@ -6,7 +6,7 @@ Check the input file, exporter version, and supported model structure before run
 
 The supported baseline is JSON exported from Visual Paradigm by the official [OntoUML Visual Paradigm plugin release 0.5.3](https://github.com/OntoUML/ontouml-vp-plugin/releases/tag/0.5.3), within DirectKG's accepted transformation scope. Its Project/model structure, element variants, identifiers, nesting, and references remain the baseline. The bounded language extension below does not replace that structure.
 
-Earlier or later exporter versions may work, but compatibility is not guaranteed and is outside the current development/testing commitment. This contract does not require automatic exporter-version detection or historical compatibility adapters.
+Earlier or later exporter versions may work. Compatibility with those versions is outside the supported exporter contract. This contract does not require automatic exporter-version detection or historical compatibility adapters.
 
 The standalone OntoUML Schema is an interpretation reference. Arbitrary schema-conformant documents and arbitrary `ontouml-js` output are not thereby accepted. The current association extraction supplies two ends; n-ary relation support is outside scope.
 

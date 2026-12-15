@@ -15,7 +15,7 @@ from .metadata import MetadataInput
 
 SCHEMA = Namespace("https://schema.org/")
 SPDX = Namespace("http://spdx.org/rdf/terms#")
-SOFTWARE_VERSION = "0.0.0.dev1"
+SOFTWARE_VERSION = "1.0.0"
 
 _DECLARATION_ENTITIES = {
     OWL.Class: (PROV.Activity, PROV.Entity, PROV.SoftwareAgent, SCHEMA.SoftwareApplication, SPDX.Checksum),

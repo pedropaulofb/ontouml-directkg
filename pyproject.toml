@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ontouml-directkg"
-version = "0.0.0.dev1"
-description = "Independent Python library and CLI for transforming supported OntoUML models into domain-oriented RDF/OWL ontologies (under development)."
+version = "1.0.0"
+description = "Independent Python library and CLI for transforming supported OntoUML models into domain-oriented RDF/OWL ontologies."
 readme = "README.md"
 requires-python = ">=3.12"
 license = "Apache-2.0"
@@ -28,10 +28,17 @@ keywords = [
 ]
 
 classifiers = [
+    "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
+    "Operating System :: MacOS :: MacOS X",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering",
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]

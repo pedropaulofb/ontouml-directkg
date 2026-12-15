@@ -18,7 +18,7 @@ An integrator prepares a [supported JSON file](../reference/input.md), supplies 
 
     Before each `deliver()` or `export_diagnostics()` call, choose destinations that cannot overwrite, replace or damage the supplied source JSON or explicitly supplied `metadata.yaml`. This includes the automatically derived active sidecar path (`<output-stem>.provenance.ttl`). The caller remains responsible even when performing these operations later, when the inputs are missing or unreadable, or when exporting diagnostics after conversion aborts. Unsafe destinations can cause irreversible data loss; neither a successful conversion nor delivery guarantees input preservation. See [Preserve your input files](../reference/output.md#preserve-your-input-files).
 
-After the [source installation](../getting-started.md#installation-status), keep the installation environment active. In a separate working directory outside the repository checkout, download [classes-and-attributes.json](../examples/files/classes-and-attributes.json) and save it as `classes-and-attributes.json`, or reuse the file from [First conversion](../getting-started.md#first-conversion). Run this code with that directory as the working directory:
+After [installing DirectKG](../getting-started.md#installation-status), keep the installation environment active. In a separate working directory outside the repository checkout, download [classes-and-attributes.json](../examples/files/classes-and-attributes.json) and save it as `classes-and-attributes.json`, or reuse the file from [First conversion](../getting-started.md#first-conversion). Run this code with that directory as the working directory:
 
 ```python
 from ontouml_directkg import convert

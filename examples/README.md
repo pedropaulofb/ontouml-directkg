@@ -29,9 +29,9 @@ Each model directory follows a consistent layout:
 
 ## Reproducing the executions
 
-Run the commands documented in each package from the repository root with the installed `ontouml-directkg` executable. From a source checkout, you can also use `PYTHONPATH=src python -m ontouml_directkg`.
+The captured outputs document executions of development builds (`0.0.0.dev1`). The [pre-release refresh record](../documentation/verification/pre-release-example-refresh/comparison-report.md) and [qualified data-cardinality verification](../documentation/verification/qualified-data-cardinalities.md) identify the exact revisions used. To try the same configurations with version `1.0.0`, follow [Getting started](https://pedropaulofb.github.io/ontouml-directkg/getting-started/#installation-status) and use the example files from the `v1.0.0` checkout. Run the package commands from the repository root with the chosen version active. From a matching source checkout, you can also replace `ontouml-directkg` with `PYTHONPATH=src python -m ontouml_directkg`.
 
-When reproducing conversions, always direct `--output` and `--diagnostics-file` to non-colliding paths (for example, under a temporary directory) so that you do not overwrite files under `input/` or the captured reference outputs. Compare RDF graphs independently of blank-node labels and statement order. Sidecars record execution-specific values, including the activity identifier and timestamp. The output-file digest can vary with the serialized Turtle bytes.
+Before running a command, create its output directories or substitute paths in an existing temporary directory. Choose distinct destinations for the ontology, its derived provenance sidecar, and diagnostics so that none can overwrite files under `input/` or the captured outputs. Compare RDF graphs independently of blank-node labels and statement order. Sidecars record execution-specific values, including the activity identifier and timestamp. The output-file digest can vary with the serialized Turtle bytes.
 
 ## Scope and boundaries
 

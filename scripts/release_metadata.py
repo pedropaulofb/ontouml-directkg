@@ -312,21 +312,15 @@ def check_public(root, texts, cff, release, *, ready):
                         f"{path}: release-specific software citation guidance missing")
             require(release in pid_doc, "PID reference: release-specific citation guidance missing")
             for path in (README, START):
-                # The immutable package description must not promise a PyPI
-                # installation before publication. Check the designated command
-                # and the preceding conditional guidance; review prose at G08.
+                # Check the installation commands. G08 covers release-documentation wording.
                 commands = [match for match in re.finditer(
                     r'(?m)^(?:python -m )?pip install ["\x27]?(?P<name>[A-Za-z0-9._-]+)'
                     r'(?:==(?P<version>[0-9.]+))?["\x27]?[ \t]*$', texts[path]) if match["name"] != "."]
-                require(commands, f"{path}: conditional PyPI installation command missing")
+                require(commands, f"{path}: PyPI installation command missing")
                 for command in commands:
                     require(canonicalize_name(command["name"]) == "ontouml-directkg"
                             and command["version"] in (None, cff["version"]),
                             f"{path}: PyPI installation command does not match package/version")
-                    preceding = texts[path][max(0, command.start() - 600):command.start()]
-                    require(re.search(r"\b(?:once|after|when)\b[^.\n]{0,150}\b(?:published|publication|available)\b",
-                                      preceding, re.I),
-                            f"{path}: PyPI command requires conditional pre-publication guidance")
 
 
 def check_maturity_badge(readme, release, *, ready):

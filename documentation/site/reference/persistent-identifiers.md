@@ -30,8 +30,8 @@ These are **project and vocabulary PIDs**. They are different from the ontology 
 The registered software PIDs serve three distinct roles:
 
 - **Software project PID (`https://w3id.org/directkg/`):** Identifies the OntoUML DirectKG software project as a whole across versions, matching the project identifier in [`CITATION.cff`](https://github.com/pedropaulofb/ontouml-directkg/blob/main/CITATION.cff). Use it to refer to the software project generally rather than to a specific release.
-- **Version-specific release PID pattern (`https://w3id.org/directkg/releases/vX.Y.Z`):** Configured to redirect to the corresponding GitHub release tag (`https://github.com/pedropaulofb/ontouml-directkg/releases/tag/vX.Y.Z`) for a published numeric `X.Y.Z` release. Use the version-specific release PID when citing a specific published software release for reproducibility. Because this is a registered URL pattern rather than evidence of publication, do not present an unpublished release identifier as an available artifact. While OntoUML DirectKG is under development and no numbered software release has been published yet, record the exact development version and Git revision (commit hash) used, as instructed in `CITATION.cff`.
-- **Mutable latest-release PID (`https://w3id.org/directkg/releases/latest`):** Configured to redirect to the latest published GitHub release. Because its target changes whenever a newer release is published, use it for general navigation once a release is available rather than as a version-specific software citation or reproducibility reference.
+- **Version-specific release PID pattern (`https://w3id.org/directkg/releases/vX.Y.Z`):** Configured to redirect to the corresponding GitHub release tag (`https://github.com/pedropaulofb/ontouml-directkg/releases/tag/vX.Y.Z`). Cite version `1.0.0` using [`https://w3id.org/directkg/releases/v1.0.0`](https://w3id.org/directkg/releases/v1.0.0). The route can be registered before its destination is available. If you used a development snapshot, record the exact version and Git revision.
+- **Mutable latest-release PID (`https://w3id.org/directkg/releases/latest`):** Configured to redirect to the latest published GitHub release. Use this PID for general navigation. For citation or reproducibility, use the version-specific PID because the latest-release target changes with each published release.
 
 These software PIDs are distinct from the independently versioned DKGM Vocabulary PIDs (`https://w3id.org/directkg/vocab/dkgm` for the current ontology identity and `https://w3id.org/directkg/vocab/dkgm/X.Y.Z`, without a `v` prefix, for a specific vocabulary release). See [Citing OntoUML DirectKG](../index.md#citing-ontouml-directkg) for software citation guidance and [Mereology and DKGM](../mapping/mereology.md#canonical-vocabulary-and-import) for independent DKGM Vocabulary citation guidance.
 
@@ -71,16 +71,17 @@ PID paths in these tables are relative to `https://w3id.org/directkg`. Destinati
 | `/vocab/dkgm/X.Y.Z/docs` | Version-specific HTML documentation | `SITE/vocabulary/versioned/dkgm-vocabulary-vX.Y.Z.html` | 302 | Versioned document |
 | `/vocab/dkgm/X.Y.Z/spec` | Alternative version-specific HTML alias | `SITE/vocabulary/versioned/dkgm-vocabulary-vX.Y.Z.html` | 302 | Same document as `/docs` |
 
-The registered paths for GitHub releases include `vX.Y.Z`; vocabulary version paths use `X.Y.Z` **without** the `v`. The versioned vocabulary sources are **0.1.0**, **0.1.1**, **0.1.2**, **0.1.3** and **0.1.4**. The highest release, 0.1.4, becomes current through the vocabulary publication process; the patterns alone do not establish that releases or packages have been deployed.
+The registered paths for GitHub releases include `vX.Y.Z`; vocabulary version paths use `X.Y.Z` **without** the `v`. The versioned vocabulary sources are **0.1.0**, **0.1.1**, **0.1.2**, **0.1.3**, **0.1.4** and **0.1.5**. DKGM Vocabulary 0.1.5 is the current independently published vocabulary release.
 
 ## Vocabulary ontology and term IRIs
 
-The [current DKGM Turtle artifact](https://github.com/pedropaulofb/ontouml-directkg/blob/main/vocabulary/latest/dkgm-vocabulary.ttl) declares the following after promotion of the 0.1.4 release:
+The [current DKGM Turtle artifact](https://github.com/pedropaulofb/ontouml-directkg/blob/main/vocabulary/latest/dkgm-vocabulary.ttl) declares the following:
 
 | Kind | IRI | Meaning |
 | --- | --- | --- |
 | Ontology identity | `https://w3id.org/directkg/vocab/dkgm` | Current DKGM ontology |
-| Current `owl:versionIRI` | `https://w3id.org/directkg/vocab/dkgm/0.1.4` | Version 0.1.4 after publication |
+| Current `owl:versionIRI` | `https://w3id.org/directkg/vocab/dkgm/0.1.5` | Annotation-property declarations in version 0.1.5 |
+| Earlier `owl:versionIRI` | `https://w3id.org/directkg/vocab/dkgm/0.1.4` | Descriptive-metadata version 0.1.4 |
 | Earlier `owl:versionIRI` | `https://w3id.org/directkg/vocab/dkgm/0.1.3` | Descriptive-metadata version 0.1.3 |
 | Earlier `owl:versionIRI` | `https://w3id.org/directkg/vocab/dkgm/0.1.2` | Citation-only version 0.1.2 |
 | Earlier `owl:versionIRI` | `https://w3id.org/directkg/vocab/dkgm/0.1.1` | Corrected version 0.1.1 |
