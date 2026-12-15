@@ -2,6 +2,8 @@
 
 [![License: Apache-2.0](https://img.shields.io/github/license/pedropaulofb/ontouml-directkg?style=flat-square)](https://github.com/pedropaulofb/ontouml-directkg/blob/main/LICENSE)
 [![Project stage: Production/Stable](https://img.shields.io/badge/status-Production%2FStable-brightgreen?style=flat-square)](https://github.com/pedropaulofb/ontouml-directkg/blob/main/documentation/site/getting-started.md)
+[![PyPI: latest published version](https://img.shields.io/pypi/v/ontouml-directkg?label=PyPI&style=flat-square)](https://pypi.org/project/ontouml-directkg/)
+[![Zenodo Concept DOI: 10.5281/zenodo.25256682](https://img.shields.io/static/v1?label=DOI&message=10.5281%2Fzenodo.25256682&color=blue&style=flat-square)](https://doi.org/10.5281/zenodo.25256682)
 [![Documentation: online](https://img.shields.io/badge/docs-online-blue?style=flat-square)](https://w3id.org/directkg/docs)
 [![Tested Python versions: 3.12, 3.13 and 3.14](https://img.shields.io/badge/Python%20tested-3.12%2C%203.13%2C%203.14-blue?style=flat-square)](https://github.com/pedropaulofb/ontouml-directkg/blob/main/README.md#getting-started-with-the-current-repository)
 [![Tested operating systems: Ubuntu 24.04 x64, Windows Server 2025 x64 and macOS 15 ARM64](https://img.shields.io/badge/OS%20tested-Ubuntu%2024.04%20x64%2C%20Windows%20Server%202025%20x64%2C%20macOS%2015%20ARM64-blue?style=flat-square)](https://github.com/pedropaulofb/ontouml-directkg/actions/runs/47452340998)
