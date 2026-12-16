@@ -1935,4 +1935,3 @@ def test_categorizer_malformed_order_omits_only_order_and_preserves_higher_order
     unions = [node for node in graph.objects(BASE.cBase, RDFS.subClassOf) if isinstance(node, BNode)]
     assert len(unions) == 1
     assert set(rdf_list(graph, one_object(graph, unions[0], OWL.unionOf))) == {BASE.cOne, BASE.cTwo}
-

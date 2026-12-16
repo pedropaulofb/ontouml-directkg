@@ -653,4 +653,3 @@ def test_multilingual_selector_excludes_invalid_language_string_entries_and_fall
         else:
             assert any(d.kind == "generic_id_fallback" and d.severity == "WARNING" and identifier in d.identified_sources
                        for d in result.diagnostics)
-

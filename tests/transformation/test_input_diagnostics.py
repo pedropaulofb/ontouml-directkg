@@ -4137,5 +4137,3 @@ def test_malformed_enumeration_value_type_json_diagnostics_export_contract(
     ]
     assert matching, payload["diagnostics"]
     assert all(source_loc["element_type"] is None for source_loc in matching)
-
-
