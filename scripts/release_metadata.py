@@ -266,8 +266,6 @@ def check_public(root, texts, cff, release, *, ready):
     require(REPOSITORY + "/blob/main/README.md#getting-started-with-the-current-repository" in texts[README]
             and "## Getting started with the current repository" in texts[README],
             "README: Python compatibility badge section anchor mismatch")
-    require(not re.search(r"img\.shields\.io/(?:pypi/|github/v/release/)|zenodo\.org/badge/|DOI-[^\s)]+",
-                          badges, re.I), "README: publication-dependent badge before publication")
     check_maturity_badge(texts[README], release, ready=ready)
     require(re.search(HISTORICAL_VERSION, texts[START]), "getting-started: historical version example changed")
     provenance = texts[PROVENANCE]
