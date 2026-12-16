@@ -3,8 +3,8 @@
 Covers WP04 metadata authority synchronization, development and release-candidate
 validation, synchronization idempotence, preservation of historical and DKGM
 metadata, CFF 1.2.0 schema/version/PID consistency, F1 maturity-badge and F2
-PID-inventory regressions, fail-closed zero-mutation rejections, and protection
-against modifying tagged releases.
+PID-inventory regressions, publication-badge acceptance, fail-closed
+zero-mutation rejections, and protection against modifying tagged releases.
 
 All tests execute against disposable copies in pytest-managed temporary
 directories and never mutate maintained repository metadata, create public tags,
@@ -1429,14 +1429,10 @@ def test_release_metadata_cff_schema_version_and_pid_consistency(tmp_path, case,
         pytest.param("relative_badge_destination_link", "release_validate", "expected exactly one designated maturity badge", id="relative_badge_destination_link"),
         pytest.param("release_validate_retains_dev_badge", "release_validate", "maturity badge does not match", id="release_validate_retains_dev_badge"),
         pytest.param("sync_rejects_mismatched_alt_and_image", "release_sync", "image value disagrees with alternative text", id="sync_rejects_mismatched_alt_and_image"),
-        pytest.param("premature_pypi_badge", "release_validate", "publication-dependent badge before publication", id="premature_pypi_badge"),
-        pytest.param("premature_github_release_badge", "release_validate", "publication-dependent badge before publication", id="premature_github_release_badge"),
-        pytest.param("premature_zenodo_badge", "release_validate", "publication-dependent badge before publication", id="premature_zenodo_badge"),
-        pytest.param("premature_doi_badge", "release_validate", "publication-dependent badge before publication", id="premature_doi_badge"),
     ],
 )
 def test_release_metadata_f1_maturity_badge_regression(tmp_path, case, mode, match):
-    """Regression suite for F1: reject every maturity-badge and premature-badge bypass without mutation.
+    """Reject invalid maturity badges without mutation.
 
     Rules: WP04 (compatibility/maturity badges), WP06 G06/G08, REL-02 (#16 F1 acceptance).
     """
@@ -1501,30 +1497,6 @@ def test_release_metadata_f1_maturity_badge_regression(tmp_path, case, mode, mat
             _DEV_BADGE,
             _DEV_BADGE.replace("status-development%20implementation-blue", "status-Production%2FStable-brightgreen"),
         )
-    elif case == "premature_pypi_badge":
-        readme = _replace_once(
-            readme,
-            _STABLE_BADGE,
-            _STABLE_BADGE + "\n[![PyPI](https://img.shields.io/pypi/v/ontouml-directkg)](https://w3id.org/directkg/pypi)",
-        )
-    elif case == "premature_github_release_badge":
-        readme = _replace_once(
-            readme,
-            _STABLE_BADGE,
-            _STABLE_BADGE + "\n[![Release](https://img.shields.io/github/v/release/pedropaulofb/ontouml-directkg)](https://w3id.org/directkg/releases/latest)",
-        )
-    elif case == "premature_zenodo_badge":
-        readme = _replace_once(
-            readme,
-            _STABLE_BADGE,
-            _STABLE_BADGE + "\n[![Zenodo](https://zenodo.org/badge/123456.svg)](https://zenodo.org/record/123456)",
-        )
-    elif case == "premature_doi_badge":
-        readme = _replace_once(
-            readme,
-            _STABLE_BADGE,
-            _STABLE_BADGE + "\n[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.1-blue)](https://doi.org/10.5281/zenodo.1)",
-        )
 
     _write_utf8(root, "README.md", readme)
     _assert_run_fails_without_mutation(root, command, tag=tag, routes=routes, match=match)
@@ -1552,6 +1524,71 @@ def test_release_metadata_f1_maturity_badge_valid_variants(tmp_path):
     _write_utf8(sync_root, "README.md", _replace_once(_read_utf8(sync_root, "README.md"), _DEV_BADGE, _STABLE_BADGE))
     rm.run(sync_root.resolve(), "sync", tag="v1.0.0", routes=_routes_path(), tagged=False)
     assert _STABLE_BADGE in _read_utf8(sync_root, "README.md")
+
+
+@pytest.mark.parametrize(
+    "release_candidate",
+    [pytest.param(False, id="development"), pytest.param(True, id="release_candidate")],
+)
+@pytest.mark.parametrize(
+    "badge",
+    [
+        pytest.param(
+            "[![PyPI: latest published version]"
+            "(https://img.shields.io/pypi/v/ontouml-directkg?label=PyPI&style=flat-square)]"
+            "(https://pypi.org/project/ontouml-directkg/)",
+            id="pypi_pr70",
+        ),
+        pytest.param(
+            "[![Release](https://img.shields.io/github/v/release/pedropaulofb/ontouml-directkg)]"
+            "(https://w3id.org/directkg/releases/latest)",
+            id="github_release",
+        ),
+        pytest.param(
+            "[![Zenodo](https://zenodo.org/badge/DOI/10.5281/zenodo.25256682.svg)]"
+            "(https://doi.org/10.5281/zenodo.25256682)",
+            id="zenodo",
+        ),
+        pytest.param(
+            "[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25256682-blue)]"
+            "(https://doi.org/10.5281/zenodo.25256682)",
+            id="shields_doi",
+        ),
+        pytest.param(
+            "[![Zenodo Concept DOI: 10.5281/zenodo.25256682]"
+            "(https://img.shields.io/static/v1?label=DOI&message=10.5281%2Fzenodo.25256682"
+            "&color=blue&style=flat-square)](https://doi.org/10.5281/zenodo.25256682)",
+            id="shields_doi_pr70",
+        ),
+    ],
+)
+def test_release_metadata_accepts_publication_badges_read_only(tmp_path, release_candidate, badge):
+    """Accept publication badges during development and release-candidate validation.
+
+    Rules: Owner decision under #44 / PR #70 superseding the first-publication badge
+    prohibition, WP04 (read-only metadata validation), WP06 G06/G08, REL-02 (#16).
+    """
+    root = _copy_disposable_tree(tmp_path / "source")
+    args = ["validate", "--root", str(root)]
+    if release_candidate:
+        _prepare_release_candidate(root, "1.1.0")
+        args += ["--tag", "v1.1.0", "--routes", str(_routes_path())]
+        maturity_badge = _STABLE_BADGE
+        expected_summary = "Software version: 1.1.0; expected tag: v1.1.0"
+    else:
+        maturity_badge = _DEV_BADGE
+        expected_summary = "Software version: 0.0.0.dev1; expected tag: none (development)"
+
+    readme = _read_utf8(root, "README.md")
+    _write_utf8(root, "README.md", _replace_once(readme, maturity_badge, f"{maturity_badge}\n{badge}"))
+    before = _snapshot_files(root)
+
+    proc = _run_cli(args)
+
+    assert _snapshot_files(root) == before
+    assert proc.returncode == 0, proc.stderr
+    assert "Source metadata validated (read-only)" in proc.stdout
+    assert expected_summary in proc.stdout
 
 
 # ---------------------------------------------------------------------------
