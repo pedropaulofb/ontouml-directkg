@@ -1982,4 +1982,3 @@ def test_class_malformed_order_omits_only_order_and_preserves_class_and_siblings
     for sibling_kind in ("abstractness", "derived_status", "extensionality"):
         assert any(d.kind == sibling_kind and d.severity == "INFO" and "cOrg" in d.identified_sources
                    for d in result.diagnostics), (sibling_kind, result.diagnostics)
-
