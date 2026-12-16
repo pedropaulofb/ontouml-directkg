@@ -775,4 +775,3 @@ def test_datatype_relation_source_end_role_carrier_recovery_and_warning(
         assert role_warnings and all(d.severity == 'WARNING' for d in role_warnings)
     else:
         assert not role_warnings
-
