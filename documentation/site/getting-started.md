@@ -45,7 +45,7 @@ The command requires the concrete input file. It writes the ontology as Turtle a
 
 ## Inspecting the result
 
-The captured results provide a reference for inspecting your output.
+Use the captured results from OntoUML DirectKG `1.0.0` to check your output.
 
 - The conversion completed with exit code `0` and outcome `completed`.
 - `example.ttl` contained **20 triples**. All **10 triples** in the downloadable illustrative excerpt were present.

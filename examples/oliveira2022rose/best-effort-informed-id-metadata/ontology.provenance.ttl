@@ -32,18 +32,23 @@ prov:Activity a <http://www.w3.org/2002/07/owl#Class> .
 
 prov:SoftwareAgent a <http://www.w3.org/2002/07/owl#Class> .
 
-<https://example.org/directkg/examples/oliveira2022rose> prov:wasGeneratedBy <urn:uuid:7253e868-15d7-41cd-83b5-257be929a50d> .
+<https://example.org/directkg/examples/oliveira2022rose> prov:wasGeneratedBy <urn:uuid:6becad88-c26a-4537-bf35-0857ea0fb765> .
 
 <https://github.com/pedropaulofb/ontouml-directkg> a prov:SoftwareAgent,
         schema:SoftwareApplication ;
     schema:name "OntoUML DirectKG" ;
-    schema:softwareVersion "0.0.0.dev1" .
+    schema:softwareVersion "1.0.0" .
 
 schema:SoftwareApplication a <http://www.w3.org/2002/07/owl#Class> .
 
-<urn:uuid:7253e868-15d7-41cd-83b5-257be929a50d> a prov:Activity ;
-    prov:endedAtTime "2026-12-14T21:18:10.426251+00:00"^^xsd:dateTime ;
+<urn:uuid:6becad88-c26a-4537-bf35-0857ea0fb765> a prov:Activity ;
+    prov:endedAtTime "2026-12-17T15:46:38.006325+00:00"^^xsd:dateTime ;
     prov:used [ a prov:Entity ;
+            dcterms:format "application/yaml" ;
+            spdx:checksum [ a spdx:Checksum ;
+                    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+                    spdx:checksumValue "26500ac5dd353c8d2539b38db641a084c04af0a2fc6897b9ca50df0229806408"^^xsd:hexBinary ] ],
+        [ a prov:Entity ;
             dcterms:format "application/yaml" ;
             prov:value """base_iri: https://example.org/directkg/examples/oliveira2022rose#
 dkgm_vocabulary: import
@@ -62,11 +67,6 @@ stereotype_policy: allow-custom
 stereotype_relation_naming: true
 """ ],
         [ a prov:Entity ;
-            dcterms:format "application/yaml" ;
-            spdx:checksum [ a spdx:Checksum ;
-                    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
-                    spdx:checksumValue "26500ac5dd353c8d2539b38db641a084c04af0a2fc6897b9ca50df0229806408"^^xsd:hexBinary ] ],
-        [ a prov:Entity ;
             dcterms:format "application/json" ;
             spdx:checksum [ a spdx:Checksum ;
                     spdx:algorithm spdx:checksumAlgorithm_sha256 ;
@@ -82,7 +82,7 @@ prov:Entity a <http://www.w3.org/2002/07/owl#Class> .
     dcterms:isFormatOf <https://example.org/directkg/examples/oliveira2022rose> ;
     spdx:checksum [ a spdx:Checksum ;
             spdx:algorithm spdx:checksumAlgorithm_sha256 ;
-            spdx:checksumValue "659d1511904402dd41e493cfcd72a86273eef49e9074d32b1134a21b50c72e1c"^^xsd:hexBinary ] ;
-    prov:wasGeneratedBy <urn:uuid:7253e868-15d7-41cd-83b5-257be929a50d> ;
+            spdx:checksumValue "8aac829cfb93a50d0a9e618d24e9bd41910297b4e92fbdfbd975c96f2e231542"^^xsd:hexBinary ] ;
+    prov:wasGeneratedBy <urn:uuid:6becad88-c26a-4537-bf35-0857ea0fb765> ;
     schema:name "ontology.ttl" .
 

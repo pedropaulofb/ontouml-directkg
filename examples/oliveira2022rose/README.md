@@ -1,6 +1,6 @@
 # ROSE — Ontology of Security from a Risk Treatment Perspective
 
-This result package documents OntoUML DirectKG (`ontouml-directkg` `0.0.0.dev1`) executions on **ROSE (Reference Ontology for Security Engineering / Ontology of Security from a Risk Treatment Perspective)**, a core OntoUML model covering risk, value, security, and safety. It retains the unmodified source JSON export, the OntoUML/UFO Catalog `metadata.yaml` file, three actual CLI executions (one baseline and two targeted supplementary runs), and all delivered artifacts.
+This result package documents the published OntoUML DirectKG `1.0.0` package executions on **ROSE (Reference Ontology for Security Engineering / Ontology of Security from a Risk Treatment Perspective)**, a core OntoUML model covering risk, value, security, and safety. It retains the unmodified source JSON export, the OntoUML/UFO Catalog `metadata.yaml` file, three actual CLI executions (one baseline and two targeted supplementary runs), and all delivered artifacts.
 
 ## Source model, attribution, and licensing
 
@@ -30,7 +30,7 @@ All runs use `--base-iri https://example.org/directkg/examples/oliveira2022rose#
 
 ## Reproducible CLI invocations
 
-Follow the [execution instructions](../README.md#reproducing-the-executions) to reproduce the `0.0.0.dev1` runs or try the same configuration with version `1.0.0`. Run the commands from the repository root. Choose output paths that do not overwrite `input/ontology.json` or `input/metadata.yaml`.
+Run the commands from the repository root with the published package installed. Choose output paths that do not overwrite `input/ontology.json` or `input/metadata.yaml`. [Execution instructions](../README.md#reproducing-the-executions)
 
 ### Baseline (aborted)
 

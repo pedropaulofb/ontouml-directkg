@@ -32,25 +32,20 @@ prov:Activity a <http://www.w3.org/2002/07/owl#Class> .
 
 prov:SoftwareAgent a <http://www.w3.org/2002/07/owl#Class> .
 
-<https://example.org/directkg/examples/barcelos2024resiliont> prov:wasGeneratedBy <urn:uuid:182bc103-1eda-4aa0-ba27-7ba69c6e2dc2> .
+<https://example.org/directkg/examples/barcelos2024resiliont> prov:wasGeneratedBy <urn:uuid:cc3440c1-f836-4ede-b952-d57485fcd7c1> .
 
 <https://github.com/pedropaulofb/ontouml-directkg> a prov:SoftwareAgent,
         schema:SoftwareApplication ;
     schema:name "OntoUML DirectKG" ;
-    schema:softwareVersion "0.0.0.dev1" .
+    schema:softwareVersion "1.0.0" .
 
 schema:SoftwareApplication a <http://www.w3.org/2002/07/owl#Class> .
 
 spdx:Checksum a <http://www.w3.org/2002/07/owl#Class> .
 
-<urn:uuid:182bc103-1eda-4aa0-ba27-7ba69c6e2dc2> a prov:Activity ;
-    prov:endedAtTime "2026-12-14T21:18:09.193160+00:00"^^xsd:dateTime ;
+<urn:uuid:cc3440c1-f836-4ede-b952-d57485fcd7c1> a prov:Activity ;
+    prov:endedAtTime "2026-12-17T15:46:36.943641+00:00"^^xsd:dateTime ;
     prov:used [ a prov:Entity ;
-            dcterms:format "application/json" ;
-            spdx:checksum [ a spdx:Checksum ;
-                    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
-                    spdx:checksumValue "bc8c3e99670dfea5b504f2cb609ae0414bfd03eea866de30c283217b85e5c93e"^^xsd:hexBinary ] ],
-        [ a prov:Entity ;
             dcterms:format "application/yaml" ;
             prov:value """base_iri: https://example.org/directkg/examples/barcelos2024resiliont#
 dkgm_vocabulary: import
@@ -67,7 +62,12 @@ provenance: sidecar
 relation_labels: source-only
 stereotype_policy: allow-custom
 stereotype_relation_naming: true
-""" ] ;
+""" ],
+        [ a prov:Entity ;
+            dcterms:format "application/json" ;
+            spdx:checksum [ a spdx:Checksum ;
+                    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+                    spdx:checksumValue "bc8c3e99670dfea5b504f2cb609ae0414bfd03eea866de30c283217b85e5c93e"^^xsd:hexBinary ] ] ;
     prov:wasAssociatedWith <https://github.com/pedropaulofb/ontouml-directkg> .
 
 prov:Entity a <http://www.w3.org/2002/07/owl#Class> .
@@ -77,7 +77,7 @@ prov:Entity a <http://www.w3.org/2002/07/owl#Class> .
     dcterms:isFormatOf <https://example.org/directkg/examples/barcelos2024resiliont> ;
     spdx:checksum [ a spdx:Checksum ;
             spdx:algorithm spdx:checksumAlgorithm_sha256 ;
-            spdx:checksumValue "c950da3886c338cba44e0166e855ed944095fc37a3a72d197885b97dc8c12971"^^xsd:hexBinary ] ;
-    prov:wasGeneratedBy <urn:uuid:182bc103-1eda-4aa0-ba27-7ba69c6e2dc2> ;
+            spdx:checksumValue "ebee669670dfe6166947c69ad5e50fb773d4baef02171f3a4715ee1085ca9558"^^xsd:hexBinary ] ;
+    prov:wasGeneratedBy <urn:uuid:cc3440c1-f836-4ede-b952-d57485fcd7c1> ;
     schema:name "ontology.ttl" .
 

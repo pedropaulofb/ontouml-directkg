@@ -1,6 +1,6 @@
 # Sex and Gender — Health-RI Ontology extract
 
-This result package documents OntoUML DirectKG (`ontouml-directkg` `0.0.0.dev1`) executions on **Health-RI Semantic Interoperability Initiative's Sex and Gender Model**, a domain OntoUML model covering sex axes and outcomes, gender contexts, outcomes, and modalities, and the shared sex-gender outcome layer. It retains the unmodified source JSON export, two actual CLI executions (one baseline and one targeted supplementary run), and all delivered artifacts.
+This result package documents the published OntoUML DirectKG `1.0.0` package executions on **Health-RI Semantic Interoperability Initiative's Sex and Gender Model**, a domain OntoUML model covering sex axes and outcomes, gender contexts, outcomes, and modalities, and the shared sex-gender outcome layer. It retains the unmodified source JSON export, two actual CLI executions (one baseline and one targeted supplementary run), and all delivered artifacts.
 
 ## Source model, attribution, and licensing
 
@@ -26,7 +26,7 @@ Both runs use `--base-iri https://example.org/directkg/examples/barcelos2026sex-
 
 ## Reproducible CLI invocations
 
-Follow the [execution instructions](../README.md#reproducing-the-executions) to reproduce the `0.0.0.dev1` runs or try the same configuration with version `1.0.0`. Run the commands from the repository root. Choose output paths that do not overwrite `input/ontology.json`.
+Run the commands from the repository root with the published package installed. Choose output paths that do not overwrite `input/ontology.json`. [Execution instructions](../README.md#reproducing-the-executions)
 
 ### Baseline (completed)
 
@@ -64,7 +64,7 @@ Both executions completed (exit code `0`) and delivered 4,497-triple ontologies 
   - *Baseline:* Unnamed stereotyped relations receive stereotype-derived IRIs (for example, `componentOf` relation `j7vxuemGAqAEHBpO` maps to `:componentOf_Person`), while unnamed relations without a target role or stereotype name fall back to endpoint synthesis with `WARNING:RELATION_NAMING` (45 warnings).
   - *Supplementary (`--no-stereotype-relation-naming`):* Disabling stereotype-derived naming shifts those relations to endpoint-synthesized IRIs (for example, `j7vxuemGAqAEHBpO` shifts from `:componentOf_Person` to `:person_visual_Sex_Characteristic`) and raises `WARNING:RELATION_NAMING` from 45 to 57 (+12 warnings).
 
-Each captured `0.0.0.dev1` ontology contains 149 qualified object restrictions, four qualified data restrictions (on primitive-valued `xsd:string` or `xsd:int` attributes, each using `owl:qualifiedCardinality` with `owl:onDataRange` matching its global `rdfs:range`), three unqualified data restrictions (on untyped `propertyType: null` attributes, retaining `owl:cardinality` with no range or qualifier), and 149 source descriptions under the locally declared `dcterms:description`. The two 45-triple sidecars each contain 17 execution-provenance declarations. The baseline OWL 2 DL check resolved the import to [DKGM Vocabulary 0.1.4](https://w3id.org/directkg/vocab/dkgm/0.1.4) and attributed its findings to that vocabulary. The check reported no findings for the supplementary graph, which omits the import.
+Each captured ontology contains 149 qualified object restrictions, four qualified data restrictions (on primitive-valued `xsd:string` or `xsd:int` attributes, each using `owl:qualifiedCardinality` with `owl:onDataRange` matching its global `rdfs:range`), three unqualified data restrictions (on untyped `propertyType: null` attributes, retaining `owl:cardinality` with no range or qualifier), and 149 source descriptions under the locally declared `dcterms:description`. The two 45-triple sidecars each contain 17 execution-provenance declarations. The OWL 2 DL profile check reported zero findings for the baseline with its import resolved to [DKGM Vocabulary 0.1.5](https://w3id.org/directkg/vocab/dkgm/0.1.5), and for the supplementary graph, which omits the import. These checks cover OWL 2 DL syntax and global restrictions for the tested graphs.
 
 ## Diagnostics and limitations
 

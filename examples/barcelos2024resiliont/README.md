@@ -1,6 +1,6 @@
 # ResiliOnt — Resilience Core Ontology
 
-This result package documents OntoUML DirectKG (`ontouml-directkg` `0.0.0.dev1`) executions on **ResiliOnt (Resilience Core Ontology)**, a core OntoUML model of resilience and risk. It retains the unmodified source JSON export, three actual CLI executions (one baseline and two targeted supplementary runs), and all delivered artifacts.
+This result package documents the published OntoUML DirectKG `1.0.0` package executions on **ResiliOnt (Resilience Core Ontology)**, a core OntoUML model of resilience and risk. It retains the unmodified source JSON export, three actual CLI executions (one baseline and two targeted supplementary runs), and all delivered artifacts.
 
 ## Source model, attribution, and licensing
 
@@ -31,7 +31,7 @@ All runs use `--base-iri https://example.org/directkg/examples/barcelos2024resil
 
 ## Reproducible CLI invocations
 
-Follow the [execution instructions](../README.md#reproducing-the-executions) to reproduce the `0.0.0.dev1` runs or try the same configuration with version `1.0.0`. Run the commands from the repository root. Choose output paths that do not overwrite `input/ontology.json`.
+Run the commands from the repository root with the published package installed. Choose output paths that do not overwrite `input/ontology.json`. [Execution instructions](../README.md#reproducing-the-executions)
 
 ### Baseline (aborted)
 
