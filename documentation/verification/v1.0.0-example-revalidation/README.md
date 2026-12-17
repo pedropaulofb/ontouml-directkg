@@ -61,6 +61,8 @@ The [v1.0.0 coverage matrix](coverage-matrix.csv) uses the same 131 D05 case ide
 | Not exercised | 0 within the selected evaluation plan |
 | Unavailable | 50 under the original eligibility and input scope |
 
+H05 verifies the omission and diagnostic required by DK-INS-01–03. In isolated copies of the Sex and Gender baseline input, the published wheel produced an isomorphic graph after removal of declaration `MwLMwjmGAqAEHDlg` and dropped the declaration’s discard warning. With the declaration retained and the categorizer unset on generalization set `KNiBg.mGAqAEHA.y`, the warning persisted and `:Sex rdf:type :Sex_Axis` was absent. The categorizer supplies that classification. Separately, removing all explicit instantiation declarations from each Sex and Gender configuration and the ResiliOnt best-effort configuration left each captured graph isomorphic and removed the corresponding seven or four warnings. These controls support the existing H05 verified disposition and coverage total.
+
 The unavailable rows preserve the original gap rationale. This assignment reused the accepted selection, with no new catalog screening. The 81 verified cases include expected omissions, recovery, and rejected inputs where the actual behavior matched the specification. This count concerns the sampled cases and configurations. No substantive transformation defect was observed in the revalidation.
 
 ## Reviewer evidence
