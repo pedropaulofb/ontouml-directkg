@@ -26,6 +26,8 @@ Following independent acceptance of the `#67` production implementation at [`fa0
 
 ## Post-implementation example regeneration and verification results
 
+**Historical development evidence.** The current canonical captures are documented in the [v1.0.0 revalidation](v1.0.0-example-revalidation/README.md). The captures discussed below are available at [the post-#67 publication revision](https://github.com/pedropaulofb/ontouml-directkg/tree/4567ccd69b4e0e591b9c23023ee79031e06a23fc/examples).
+
 ### Execution environment and baselines
 
 | Field | Verified value |

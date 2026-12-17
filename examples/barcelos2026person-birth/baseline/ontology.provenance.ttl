@@ -32,19 +32,19 @@ prov:Activity a <http://www.w3.org/2002/07/owl#Class> .
 
 prov:SoftwareAgent a <http://www.w3.org/2002/07/owl#Class> .
 
-<https://example.org/directkg/examples/barcelos2026person-birth> prov:wasGeneratedBy <urn:uuid:180ae8e5-b88d-40df-915a-dcb7772012b1> .
+<https://example.org/directkg/examples/barcelos2026person-birth> prov:wasGeneratedBy <urn:uuid:50fb9bf7-a059-4357-b9f1-b85f4f72c33b> .
 
 <https://github.com/pedropaulofb/ontouml-directkg> a prov:SoftwareAgent,
         schema:SoftwareApplication ;
     schema:name "OntoUML DirectKG" ;
-    schema:softwareVersion "0.0.0.dev1" .
+    schema:softwareVersion "1.0.0" .
 
 schema:SoftwareApplication a <http://www.w3.org/2002/07/owl#Class> .
 
 spdx:Checksum a <http://www.w3.org/2002/07/owl#Class> .
 
-<urn:uuid:180ae8e5-b88d-40df-915a-dcb7772012b1> a prov:Activity ;
-    prov:endedAtTime "2026-12-14T21:18:11.255417+00:00"^^xsd:dateTime ;
+<urn:uuid:50fb9bf7-a059-4357-b9f1-b85f4f72c33b> a prov:Activity ;
+    prov:endedAtTime "2026-12-17T15:46:38.730508+00:00"^^xsd:dateTime ;
     prov:used [ a prov:Entity ;
             dcterms:format "application/json" ;
             spdx:checksum [ a spdx:Checksum ;
@@ -77,7 +77,7 @@ prov:Entity a <http://www.w3.org/2002/07/owl#Class> .
     dcterms:isFormatOf <https://example.org/directkg/examples/barcelos2026person-birth> ;
     spdx:checksum [ a spdx:Checksum ;
             spdx:algorithm spdx:checksumAlgorithm_sha256 ;
-            spdx:checksumValue "08da37d7fdaa2b11b05388e1062f854e8c3f6bbadcd1accdf7ab55909a2c118b"^^xsd:hexBinary ] ;
-    prov:wasGeneratedBy <urn:uuid:180ae8e5-b88d-40df-915a-dcb7772012b1> ;
+            spdx:checksumValue "fa4f4c45388ee0135d7da0a10a5a87fba8bfb2a6023f646d894af7cd7a114288"^^xsd:hexBinary ] ;
+    prov:wasGeneratedBy <urn:uuid:50fb9bf7-a059-4357-b9f1-b85f4f72c33b> ;
     schema:name "ontology.ttl" .
 

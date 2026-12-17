@@ -1,6 +1,6 @@
 # Internal verification record — Issue #27 inline binary-relation example
 
-**Historical record.** The claims below describe the original #27 execution and its dependency-matched follow-up. Retrieve the [original captured files](https://github.com/pedropaulofb/ontouml-directkg/tree/916857900279956abebc956995d8aa3eac2bd8af/documentation/verification/binary-relation-example) from their publication revision. See the [pre-release refresh](../pre-release-example-refresh/README.md) for the later capture now served at the current output paths.
+**Historical record.** The claims below describe the original #27 execution and its dependency-matched follow-up. Retrieve the [original captured files](https://github.com/pedropaulofb/ontouml-directkg/tree/916857900279956abebc956995d8aa3eac2bd8af/documentation/verification/binary-relation-example) from their publication revision. The [pre-release refresh](../pre-release-example-refresh/README.md) records the intervening development capture. The [v1.0.0 revalidation](../v1.0.0-example-revalidation/README.md) records the published-package execution at the current output paths.
 
 **Date:** 2026-12-07  
 **Assignment:** [Issue #27 — Add a verified binary-relation conversion example](https://github.com/pedropaulofb/ontouml-directkg/issues/27)  

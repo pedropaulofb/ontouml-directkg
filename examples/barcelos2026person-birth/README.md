@@ -1,6 +1,6 @@
 # Person Birth — Health-RI Ontology extract
 
-This result package documents the OntoUML DirectKG (`ontouml-directkg` `0.0.0.dev1`) baseline execution on **Health-RI Semantic Interoperability Initiative's Person Birth**, a domain OntoUML model covering human birth events, birth multiplicity, birth places, derived temporal attributes, and genetic and gestational parentage. It retains the unmodified source JSON export and all delivered artifacts.
+This result package documents the the published OntoUML DirectKG `1.0.0` package baseline execution on **Health-RI Semantic Interoperability Initiative's Person Birth**, a domain OntoUML model covering human birth events, birth multiplicity, birth places, derived temporal attributes, and genetic and gestational parentage. It retains the unmodified source JSON export and all delivered artifacts.
 
 ## Source model, attribution, and licensing
 
@@ -25,7 +25,7 @@ Person Birth is evaluated under the baseline configuration using `--base-iri htt
 
 ## Reproducible CLI invocation
 
-Follow the [execution instructions](../README.md#reproducing-the-executions) to reproduce the `0.0.0.dev1` runs or try the same configuration with version `1.0.0`. Run the commands from the repository root. Choose output paths that do not overwrite `input/ontology.json`.
+Run the commands from the repository root with the published package installed. Choose output paths that do not overwrite `input/ontology.json`. [Execution instructions](../README.md#reproducing-the-executions)
 
 ```bash
 ontouml-directkg examples/barcelos2026person-birth/input/ontology.json \

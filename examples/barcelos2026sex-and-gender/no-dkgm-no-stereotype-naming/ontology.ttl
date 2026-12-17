@@ -2515,12 +2515,12 @@ It provides a common male classification that can be specified as a sex-based ma
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Class ;
-            owl:unionOf ( :Male_Sex :Male_Gender ) ],
-        [ a owl:Restriction ;
+    rdfs:subClassOf [ a owl:Restriction ;
             owl:onClass :Man ;
             owl:onProperty :man ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Class ;
+            owl:unionOf ( :Male_Sex :Male_Gender ) ],
         :Sex_Gender .
 
 :Male_typical_Dimorphic_Characteristic a owl:Class ;
@@ -2584,12 +2584,12 @@ Sex-based indeterminate classification includes variants based on sex at birth a
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Class ;
-            owl:unionOf ( :Indeterminate_sex_Person :Non_binary_gender_Person ) ],
-        [ a owl:Restriction ;
+    rdfs:subClassOf [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :Non_binary_Sex_Gender ;
             owl:onProperty :inverseOfNon_binary_Person ],
+        [ a owl:Class ;
+            owl:unionOf ( :Indeterminate_sex_Person :Non_binary_gender_Person ) ],
         :Person .
 
 :Non_binary_Sex_Gender a owl:Class,
@@ -2604,12 +2604,12 @@ It provides a common non-binary classification that can be specified as an indet
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Class ;
-            owl:unionOf ( :Indeterminate_Sex :Non_binary_Gender ) ],
-        [ a owl:Restriction ;
+    rdfs:subClassOf [ a owl:Restriction ;
             owl:onClass :Non_binary_Person ;
             owl:onProperty :non_binary_Person ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Class ;
+            owl:unionOf ( :Indeterminate_Sex :Non_binary_Gender ) ],
         :Sex_Gender .
 
 :Phenotypic_Ambiguous_Sex a owl:Class,
@@ -2664,12 +2664,12 @@ This description clarifies that the class concerns a specific form of non-binary
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:onClass :Self_identified_Male_Gender ;
-            owl:onProperty :inverseOfSelf_identified_Two_gender_Person_Self_identified_Male_Gender ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Restriction ;
             owl:onClass :Self_identified_Female_Gender ;
             owl:onProperty :inverseOfSelf_identified_Two_gender_Person_Self_identified_Female_Gender ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:onClass :Self_identified_Male_Gender ;
+            owl:onProperty :inverseOfSelf_identified_Two_gender_Person_Self_identified_Male_Gender ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         :Self_identified_Non_binary_gender_Person .
 
@@ -2685,12 +2685,12 @@ This description clarifies that the class concerns a specific form of non-binary
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
+    rdfs:subClassOf [ a owl:Class ;
+            owl:unionOf ( :Sex_at_birth_Male_Sex :Sex_at_birth_Female_Sex :Sex_at_birth_Indeterminate_Sex ) ],
+        [ a owl:Restriction ;
             owl:onClass :Sex_at_birth_assigned_Person ;
             owl:onProperty :sex_at_Birth_sex_at_birth_assigned_Person ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Class ;
-            owl:unionOf ( :Sex_at_birth_Male_Sex :Sex_at_birth_Female_Sex :Sex_at_birth_Indeterminate_Sex ) ],
         :Phenotypic_Sex .
 
 :Sex_at_birth_Indeterminate_Sex a owl:Class,
@@ -2722,12 +2722,12 @@ This classification reflects the outcome of formal documentation at birth and do
     rdfs:comment "OntoUML class isAbstract: true."@en,
         "OntoUML class isDerived: true."@en,
         "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Class ;
-            owl:unionOf ( :Externally_attributed_Transgender_Person :Self_identified_Transgender_Person ) ],
-        [ a owl:Restriction ;
+    rdfs:subClassOf [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :Transgender ;
             owl:onProperty :inverseOfTransgender_Person_1 ],
+        [ a owl:Class ;
+            owl:unionOf ( :Externally_attributed_Transgender_Person :Self_identified_Transgender_Person ) ],
         :Person,
         :Sex_at_birth_Determinate_sex_Person,
         :Sex_at_birth_assigned_Person .
@@ -2751,12 +2751,12 @@ Sex-based female classification includes variants based on sex at birth, phenoty
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Class ;
-            owl:unionOf ( :Female_sex_Person :Female_gender_Person ) ],
-        [ a owl:Restriction ;
+    rdfs:subClassOf [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :Female ;
             owl:onProperty :inverseOfWoman ],
+        [ a owl:Class ;
+            owl:unionOf ( :Female_sex_Person :Female_gender_Person ) ],
         :Person .
 
 :female_Gender_female_gender_Person a owl:AsymmetricProperty,
@@ -3131,14 +3131,14 @@ A Self-identified Non-binary-gender Person is a person whose self-identified gen
     rdfs:comment "OntoUML class isAbstract: true."@en,
         "OntoUML class isDerived: true."@en,
         "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
+    rdfs:subClassOf [ a owl:Class ;
+            owl:unionOf ( :Self_identified_Cisgender_Person :Externally_attributed_Cisgender_Person ) ],
+        [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :Cisgender ;
             owl:onProperty :inverseOfCisgender_Person_2 ],
         [ a owl:Class ;
             owl:unionOf ( :Male_Cisgender_Person :Female_Cisgender_Person ) ],
-        [ a owl:Class ;
-            owl:unionOf ( :Self_identified_Cisgender_Person :Externally_attributed_Cisgender_Person ) ],
         :Person,
         :Sex_at_birth_assigned_Person .
 
@@ -3196,18 +3196,18 @@ It captures modality categories such as cisgender and transgender, grounding the
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:onClass :Person ;
-            owl:onProperty :person_Gender_Modality ;
+            owl:onClass :Sex ;
+            owl:onProperty :has_cause_Gender_Modality_1 ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Class ;
             owl:unionOf ( :Transgender :Cisgender ) ],
         [ a owl:Restriction ;
-            owl:onClass :Gender ;
-            owl:onProperty :has_cause_Gender_Modality_2 ;
+            owl:onClass :Person ;
+            owl:onProperty :person_Gender_Modality ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
-            owl:onClass :Sex ;
-            owl:onProperty :has_cause_Gender_Modality_1 ;
+            owl:onClass :Gender ;
+            owl:onProperty :has_cause_Gender_Modality_2 ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         :Gender .
 
@@ -3218,12 +3218,12 @@ It captures modality categories such as cisgender and transgender, grounding the
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Class ;
-            owl:unionOf ( :Self_identified_Non_binary_gender_Person :Externally_attributed_Non_binary_gender_Person :Non_binary_presenting_Person ) ],
-        [ a owl:Restriction ;
+    rdfs:subClassOf [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :Non_binary_Gender ;
             owl:onProperty :inverseOfNon_binary_Gender_non_binary_gender_Person ],
+        [ a owl:Class ;
+            owl:unionOf ( :Self_identified_Non_binary_gender_Person :Externally_attributed_Non_binary_gender_Person :Non_binary_presenting_Person ) ],
         :Non_binary_Person,
         :Person .
 
@@ -3341,9 +3341,9 @@ It provides a common space for male, female, and non-binary classifications at t
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Class ;
-            owl:unionOf ( :Gender :Sex ) ],
-        [ a owl:Class ;
             owl:unionOf ( :Female :Male :Non_binary_Sex_Gender ) ],
+        [ a owl:Class ;
+            owl:unionOf ( :Gender :Sex ) ],
         [ a owl:Restriction ;
             owl:onClass :Person ;
             owl:onProperty :person_Sex_Gender ;
@@ -3411,12 +3411,12 @@ dkgm:componentOf a owl:ObjectProperty .
             owl:onClass :Externally_attributed_Gender ;
             owl:onProperty :externally_Gender_attributed_Person_externally_attributed_Gender ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Class ;
-            owl:unionOf ( :Externally_attributed_Transgender_Person :Externally_attributed_Cisgender_Person ) ],
         [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :Gender_Attribution ;
             owl:onProperty :inverseOfAttributed_to ],
+        [ a owl:Class ;
+            owl:unionOf ( :Externally_attributed_Transgender_Person :Externally_attributed_Cisgender_Person ) ],
         :Person .
 
 :Female_gender_Person a owl:Class ;
@@ -3466,12 +3466,12 @@ Karyotypic Male-sex Person subsumes both Regular Karyotypical Male Person and Va
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
+    rdfs:subClassOf [ a owl:Class ;
+            owl:unionOf ( :Regular_Karyotypical_Male_Person :Variant_Karyotypical_Male_Person ) ],
+        [ a owl:Restriction ;
             owl:onClass :Karyotypic_Male_Sex ;
             owl:onProperty :inverseOfKaryotypic_Male_Sex_karyotypic_Male_sex_Person ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Class ;
-            owl:unionOf ( :Regular_Karyotypical_Male_Person :Variant_Karyotypical_Male_Person ) ],
         :Male_sex_Person,
         :Person .
 
@@ -3490,15 +3490,15 @@ Legal Gender denotes a gender classification that is recognized through an offic
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
+            owl:onClass :Legal_Gender_Recognition ;
+            owl:onProperty :inverseOfRecognizes_gender_Legal_Gender_Recognition ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :Legally_Recognized_Gender_Person ;
             owl:onProperty :inverseOfLegally_Recognized_Gender_Person_legal_Gender ],
         [ a owl:Class ;
             owl:unionOf ( :Legal_Male_Gender :Legal_Female_Gender :Legal_Non_binary_Gender ) ],
-        [ a owl:Restriction ;
-            owl:onClass :Legal_Gender_Recognition ;
-            owl:onProperty :inverseOfRecognizes_gender_Legal_Gender_Recognition ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         :Administrative_Gender .
 
 :Male_Sex a owl:Class,
@@ -3551,13 +3551,13 @@ This classification concerns biological sex categorization and is distinct from 
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :Male_typical_Visual_Sex_Characteristic ;
-            owl:onProperty :inverseOfMale_typical_Visual_Sex_Characteristic_phenotypic_Male_sex_Person ],
-        [ a owl:Restriction ;
             owl:onClass :Phenotypic_Male_Sex ;
             owl:onProperty :inverseOfPhenotypic_Male_Sex_phenotypic_Male_sex_Person ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Male_typical_Visual_Sex_Characteristic ;
+            owl:onProperty :inverseOfMale_typical_Visual_Sex_Characteristic_phenotypic_Male_sex_Person ],
         :Male_sex_Person,
         :Phenotypic_sex_assessed_Person ;
     owl:disjointWith :Karyotypic_Male_sex_Person .
@@ -3614,15 +3614,15 @@ This classification concerns biological sex categorization and is distinct from 
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
+            owl:onClass :Administratively_Recognized_Gender_Person ;
+            owl:onProperty :administrative_Gender_administratively_Recognized_Gender_Person ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
             owl:onClass :Administrative_Gender_Recognition ;
             owl:onProperty :inverseOfRecognizes_gender_Administrative_Gender_Recognition ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Class ;
             owl:unionOf ( :Administrative_Non_binary_Gender :Administrative_Female_Gender :Administrative_Male_Gender ) ],
-        [ a owl:Restriction ;
-            owl:onClass :Administratively_Recognized_Gender_Person ;
-            owl:onProperty :administrative_Gender_administratively_Recognized_Gender_Person ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         :Externally_attributed_Gender .
 
 :Female_Sex a owl:Class,
@@ -3659,12 +3659,12 @@ This classification concerns biological sex categorization and is distinct from 
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :Indeterminate_Sex ;
-            owl:onProperty :inverseOfIndeterminate_Sex_indeterminate_sex_Person ],
-        [ a owl:Restriction ;
-            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :Indeterminate_Dimorphic_Characteristic ;
             owl:onProperty :inverseOfIndeterminate_Dimorphic_Characteristic_indeterminate_sex_Person ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Indeterminate_Sex ;
+            owl:onProperty :inverseOfIndeterminate_Sex_indeterminate_sex_Person ],
         :Non_binary_Person,
         :Person ;
     owl:disjointWith :Female_sex_Person .
@@ -3676,7 +3676,9 @@ This classification concerns biological sex categorization and is distinct from 
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
+    rdfs:subClassOf [ a owl:Class ;
+            owl:unionOf ( :Phenotypic_Male_sex_Person :Karyotypic_Male_sex_Person ) ],
+        [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :Male_Sex ;
             owl:onProperty :inverseOfMale_Sex_male_sex_Person ],
@@ -3688,8 +3690,6 @@ This classification concerns biological sex categorization and is distinct from 
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :Male_typical_Dimorphic_Characteristic ;
             owl:onProperty :inverseOfMale_typical_Dimorphic_Characteristic_male_sex_Person ],
-        [ a owl:Class ;
-            owl:unionOf ( :Phenotypic_Male_sex_Person :Karyotypic_Male_sex_Person ) ],
         :Man,
         :Person ;
     owl:disjointWith :Female_sex_Person,
@@ -3703,13 +3703,13 @@ This classification concerns biological sex categorization and is distinct from 
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :Female_typical_Visual_Sex_Characteristic ;
-            owl:onProperty :inverseOfFemale_typical_Visual_Sex_Characteristic_phenotypic_Female_sex_Person ],
-        [ a owl:Restriction ;
             owl:onClass :Phenotypic_Female_Sex ;
             owl:onProperty :inverseOfPhenotypic_Female_Sex_phenotypic_Female_sex_Person ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Female_typical_Visual_Sex_Characteristic ;
+            owl:onProperty :inverseOfFemale_typical_Visual_Sex_Characteristic_phenotypic_Female_sex_Person ],
         :Female_sex_Person,
         :Phenotypic_sex_assessed_Person .
 
@@ -3744,12 +3744,12 @@ This classification concerns biological sex categorization and is distinct from 
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Class ;
-            owl:unionOf ( :Externally_attributed_Non_binary_Gender :Non_binary_Gender_Expression :Self_identified_Non_binary_Gender ) ],
-        [ a owl:Restriction ;
+    rdfs:subClassOf [ a owl:Restriction ;
             owl:onClass :Non_binary_gender_Person ;
             owl:onProperty :non_binary_Gender_non_binary_gender_Person ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Class ;
+            owl:unionOf ( :Externally_attributed_Non_binary_Gender :Non_binary_Gender_Expression :Self_identified_Non_binary_Gender ) ],
         :Gender,
         :Non_binary_Sex_Gender ;
     owl:disjointWith :Female_Gender,
@@ -3769,12 +3769,12 @@ This classification concerns biological sex categorization and is distinct from 
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
             owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :Self_identified_Male_gender_Person ;
-            owl:onProperty :self_identified_Male_gender_Person ],
-        [ a owl:Restriction ;
-            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :Self_identified_Two_gender_Person ;
             owl:onProperty :self_identified_Two_gender_Person_Self_identified_Male_Gender ],
+        [ a owl:Restriction ;
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Self_identified_Male_gender_Person ;
+            owl:onProperty :self_identified_Male_gender_Person ],
         :Male_Gender,
         :Self_identified_Gender ;
     owl:disjointWith :Externally_attributed_Male_Gender .
@@ -3796,12 +3796,12 @@ An externally-attributed gender is a gender characterization that applies to a p
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :Externally_Gender_attributed_Person ;
             owl:onProperty :inverseOfExternally_Gender_attributed_Person_externally_attributed_Gender ],
-        [ a owl:Class ;
-            owl:unionOf ( :Externally_attributed_Non_binary_Gender :Externally_attributed_Female_Gender :Externally_attributed_Male_Gender ) ],
         [ a owl:Restriction ;
             owl:onClass :Gender_Attribution ;
             owl:onProperty :inverseOfAttributes_gender ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Class ;
+            owl:unionOf ( :Externally_attributed_Non_binary_Gender :Externally_attributed_Female_Gender :Externally_attributed_Male_Gender ) ],
         :Gender ;
     owl:disjointWith :Birth_Notification,
         :Cisgender,
@@ -3830,7 +3830,11 @@ An externally-attributed gender is a gender characterization that applies to a p
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Class ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Female_Sex ;
+            owl:onProperty :inverseOfFemale_Sex_female_sex_Person ],
+        [ a owl:Class ;
             owl:unionOf ( :Karyotypic_Female_sex_Person :Phenotypic_Female_sex_Person ) ],
         [ a owl:Restriction ;
             owl:maxQualifiedCardinality "3"^^xsd:nonNegativeInteger ;
@@ -3840,10 +3844,6 @@ An externally-attributed gender is a gender characterization that applies to a p
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :Female_typical_Dimorphic_Characteristic ;
             owl:onProperty :inverseOfFemale_typical_Dimorphic_Characteristic_female_sex_Person ],
-        [ a owl:Restriction ;
-            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :Female_Sex ;
-            owl:onProperty :inverseOfFemale_Sex_female_sex_Person ],
         :Person,
         :Woman .
 
@@ -3857,20 +3857,20 @@ Legal Gender Recognition denotes a formal recognition act carried out by an auth
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:onClass :Legal_Gender ;
-            owl:onProperty :recognizes_gender_Legal_Gender_Recognition ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Restriction ;
             owl:onClass :Legally_Recognized_Gender_Person ;
             owl:onProperty :recognizes_Legal_Gender_Recognition ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
-            owl:onClass :Legal_Gender_Recognition_Document ;
-            owl:onProperty :formalized_in ;
+            owl:onClass :Legal_Gender ;
+            owl:onProperty :recognizes_gender_Legal_Gender_Recognition ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
             owl:onClass :Legal_Gender_Recognizer ;
             owl:onProperty :recognition_by ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:onClass :Legal_Gender_Recognition_Document ;
+            owl:onProperty :formalized_in ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         :Administrative_Gender_Recognition .
 
@@ -3886,12 +3886,12 @@ Legal Gender Recognition denotes a formal recognition act carried out by an auth
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Class ;
-            owl:unionOf ( :Masculine_Gender_Expression :Self_identified_Male_Gender :Externally_attributed_Male_Gender ) ],
-        [ a owl:Restriction ;
+    rdfs:subClassOf [ a owl:Restriction ;
             owl:onClass :Male_gender_Person ;
             owl:onProperty :male_Gender_male_gender_Person ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Class ;
+            owl:unionOf ( :Masculine_Gender_Expression :Self_identified_Male_Gender :Externally_attributed_Male_Gender ) ],
         :Gender,
         :Male ;
     owl:disjointWith :Female_Gender .
@@ -3973,14 +3973,14 @@ Legal Gender Recognition denotes a formal recognition act carried out by an auth
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Class ;
-            owl:unionOf ( :Self_identified_Non_binary_gender_Person :Self_identified_Male_gender_Person :Self_identified_Female_gender_Person ) ],
-        [ a owl:Class ;
-            owl:unionOf ( :Self_identified_Cisgender_Person :Self_identified_Transgender_Person ) ],
-        [ a owl:Restriction ;
+    rdfs:subClassOf [ a owl:Restriction ;
             owl:onClass :Gender_Expression ;
             owl:onProperty :inverseOfSelf_aware_Person_Gender_Expression ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Class ;
+            owl:unionOf ( :Self_identified_Non_binary_gender_Person :Self_identified_Male_gender_Person :Self_identified_Female_gender_Person ) ],
+        [ a owl:Class ;
+            owl:unionOf ( :Self_identified_Cisgender_Person :Self_identified_Transgender_Person ) ],
         :Living_Person,
         :Person ;
     owl:disjointWith :Non_self_aware_Person .
@@ -3992,18 +3992,18 @@ Legal Gender Recognition denotes a formal recognition act carried out by an auth
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:onClass :Sex_at_Birth_Assignment ;
-            owl:onProperty :inverseOfAssigned_to ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Class ;
+    rdfs:subClassOf [ a owl:Class ;
             owl:unionOf ( :Sex_at_birth_Female_sex_Person :Sex_at_birth_Male_sex_Person ) ],
+        [ a owl:Class ;
+            owl:unionOf ( :Cisgender_Person_1 :Sex_at_birth_Indeterminate_sex_Person :Transgender_Person_2 ) ],
         [ a owl:Restriction ;
             owl:onClass :Sex_at_Birth ;
             owl:onProperty :inverseOfSex_at_Birth_sex_at_birth_assigned_Person ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Class ;
-            owl:unionOf ( :Cisgender_Person_1 :Sex_at_birth_Indeterminate_sex_Person :Transgender_Person_2 ) ],
+        [ a owl:Restriction ;
+            owl:onClass :Sex_at_Birth_Assignment ;
+            owl:onProperty :inverseOfAssigned_to ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         :Person,
         :Phenotypic_sex_assessed_Person,
         :Sex_at_birth_Determinate_sex_Person .
@@ -4074,13 +4074,13 @@ Each administrative gender recognition is carried out by a recognition agent and
         "OntoUML class isDerived: false."@en,
         "OntoUML class isExtensional: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:onClass :Administrative_Gender_Recognizing_Organization ;
-            owl:onProperty :recognized_by ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Restriction ;
             owl:onClass :Administrative_Gender ;
             owl:onProperty :recognizes_gender_Administrative_Gender_Recognition ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Administrative_Gender_Recognition_Document ;
+            owl:onProperty :generates_Administrative_Gender_Recognition ],
         [ a owl:Restriction ;
             owl:onClass :Administratively_Recognized_Gender_Person ;
             owl:onProperty :recognizes_Administrative_Gender_Recognition ;
@@ -4090,9 +4090,9 @@ Each administrative gender recognition is carried out by a recognition agent and
             owl:onClass :Administrative_Gender_Recognition_Agent ;
             owl:onProperty :inverseOfCreated_by ],
         [ a owl:Restriction ;
-            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :Administrative_Gender_Recognition_Document ;
-            owl:onProperty :generates_Administrative_Gender_Recognition ],
+            owl:onClass :Administrative_Gender_Recognizing_Organization ;
+            owl:onProperty :recognized_by ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         :Gender_Attribution .
 
 :Organization a owl:Class ;
@@ -4152,12 +4152,12 @@ Self-identified Gender denotes the gender with which a self-aware person identif
     dcterms:identifier "NmTSZemAUygeIw3S" ;
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
+    rdfs:subClassOf [ a owl:Class ;
+            owl:unionOf ( :Karyotypic_Female_Sex :Karyotypic_Male_Sex ) ],
+        [ a owl:Restriction ;
             owl:onClass :Person ;
             owl:onProperty :inverseOfPerson_karyotypic_Sex ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Class ;
-            owl:unionOf ( :Karyotypic_Female_Sex :Karyotypic_Male_Sex ) ],
         :Sex ;
     owl:disjointWith :Cisgender,
         :Gender_Context,
@@ -4229,13 +4229,13 @@ Each gender attribution has exactly one attributor and is directed to exactly on
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
-            owl:onClass :Externally_attributed_Gender ;
-            owl:onProperty :attributes_gender ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :Gender_Attributor ;
             owl:onProperty :inverseOfHas_attributor ],
+        [ a owl:Restriction ;
+            owl:onClass :Externally_attributed_Gender ;
+            owl:onProperty :attributes_gender ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
             owl:onClass :Externally_Gender_attributed_Person ;
             owl:onProperty :attributed_to ;
@@ -4277,20 +4277,20 @@ It captures alignment between the person's sex at birth assignment and the perso
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
     rdfs:subClassOf [ a owl:Restriction ;
+            owl:onClass :Sex_at_birth_assigned_Person ;
+            owl:onProperty :assigned_to ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
             owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass :Birth_related_Legislation_Rule ;
             owl:onProperty :restricted_by ],
-        [ a owl:Restriction ;
-            owl:onClass :Birth_Notification ;
-            owl:onProperty :generates_Sex_at_Birth_Assignment ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
             owl:onClass :Sex_at_Birth_Assigner ;
             owl:onProperty :assigned_by ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
-            owl:onClass :Sex_at_birth_assigned_Person ;
-            owl:onProperty :assigned_to ;
+            owl:onClass :Birth_Notification ;
+            owl:onProperty :generates_Sex_at_Birth_Assignment ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ] ;
     owl:disjointWith :Cisgender,
         :Gender_Context,
@@ -4361,65 +4361,65 @@ A Person may bear intrinsic modes such as Sex and Gender, which can be assessed,
     dcterms:identifier "G9JsEemAUygeIxAG" ;
     rdfs:comment "OntoUML class isAbstract: false."@en,
         "OntoUML class isDerived: false."@en ;
-    rdfs:subClassOf [ a owl:Class ;
-            owl:unionOf ( :Male_gender_Person :Female_gender_Person :Non_binary_gender_Person ) ],
-        [ a owl:Class ;
-            owl:unionOf ( :Person_with_Variant_Sex_Chromosome :Person_with_Regular_Sex_Chromosome ) ],
-        [ a owl:Restriction ;
-            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :Sex_Gender ;
-            owl:onProperty :inverseOfPerson_Sex_Gender ],
-        [ a owl:Class ;
-            owl:unionOf ( :Sex_at_birth_unassigned_Person :Sex_at_birth_assigned_Person ) ],
-        [ a owl:Restriction ;
-            owl:onDataRange xsd:int ;
-            owl:onProperty :birth_year ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Class ;
-            owl:unionOf ( :Male_sex_Person :Indeterminate_sex_Person :Female_sex_Person ) ],
-        [ a owl:Restriction ;
-            owl:onClass :Karyotypic_Sex ;
-            owl:onProperty :person_karyotypic_Sex ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Restriction ;
-            owl:onClass :Visual_Sex_Characteristic ;
-            owl:onProperty :person_visual_Sex_Characteristic ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Restriction ;
-            owl:onDataRange xsd:string ;
-            owl:onProperty :birth_country ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Restriction ;
-            owl:onDataRange xsd:int ;
-            owl:onProperty :current_age ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
-        [ a owl:Class ;
-            owl:unionOf ( :Karyotypic_Female_sex_Person :Karyotypic_Male_sex_Person ) ],
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty :birth_date ],
         [ a owl:Restriction ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ;
             owl:onProperty :birth_date_time ],
-        [ a owl:Restriction ;
-            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :Sex ;
-            owl:onProperty :inverseOfSex_person ],
-        [ a owl:Restriction ;
-            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass :Gender ;
-            owl:onProperty :inverseOfPerson_Gender ],
         [ a owl:Restriction ;
             owl:onDataRange xsd:string ;
             owl:onProperty :birth_city_or_location ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Class ;
+            owl:unionOf ( :Male_sex_Person :Indeterminate_sex_Person :Female_sex_Person ) ],
+        [ a owl:Class ;
+            owl:unionOf ( :Person_with_Variant_Sex_Chromosome :Person_with_Regular_Sex_Chromosome ) ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Gender ;
+            owl:onProperty :inverseOfPerson_Gender ],
+        [ a owl:Class ;
+            owl:unionOf ( :Male_gender_Person :Female_gender_Person :Non_binary_gender_Person ) ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Sex_Gender ;
+            owl:onProperty :inverseOfPerson_Sex_Gender ],
+        [ a owl:Restriction ;
+            owl:onClass :Visual_Sex_Characteristic ;
+            owl:onProperty :person_visual_Sex_Characteristic ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Class ;
             owl:unionOf ( :Legally_Recognized_Gender_Person :Legally_Unassigned_Gender_Person ) ],
+        [ a owl:Restriction ;
+            owl:onDataRange xsd:int ;
+            owl:onProperty :birth_year ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Class ;
+            owl:unionOf ( :Karyotypic_Female_sex_Person :Karyotypic_Male_sex_Person ) ],
+        [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Sex ;
+            owl:onProperty :inverseOfSex_person ],
+        [ a owl:Restriction ;
+            owl:onClass :Karyotypic_Sex ;
+            owl:onProperty :person_karyotypic_Sex ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Restriction ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ;
             owl:onProperty :birth_place_address ],
+        [ a owl:Restriction ;
+            owl:onDataRange xsd:string ;
+            owl:onProperty :birth_country ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         [ a owl:Class ;
             owl:unionOf ( :Man :Non_binary_Person :Woman ) ],
+        [ a owl:Class ;
+            owl:unionOf ( :Sex_at_birth_unassigned_Person :Sex_at_birth_assigned_Person ) ],
         [ a owl:Restriction ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onProperty :birth_date ],
+            owl:onDataRange xsd:int ;
+            owl:onProperty :current_age ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
         :Living_Person ;
     owl:disjointWith :Cisgender,
         :Gender_Attribution,

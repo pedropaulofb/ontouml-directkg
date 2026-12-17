@@ -13,7 +13,7 @@ For a concise overview and links back to the mapping reference, see the [OntoUML
 | **Person Birth** (Health-RI Ontology extract) | [`barcelos2026person-birth/`](barcelos2026person-birth/README.md) | Human birth and biological parentage (medicine) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 1 | Baseline completed |
 | **Sex and Gender** (Health-RI Ontology extract) | [`barcelos2026sex-and-gender/`](barcelos2026sex-and-gender/README.md) | Sex and gender modeling (medicine) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 2 | Baseline completed; supplementary run completed |
 
-The packages show how model structure and configuration affect generated properties, constraints, annotations, provenance, and diagnostic outcomes.
+The nine configurations used the published OntoUML DirectKG `1.0.0` package and verified 81 of 131 evaluated cases across the four models. The cases include generated mappings, accepted recovery, and policy rejections.
 
 ## Package organization
 
@@ -29,7 +29,7 @@ Each model directory follows a consistent layout:
 
 ## Reproducing the executions
 
-The captured outputs document executions of development builds (`0.0.0.dev1`). The [pre-release refresh record](../documentation/verification/pre-release-example-refresh/comparison-report.md) and [qualified data-cardinality verification](../documentation/verification/qualified-data-cardinalities.md) identify the exact revisions used. To try the same configurations with version `1.0.0`, follow [Getting started](https://pedropaulofb.github.io/ontouml-directkg/getting-started/#installation-status) and use the example files from the `v1.0.0` checkout. Run the package commands from the repository root with the chosen version active. From a matching source checkout, you can also replace `ontouml-directkg` with `PYTHONPATH=src python -m ontouml_directkg`.
+Install `ontouml-directkg==1.0.0` from PyPI in a virtual environment. With that environment active, run the package commands from the repository root, using the supplied input files. [Getting started](https://pedropaulofb.github.io/ontouml-directkg/getting-started/#installation-status)
 
 Before running a command, create its output directories or substitute paths in an existing temporary directory. Choose distinct destinations for the ontology, its derived provenance sidecar, and diagnostics so that none can overwrite files under `input/` or the captured outputs. Compare RDF graphs independently of blank-node labels and statement order. Sidecars record execution-specific values, including the activity identifier and timestamp. The output-file digest can vary with the serialized Turtle bytes.
 

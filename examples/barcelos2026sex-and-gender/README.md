@@ -1,6 +1,6 @@
 # Sex and Gender — Health-RI Ontology extract
 
-This result package documents OntoUML DirectKG (`ontouml-directkg` `0.0.0.dev1`) executions on **Health-RI Semantic Interoperability Initiative's Sex and Gender Model**, a domain OntoUML model covering sex axes and outcomes, gender contexts, outcomes, and modalities, and the shared sex-gender outcome layer. It retains the unmodified source JSON export, two actual CLI executions (one baseline and one targeted supplementary run), and all delivered artifacts.
+This result package documents the published OntoUML DirectKG `1.0.0` package executions on **Health-RI Semantic Interoperability Initiative's Sex and Gender Model**, a domain OntoUML model covering sex axes and outcomes, gender contexts, outcomes, and modalities, and the shared sex-gender outcome layer. It retains the unmodified source JSON export, two actual CLI executions (one baseline and one targeted supplementary run), and all delivered artifacts.
 
 ## Source model, attribution, and licensing
 
@@ -26,7 +26,7 @@ Both runs use `--base-iri https://example.org/directkg/examples/barcelos2026sex-
 
 ## Reproducible CLI invocations
 
-Follow the [execution instructions](../README.md#reproducing-the-executions) to reproduce the `0.0.0.dev1` runs or try the same configuration with version `1.0.0`. Run the commands from the repository root. Choose output paths that do not overwrite `input/ontology.json`.
+Run the commands from the repository root with the published package installed. Choose output paths that do not overwrite `input/ontology.json`. [Execution instructions](../README.md#reproducing-the-executions)
 
 ### Baseline (completed)
 
@@ -54,7 +54,8 @@ ontouml-directkg examples/barcelos2026sex-and-gender/input/ontology.json \
 
 Both executions completed (exit code `0`) and delivered 4,497-triple ontologies with 149 `owl:Class` declarations, 8 `owl:DatatypeProperty` declarations, 47 punned `owl:NamedIndividual` classes, and 78 named `owl:inverseOf` properties, while contrasting vocabulary delivery and relation naming:
 
-- **Higher-order powertypes and OWL 2 punning:** Higher-order powertype categorizers (such as generalization set `5MyklDmGAqAEHCMh` with categorizer `4BKMwjmGAqAEHDiM`) classify both the common general class and modeled specializations beyond the listed set members via `rdf:type`. All 47 `owl:NamedIndividual` resources in the ontology are punned `owl:Class` resources whose class and individual facets remain logically separate under OWL 2 punning. Seven explicit `instantiation` relations map to `rdf:type` without emitting ordinary properties (`WARNING:DISCARDED_INSTANTIATION_INFORMATION`).
+- **Higher-order powertypes and OWL 2 punning:** Higher-order powertype categorizers (such as generalization set `5MyklDmGAqAEHCMh` with categorizer `4BKMwjmGAqAEHDiM`) classify both the common general class and modeled specializations beyond the listed set members via `rdf:type`. All 47 `owl:NamedIndividual` resources in the ontology are punned `owl:Class` resources whose class and individual facets remain logically separate under OWL 2 punning.
+- **Explicit instantiation declarations:** DirectKG omits all seven `instantiation` associations from the RDF and reports one `WARNING:DISCARDED_INSTANTIATION_INFORMATION` per declaration. The Sex Axis categorizer supplies `:Sex rdf:type :Sex_Axis`.
 - **Complete singleton class generalization sets:** Complete singleton class sets (such as `8MzSJDmAUygefiCM` on `:Sex_at_birth_assigned_Person` and `:Sex_at_birth_Determinate_sex_Person`) emit both forward and reverse `rdfs:subClassOf` axioms alongside `INFO:SINGLETON_COMPLETENESS` (2 info diagnostics).
 - **Untyped attributes:** Attributes with explicit `propertyType: null` (resulting from the pre-existing supporting-element adjustments noted above) map to `owl:DatatypeProperty` declarations with owning-class `rdfs:domain`, no guessed `rdfs:range`, and unqualified cardinality restrictions without `owl:onDataRange` or `owl:onClass`.
 - **DirectKG Mereology Vocabulary (`--dkgm-vocabulary` comparison):**
@@ -64,7 +65,7 @@ Both executions completed (exit code `0`) and delivered 4,497-triple ontologies 
   - *Baseline:* Unnamed stereotyped relations receive stereotype-derived IRIs (for example, `componentOf` relation `j7vxuemGAqAEHBpO` maps to `:componentOf_Person`), while unnamed relations without a target role or stereotype name fall back to endpoint synthesis with `WARNING:RELATION_NAMING` (45 warnings).
   - *Supplementary (`--no-stereotype-relation-naming`):* Disabling stereotype-derived naming shifts those relations to endpoint-synthesized IRIs (for example, `j7vxuemGAqAEHBpO` shifts from `:componentOf_Person` to `:person_visual_Sex_Characteristic`) and raises `WARNING:RELATION_NAMING` from 45 to 57 (+12 warnings).
 
-Each captured `0.0.0.dev1` ontology contains 149 qualified object restrictions, four qualified data restrictions (on primitive-valued `xsd:string` or `xsd:int` attributes, each using `owl:qualifiedCardinality` with `owl:onDataRange` matching its global `rdfs:range`), three unqualified data restrictions (on untyped `propertyType: null` attributes, retaining `owl:cardinality` with no range or qualifier), and 149 source descriptions under the locally declared `dcterms:description`. The two 45-triple sidecars each contain 17 execution-provenance declarations. The baseline OWL 2 DL check resolved the import to [DKGM Vocabulary 0.1.4](https://w3id.org/directkg/vocab/dkgm/0.1.4) and attributed its findings to that vocabulary. The check reported no findings for the supplementary graph, which omits the import.
+Each captured ontology contains 149 qualified object restrictions, four qualified data restrictions (on primitive-valued `xsd:string` or `xsd:int` attributes, each using `owl:qualifiedCardinality` with `owl:onDataRange` matching its global `rdfs:range`), three unqualified data restrictions (on untyped `propertyType: null` attributes, retaining `owl:cardinality` with no range or qualifier), and 149 source descriptions under the locally declared `dcterms:description`. The two 45-triple sidecars each contain 17 execution-provenance declarations. The OWL 2 DL profile check reported zero findings for the baseline with its import resolved to [DKGM Vocabulary 0.1.5](https://w3id.org/directkg/vocab/dkgm/0.1.5), and for the supplementary graph, which omits the import. These checks cover OWL 2 DL syntax and global restrictions for the tested graphs.
 
 ## Diagnostics and limitations
 

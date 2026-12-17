@@ -1,6 +1,6 @@
 # ResiliOnt — Resilience Core Ontology
 
-This result package documents OntoUML DirectKG (`ontouml-directkg` `0.0.0.dev1`) executions on **ResiliOnt (Resilience Core Ontology)**, a core OntoUML model of resilience and risk. It retains the unmodified source JSON export, three actual CLI executions (one baseline and two targeted supplementary runs), and all delivered artifacts.
+This result package documents the published OntoUML DirectKG `1.0.0` package executions on **ResiliOnt (Resilience Core Ontology)**, a core OntoUML model of resilience and risk. It retains the unmodified source JSON export, three actual CLI executions (one baseline and two targeted supplementary runs), and all delivered artifacts.
 
 ## Source model, attribution, and licensing
 
@@ -31,7 +31,7 @@ All runs use `--base-iri https://example.org/directkg/examples/barcelos2024resil
 
 ## Reproducible CLI invocations
 
-Follow the [execution instructions](../README.md#reproducing-the-executions) to reproduce the `0.0.0.dev1` runs or try the same configuration with version `1.0.0`. Run the commands from the repository root. Choose output paths that do not overwrite `input/ontology.json`.
+Run the commands from the repository root with the published package installed. Choose output paths that do not overwrite `input/ontology.json`. [Execution instructions](../README.md#reproducing-the-executions)
 
 ### Baseline (aborted)
 
@@ -83,7 +83,7 @@ In the recovered `best-effort-named-inverses` execution, DirectKG delivers a 2,1
 ```
 
 - **Custom stereotype acceptance and rejection:** Under the default `allow-custom` policy (used in `best-effort-named-inverses`), the 10 relations with custom stereotype `formal` are mapped as ordinary `owl:ObjectProperty` declarations accompanied by 10 `WARNING:UNRECOGNIZED_STEREOTYPE` diagnostics. Under `--stereotype-policy allow-missing`, the first custom stereotype (`SSNcuYmGAqAECBtq`) aborts conversion immediately (exit code `3`, `ERROR:UNRECOGNIZED_STEREOTYPE`).
-- **Self-relations and partial stereotype mappings:** ResiliOnt exercises self-relations (the `historicalDependence`-stereotyped relation `fYYkVt6GAqACCiWN` named `"causes"`, mapped to `:causes` with identical `rdfs:domain` and `rdfs:range` `:Event`), explicit `instantiation` declarations (4 relations mapped to `rdf:type` without ordinary properties, with `WARNING:DISCARDED_INSTANTIATION_INFORMATION`), and partial stereotype mappings with residual-semantics warnings (`historicalDependence`, `participation`, `manifestation`, `characterization`, `externalDependence`, `bringsAbout`, and `triggers`, totaling 53 `WARNING:UNMAPPED_RELATION_STEREOTYPE` diagnostics).
+- **Self-relations and partial stereotype mappings:** ResiliOnt exercises self-relations (the `historicalDependence`-stereotyped relation `fYYkVt6GAqACCiWN` named `"causes"`, mapped to `:causes` with identical `rdfs:domain` and `rdfs:range` `:Event`), explicit `instantiation` declarations (four associations omitted from RDF, each reported with `WARNING:DISCARDED_INSTANTIATION_INFORMATION`), and partial stereotype mappings with residual-semantics warnings (`historicalDependence`, `participation`, `manifestation`, `characterization`, `externalDependence`, `bringsAbout`, and `triggers`, totaling 53 `WARNING:UNMAPPED_RELATION_STEREOTYPE` diagnostics).
 - **Relation generalization sets:** Complete multi-member relation generalization sets emit `WARNING:RELATION_SET_COMPLETENESS` (4 warnings) because multi-member relation coverage is an accepted mapping limitation, while disjoint relation sets emit property disjointness axioms.
 
 ## Diagnostics and limitations
