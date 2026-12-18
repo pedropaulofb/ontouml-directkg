@@ -6,24 +6,24 @@ Install OntoUML DirectKG and transform the downloadable [classes-and-attributes 
 
 The package declares **Python 3.12 or later** (`requires-python = ">=3.12"`), with no upper installation bound, and **`1.0.0`** as the release version. Development verification covers Python **3.12, 3.13 and 3.14** on Ubuntu 24.04 x64, Windows Server 2025 x64 and macOS 15 ARM64. Python 3.15 and later and other OS versions or architectures remain unverified. Successful installation depends on dependency and environment compatibility. See [Verified development checks](development/contributing.md#verified-development-checks) for the compatibility evidence and its limits, and the [compatibility test instructions](https://github.com/pedropaulofb/ontouml-directkg/blob/main/tests/README.md#compatibility-testing-in-github-actions) for the workflow.
 
-Activate a virtual environment, then install version `1.0.0` from [PyPI](https://w3id.org/directkg/pypi).
+Activate a virtual environment, then install OntoUML DirectKG from [PyPI](https://w3id.org/directkg/pypi).
 
 ```bash
-python -m pip install ontouml-directkg==1.0.0
+python -m pip install ontouml-directkg
 ontouml-directkg --version
 ```
 
-To install version `1.0.0` from source instead, clone the repository and check out tag `v1.0.0` before installing.
+To install a published release from source, choose its tag on [GitHub releases](https://github.com/pedropaulofb/ontouml-directkg/releases). Replace `RELEASE_TAG` below with the selected tag, including its `v` prefix. Installing from a development checkout instead of a release tag can select unreleased code.
 
 ```bash
 git clone https://github.com/pedropaulofb/ontouml-directkg.git
 cd ontouml-directkg
-git checkout v1.0.0
+git checkout RELEASE_TAG
 python -m pip install .
 ontouml-directkg --version
 ```
 
-Check the installed version before running the example. The version command should print `1.0.0` for the release. Keep the same environment active when moving outside the checkout.
+Check and record the actual installed version using the version command before running the example. Keep the same environment active when moving outside the checkout.
 
 For the inspected revision, the version command prints `0.0.0.dev1`. This was the development snapshot used for the earlier example verification.
 
@@ -45,7 +45,7 @@ The command requires the concrete input file. It writes the ontology as Turtle a
 
 ## Inspecting the result
 
-Use the captured results from OntoUML DirectKG `1.0.0` to check your output.
+The captured results below were produced by OntoUML DirectKG `1.0.0` using the documented configuration. To reproduce them, use the exact version and configuration. Find that version on [GitHub releases](https://github.com/pedropaulofb/ontouml-directkg/releases) and follow the pinned installation instructions in its release notes, or select its published source tag. If you use another version, treat these results as historical evidence rather than a guarantee of matching output.
 
 - The conversion completed with exit code `0` and outcome `completed`.
 - `example.ttl` contained **20 triples**. All **10 triples** in the downloadable illustrative excerpt were present.

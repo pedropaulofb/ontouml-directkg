@@ -51,19 +51,19 @@ The design intentionally **does not perform general OntoUML semantic validation*
 
 OntoUML DirectKG requires **Python 3.12 or later** (`requires-python = ">=3.12"`), with no upper installation bound. Development verification covers Python **3.12, 3.13 and 3.14** on Ubuntu 24.04 x64, Windows Server 2025 x64 and macOS 15 ARM64. Python 3.15 and later are not excluded by the installation metadata, but they and other OS versions or architectures remain unverified. Actual installation depends on dependency and environment compatibility.
 
-Activate a virtual environment, then install version `1.0.0` from [PyPI](https://w3id.org/directkg/pypi).
+Activate a virtual environment, then install OntoUML DirectKG from [PyPI](https://w3id.org/directkg/pypi).
 
 ```bash
-python -m pip install ontouml-directkg==1.0.0
+python -m pip install ontouml-directkg
 ontouml-directkg --version
 ```
 
-To install version `1.0.0` from source, clone the repository and check out tag `v1.0.0` before installing.
+To install a published release from source, choose its tag on [GitHub releases](https://github.com/pedropaulofb/ontouml-directkg/releases). Replace `RELEASE_TAG` below with the selected tag, including its `v` prefix. Installing from a development checkout instead of a release tag can select unreleased code.
 
 ```bash
 git clone https://github.com/pedropaulofb/ontouml-directkg.git
 cd ontouml-directkg
-git checkout v1.0.0
+git checkout RELEASE_TAG
 python -m pip install .
 ontouml-directkg --version
 ```
@@ -110,4 +110,4 @@ Use the root [`CITATION.cff`](https://github.com/pedropaulofb/ontouml-directkg/b
 
 Check the version you used with `ontouml-directkg --version`, `ontouml_directkg.__version__`, or `schema:softwareVersion` when transformation provenance is enabled. If you used a development snapshot, record its exact Git revision alongside the version.
 
-Cite the DirectKG Mereology Vocabulary (DKGM Vocabulary) separately from the OntoUML DirectKG software: the vocabulary is independently versioned and licensed under CC BY 4.0. When citing the vocabulary, reference the specific version used (for example, `https://w3id.org/directkg/vocab/dkgm/0.1.5` for version 0.1.5) following the [DKGM Vocabulary citation instructions](https://github.com/pedropaulofb/ontouml-directkg/blob/main/vocabulary/README.md#citing-dkgm) and [vocabulary documentation](https://w3id.org/directkg/vocab/dkgm/docs).
+Cite the DirectKG Mereology Vocabulary (DKGM Vocabulary) separately from the OntoUML DirectKG software: the vocabulary is independently versioned and licensed under CC BY 4.0. When citing the vocabulary, reference the specific version used following the [DKGM Vocabulary citation instructions](https://github.com/pedropaulofb/ontouml-directkg/blob/main/vocabulary/README.md#citing-dkgm) and [vocabulary documentation](https://w3id.org/directkg/vocab/dkgm/docs).
