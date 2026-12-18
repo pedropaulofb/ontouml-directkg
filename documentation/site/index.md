@@ -8,7 +8,7 @@ DirectKG grew out of a practical need to carry familiar concepts and relationshi
 
 ## Current availability
 
-The first software release covers the supported **Python library and CLI**, version `1.0.0`. [Getting started](getting-started.md) explains how to install version `1.0.0` from PyPI or from source. It walks through a CLI conversion with a downloadable JSON file and links to the equivalent Python call.
+The documented software release covers the supported **Python library and CLI**, version `1.0.0`. This continuously updated website follows the repository’s `main` branch and may differ from the latest published release. [Getting started](getting-started.md) explains how to install DirectKG from PyPI or from source. It walks through a CLI conversion with a downloadable JSON file and links to the equivalent Python call.
 
 Use the [Command-line interface](guides/cli.md) and [Python library](guides/python.md) guides for practical instructions. See [Metadata and provenance](guides/metadata-and-provenance.md) for the supported mappings and artifact requirements. The [Python API reference](reference/api/index.md) shows the public signatures and docstrings. [Examples](examples/index.md) includes an introductory download, an inline binary-relation mapping, and real-world evaluation packages.
 

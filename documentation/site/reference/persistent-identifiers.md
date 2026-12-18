@@ -71,7 +71,7 @@ PID paths in these tables are relative to `https://w3id.org/directkg`. Destinati
 | `/vocab/dkgm/X.Y.Z/docs` | Version-specific HTML documentation | `SITE/vocabulary/versioned/dkgm-vocabulary-vX.Y.Z.html` | 302 | Versioned document |
 | `/vocab/dkgm/X.Y.Z/spec` | Alternative version-specific HTML alias | `SITE/vocabulary/versioned/dkgm-vocabulary-vX.Y.Z.html` | 302 | Same document as `/docs` |
 
-The registered paths for GitHub releases include `vX.Y.Z`; vocabulary version paths use `X.Y.Z` **without** the `v`. The versioned vocabulary sources are **0.1.0**, **0.1.1**, **0.1.2**, **0.1.3**, **0.1.4** and **0.1.5**. DKGM Vocabulary 0.1.5 is the current independently published vocabulary release.
+The registered paths for GitHub releases include `vX.Y.Z`; vocabulary version paths use `X.Y.Z` **without** the `v`. See the [vocabulary version IRIs](#vocabulary-ontology-and-term-iris) for the current and earlier published DKGM releases.
 
 ## Vocabulary ontology and term IRIs
 
