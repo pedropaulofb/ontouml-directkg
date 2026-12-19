@@ -57,7 +57,11 @@ Collection and independent fixture/helper checks do not certify production trans
 
 ## Compatibility testing in GitHub Actions
 
-The [Python compatibility workflow](../.github/workflows/test-compatibility.yml) runs the full suite on every pull request targeting `main` and on pushes to `main` that affect package inputs, tests, vocabulary resources or the workflow itself. Each runner uses a clean environment and logs the interpreter version, platform and resolved dependencies. The pinned direct dependencies are shared with local execution. Runner images, Python patch versions and transitive dependencies can change between runs.
+The [Python compatibility workflow](../.github/workflows/test-compatibility.yml) evaluates pull requests targeting `main` and pushes to `main` with a lightweight relevance job. It runs the full nine-job matrix unless the job successfully determines that the entire change set consists only of known irrelevant documentation, example and verification artifacts, documentation dependencies, branding assets, or generated vocabulary HTML. Package inputs (including the root README and license), source code, tests and fixtures, relevant vocabulary resources, workflows, unknown changes, and uncertain comparisons require the matrix. Manual dispatch and Dependabot pull requests always run all nine jobs. The relevance job records why the matrix runs or skips. Dependabot automated approval and merge additionally require a successful compatibility pull-request run for the exact current head, with all nine jobs successful in the same latest run attempt. If a partial rerun does not provide complete matrix evidence, rerun all jobs before automated integration.
+
+Each runner uses a clean environment and logs the interpreter version, platform and resolved dependencies. The pinned direct dependencies are shared with local execution. Runner images, Python patch versions and transitive dependencies can change between runs.
+
+A skipped matrix is not compatibility evidence. The software release gate G03 requires a successful `push` or `workflow_dispatch` run for the exact release-source commit, with all nine jobs and their required steps successful. If an automatic run skips the matrix, manually run **Python compatibility** on the exact candidate ref before publication and verify that the run's head SHA equals the candidate SHA and all nine jobs succeeded.
 
 | GitHub-hosted runner | Architecture | Python versions assessed |
 | --- | --- | --- |

@@ -8,6 +8,7 @@ on:
 # The privileged follow-up never checks out or executes PR code.
 permissions:
   contents: read
+  actions: read
   pull-requests: write
   checks: read
   statuses: read
@@ -59,6 +60,66 @@ jobs:
             echo 'PR is not a current, genuine Dependabot update; no approval.'
             exit 0
           fi
+
+          tested_branch="$(jq -er '.head.ref | select(type == "string" and length > 0)' <<< "$current")"
+
+          # Require one complete, successful exact-head pull-request run of
+          # the compatibility workflow. Reported checks alone can omit jobs
+          # that have not yet been scheduled by its relevance prerequisite.
+          compatibility_passed() {
+            local branch="$1" workflow workflow_id run jobs run_id attempt confirmed
+            workflow="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/test-compatibility.yml")" || return 1
+            workflow_id="$(jq -er '
+              select(.path == ".github/workflows/test-compatibility.yml" and .name == "Python compatibility")
+              | .id | select(type == "number" and . > 0 and floor == .)
+            ' <<< "$workflow")" || return 1
+
+            latest_compatibility_run() {
+              gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/runs?head_sha=$TESTED_SHA&event=pull_request&per_page=100" |
+                jq -ces --arg repo "$GITHUB_REPOSITORY" --arg sha "$TESTED_SHA" --arg branch "$branch" \
+                  --argjson workflow "$workflow_id" '
+                  [.[].workflow_runs[] | select(
+                    .workflow_id == $workflow and
+                    .path == ".github/workflows/test-compatibility.yml" and
+                    .name == "Python compatibility" and .event == "pull_request" and
+                    .repository.full_name == $repo and .head_repository.full_name == $repo and
+                    .head_sha == $sha and .head_branch == $branch
+                  )] |
+                  select(length > 0) |
+                  select(all(.[]; (.id | type == "number" and . > 0 and floor == .) and
+                                  (.run_number | type == "number" and . > 0 and floor == .))) |
+                  select((map(.id) | length == (unique | length)) and
+                         (map(.run_number) | length == (unique | length))) |
+                  max_by(.run_number) |
+                  select(.status == "completed" and .conclusion == "success" and
+                         (.run_attempt | type == "number" and . > 0 and floor == .)) |
+                  {id, attempt: .run_attempt}
+                '
+            }
+
+            run="$(latest_compatibility_run)" || return 1
+            run_id="$(jq -er '.id' <<< "$run")" || return 1
+            attempt="$(jq -er '.attempt' <<< "$run")" || return 1
+            jobs="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/attempts/$attempt/jobs?per_page=100" |
+              jq -cs '[.[].jobs[]]')" || return 1
+            jq -e --arg sha "$TESTED_SHA" --argjson run "$run_id" --argjson attempt "$attempt" '
+              [("3.12", "3.13", "3.14") as $python |
+                ("ubuntu-24.04", "windows-2025", "macos-15") |
+                "Python \($python) on \(.)"] as $expected |
+              [.[] | select(.name as $name | $expected | index($name))] as $matrix |
+              (($matrix | map(.name) | sort) == ($expected | sort)) and
+              (($matrix | map(.id) | length) == ($matrix | map(.id) | unique | length)) and
+              all($matrix[];
+                (.id | type == "number" and . > 0 and floor == .) and
+                .workflow_name == "Python compatibility" and .run_id == $run and
+                .run_attempt == $attempt and .head_sha == $sha and
+                .status == "completed" and .conclusion == "success")
+            ' <<< "$jobs" > /dev/null || return 1
+
+            # Reject a newly scheduled or re-run compatibility attempt while checking jobs.
+            confirmed="$(latest_compatibility_run)" || return 1
+            [[ "$confirmed" == "$run" ]]
+          }
 
           # Include external commit statuses, not just the triggering workflow.
           # Failed, cancelled, and pending checks block approval.
@@ -120,25 +181,30 @@ jobs:
                     any($statuses.statuses[]; .context == $req.context and .state == "success"))) and
                 (all($runs[] | select(.name == $req.context); passed)) and
                 (all($statuses.statuses[] | select(.context == $req.context); .state == "success"))))
-            ' > /dev/null; then
+            ' > /dev/null && compatibility_passed "$tested_branch"; then
               ready=true
               break
             fi
             if (( attempt < 240 )); then sleep 10; fi
           done
           if [[ "$ready" != true ]]; then
-            echo "::error::Required or reported checks are missing, pending, or failing."
+            echo "::error::Required, reported, or exact-head compatibility checks are missing, pending, or failing."
             exit 1
           fi
 
           # Reject stale runs, including PR updates made while waiting for checks.
           current="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr")"
-          jq -e --arg sha "$TESTED_SHA" --arg repo "$GITHUB_REPOSITORY" '
+          jq -e --arg sha "$TESTED_SHA" --arg repo "$GITHUB_REPOSITORY" --arg branch "$tested_branch" '
             .state == "open" and .draft == false and
             .base.ref == "main" and .head.sha == $sha and
-            .head.repo.full_name == $repo and
+            .head.repo.full_name == $repo and .head.ref == $branch and
             .user.login == "dependabot[bot]" and .user.id == 49699333
           ' <<< "$current" > /dev/null || exit 0
+
+          if ! compatibility_passed "$tested_branch"; then
+            echo "::error::Exact-head compatibility evidence no longer satisfies approval requirements."
+            exit 1
+          fi
 
           # A successful run may be retried. Do not submit duplicate approvals.
           approved="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$pr/reviews" \
@@ -165,6 +231,7 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: write
+      actions: read
       pull-requests: read
       checks: read
       statuses: read
@@ -190,6 +257,66 @@ jobs:
             echo 'PR is no longer the checked Dependabot revision; no merge.'
             exit 0
           fi
+
+          tested_branch="$(jq -er '.head.ref | select(type == "string" and length > 0)' <<< "$current")"
+
+          # Require one complete, successful exact-head pull-request run of
+          # the compatibility workflow. Reported checks alone can omit jobs
+          # that have not yet been scheduled by its relevance prerequisite.
+          compatibility_passed() {
+            local branch="$1" workflow workflow_id run jobs run_id attempt confirmed
+            workflow="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/test-compatibility.yml")" || return 1
+            workflow_id="$(jq -er '
+              select(.path == ".github/workflows/test-compatibility.yml" and .name == "Python compatibility")
+              | .id | select(type == "number" and . > 0 and floor == .)
+            ' <<< "$workflow")" || return 1
+
+            latest_compatibility_run() {
+              gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/runs?head_sha=$TESTED_SHA&event=pull_request&per_page=100" |
+                jq -ces --arg repo "$GITHUB_REPOSITORY" --arg sha "$TESTED_SHA" --arg branch "$branch" \
+                  --argjson workflow "$workflow_id" '
+                  [.[].workflow_runs[] | select(
+                    .workflow_id == $workflow and
+                    .path == ".github/workflows/test-compatibility.yml" and
+                    .name == "Python compatibility" and .event == "pull_request" and
+                    .repository.full_name == $repo and .head_repository.full_name == $repo and
+                    .head_sha == $sha and .head_branch == $branch
+                  )] |
+                  select(length > 0) |
+                  select(all(.[]; (.id | type == "number" and . > 0 and floor == .) and
+                                  (.run_number | type == "number" and . > 0 and floor == .))) |
+                  select((map(.id) | length == (unique | length)) and
+                         (map(.run_number) | length == (unique | length))) |
+                  max_by(.run_number) |
+                  select(.status == "completed" and .conclusion == "success" and
+                         (.run_attempt | type == "number" and . > 0 and floor == .)) |
+                  {id, attempt: .run_attempt}
+                '
+            }
+
+            run="$(latest_compatibility_run)" || return 1
+            run_id="$(jq -er '.id' <<< "$run")" || return 1
+            attempt="$(jq -er '.attempt' <<< "$run")" || return 1
+            jobs="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/attempts/$attempt/jobs?per_page=100" |
+              jq -cs '[.[].jobs[]]')" || return 1
+            jq -e --arg sha "$TESTED_SHA" --argjson run "$run_id" --argjson attempt "$attempt" '
+              [("3.12", "3.13", "3.14") as $python |
+                ("ubuntu-24.04", "windows-2025", "macos-15") |
+                "Python \($python) on \(.)"] as $expected |
+              [.[] | select(.name as $name | $expected | index($name))] as $matrix |
+              (($matrix | map(.name) | sort) == ($expected | sort)) and
+              (($matrix | map(.id) | length) == ($matrix | map(.id) | unique | length)) and
+              all($matrix[];
+                (.id | type == "number" and . > 0 and floor == .) and
+                .workflow_name == "Python compatibility" and .run_id == $run and
+                .run_attempt == $attempt and .head_sha == $sha and
+                .status == "completed" and .conclusion == "success")
+            ' <<< "$jobs" > /dev/null || return 1
+
+            # Reject a newly scheduled or re-run compatibility attempt while checking jobs.
+            confirmed="$(latest_compatibility_run)" || return 1
+            [[ "$confirmed" == "$run" ]]
+          }
 
           # The preceding job must have registered (or found) a matching approval.
           approved="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$pr/reviews" \
@@ -260,14 +387,19 @@ jobs:
 
           # Require GitHub to report all merge requirements satisfied; never bypass rules.
           current="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr")"
-          if ! jq -e --arg sha "$TESTED_SHA" --arg repo "$GITHUB_REPOSITORY" '
+          if ! jq -e --arg sha "$TESTED_SHA" --arg repo "$GITHUB_REPOSITORY" --arg branch "$tested_branch" '
             .state == "open" and .draft == false and
             .base.ref == "main" and .head.sha == $sha and
-            .head.repo.full_name == $repo and
+            .head.repo.full_name == $repo and .head.ref == $branch and
             .user.login == "dependabot[bot]" and .user.id == 49699333 and
             .mergeable == true and .mergeable_state == "clean"
           ' <<< "$current" > /dev/null; then
             echo '::error::PR is stale, conflicted, or does not satisfy GitHub merge requirements.'
+            exit 1
+          fi
+
+          if ! compatibility_passed "$tested_branch"; then
+            echo "::error::Exact-head compatibility evidence does not satisfy merge requirements."
             exit 1
           fi
 

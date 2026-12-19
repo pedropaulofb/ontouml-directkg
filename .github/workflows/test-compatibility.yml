@@ -5,21 +5,145 @@ on:
     branches: [main]
   push:
     branches: [main]
-    paths:
-      - '.github/workflows/test-compatibility.yml'
-      - 'pyproject.toml'
-      - 'README.md'
-      - 'LICENSE'
-      - 'src/**'
-      - 'tests/**'
-      - 'vocabulary/**'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  relevance:
+    name: Determine compatibility relevance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      run_matrix: ${{ steps.classify.outputs.run_matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Classify the complete change set
+        id: classify
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+
+
+          def git(*args):
+              return subprocess.run(
+                  ["git", "--no-replace-objects", *args],
+                  check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60,
+              ).stdout
+
+
+          def require(condition, reason):
+              if not condition:
+                  raise ValueError(reason)
+
+
+          def commit_sha(value):
+              require(isinstance(value, str) and re.fullmatch(r"[0-9a-f]{40}", value),
+                      "Missing or invalid commit identity.")
+              require(git("cat-file", "-t", value) == b"commit\n",
+                      "Commit object not available.")
+              return value
+
+
+          def irrelevant(path):
+              # Explicit exclusions only. Unknown paths or suffixes require testing.
+              require(path and all(ord(c) >= 32 and ord(c) != 127 for c in path)
+                      and all(p not in ("", ".", "..") for p in path.split("/")),
+                      "Unusual or invalid changed path.")
+              if path in {
+                  "CONTRIBUTING.md", "scripts/README.md", "tests/README.md",
+                  "tests/coverage.md", "vocabulary/README.md", "requirements-docs.txt",
+                  "vocabulary/latest/index.html",
+              }:
+                  return True
+              if path.startswith("documentation/") and path.endswith(".md"):
+                  return True
+              if path.startswith(("documentation/site/assets/", "branding/")):
+                  return path.endswith((".png", ".svg", ".ico"))
+              if path.startswith("documentation/site/examples/files/"):
+                  return path.endswith((".json", ".ttl"))
+              if path.startswith("documentation/verification/"):
+                  return path.endswith((".json", ".ttl", ".csv"))
+              if path.startswith("examples/"):
+                  return path.endswith((".md", ".json", ".ttl", ".yaml", ".yml", "/LICENSE"))
+              return re.fullmatch(
+                  r"vocabulary/versioned/dkgm-vocabulary-v[0-9]+\.[0-9]+\.[0-9]+\.html",
+                  path,
+              ) is not None
+
+
+          def classify():
+              event_name = os.environ["GITHUB_EVENT_NAME"]
+              if event_name == "workflow_dispatch":
+                  return True, "Manual execution always runs all nine jobs."
+              with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as file:
+                  event = json.load(file)
+              if event_name == "pull_request":
+                  pr = event["pull_request"]
+                  author = pr["user"]
+                  require(isinstance(author["login"], str) and author["login"]
+                          and isinstance(author["id"], int) and author["id"] > 0,
+                          "Uncertain pull request author identity.")
+                  if author["login"] == "dependabot[bot]" or author["id"] == 49699333:
+                      return True, "Dependabot pull requests always run all nine jobs."
+                  require(pr["base"]["ref"] == "main", "Unexpected pull request base.")
+                  number = event["number"]
+                  require(isinstance(number, int) and number > 0
+                          and os.environ["GITHUB_REF"] == f"refs/pull/{number}/merge",
+                          "Unexpected pull request ref.")
+                  base = commit_sha(pr["base"]["sha"])
+                  head = commit_sha(pr["head"]["sha"])
+                  target = commit_sha(os.environ["GITHUB_SHA"])
+                  parents = git("rev-list", "--parents", "-n", "1", target).decode("ascii").split()
+                  require(parents == [target, base, head],
+                          "Synthetic merge parents do not match event base and head.")
+              elif event_name == "push":
+                  require(event["ref"] == os.environ["GITHUB_REF"] == "refs/heads/main",
+                          "Unexpected push ref.")
+                  base = commit_sha(event["before"])
+                  target = commit_sha(os.environ["GITHUB_SHA"])
+                  require(event["after"] == target, "Pushed SHA does not match workflow SHA.")
+                  require(not event.get("forced", False), "Forced push requires testing.")
+                  git("merge-base", "--is-ancestor", base, target)
+              else:
+                  return True, "Unexpected event; testing required."
+
+              require(git("rev-parse", "HEAD").decode("ascii").strip() == target,
+                      "Checked-out commit does not match workflow SHA.")
+              # Compare exact committed trees across the entire event; without rename
+              # detection both the source and destination of a rename are evaluated.
+              raw = git("diff", "--name-only", "-z", "--no-renames", "--no-ext-diff",
+                        "--no-textconv", base, target, "--")
+              require(raw and raw.endswith(b"\0"), "Empty or ambiguous change set.")
+              paths = raw[:-1].decode("utf-8").split("\0")
+              if all(irrelevant(path) for path in paths):
+                  return False, f"All {len(paths)} changed paths are proven irrelevant."
+              return True, f"At least one of {len(paths)} changed paths requires testing."
+
+
+          try:
+              run, reason = classify()
+          except (KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError):
+              run, reason = True, "Change set or event identity could not be verified; testing required."
+          decision = "run" if run else "skip"
+          print(f"Compatibility matrix decision: {decision}. {reason}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"run_matrix={'true' if run else 'false'}\n")
+          PY
+
   pytest:
+    needs: relevance
+    # Only skip after a successful, explicit irrelevant-change decision.
+    if: ${{ !cancelled() && (needs.relevance.result != 'success' || needs.relevance.outputs.run_matrix != 'false') }}
     name: Python ${{ matrix.python-version }} on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
