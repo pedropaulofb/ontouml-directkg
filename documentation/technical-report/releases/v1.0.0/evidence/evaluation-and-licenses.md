@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | **Assignment ID** | `TR-v1.0.0-P2-EVIDENCE` |
-| **Evidence Revision** | `ev-r1` |
+| **Evidence Revision** | `ev-r3` *(removed leftover draft editorial note; `metadata.yaml` SHA-256 verified identical across `v1.0.0`, `4b4efe11`, and `artifact-inventory.json:L71`)* |
 | **Software Baseline** | Tag `v1.0.0` (`2ad9933b9cbd98e1e5c520d62635aa41bdf39bc5`) |
 | **Post-Release Revalidation Ref** | `4b4efe111f7f27c8350855c6d67a04e752df38a0` (`PR #72` merge `a2b08d3753dfb975792687c2c454fd69f3bd4075`, Issue `#57`, executed against published PyPI `ontouml_directkg-1.0.0-py3-none-any.whl`, 70,420 bytes, SHA-256 `4b286e8fe3729c711fbc32134457cb50472e5d3efb3f981ec857b55ec96f29c1`) |
 | **Verification Method** | Programmatically parsed directly from `artifact-inventory.json`, `coverage-matrix.csv`, `cardinality-witnesses.csv`, `profile-results.json`, and `examples/*` via Python; cross-checked against `evaluation-record.md` and `tests/coverage.md`. **No new conversions or cross-tool benchmarks were executed (`D-04`).** |
@@ -198,8 +198,6 @@ Verified programmatically from `documentation/verification/v1.0.0-example-revali
 | `examples/oliveira2022rose/input/metadata.yaml` | 864 | `abac1ddaad348848bc9640ad0b87322d0c46cef0` | `26500ac5dd353c8d2539b38db641a084c04af0a2fc6897b9ca50df0229806408` |
 | `examples/barcelos2026person-birth/input/ontology.json` | 94,801 | `d93b019d642e3026bce075cf9feea90c7c0aafca` | `5f79ef4212672d38a8de890355879bda771bb60fcc92965efe4748b956218a08` |
 | `examples/barcelos2026sex-and-gender/input/ontology.json` | 1,232,048 | `8a055da54d0b150f125726b2a5e3fef269ba90be` | `0a03dea2599744650118e4a74cafeff753c659ce9ed33fc46ed2e5dcd59e5622` |
-
-*(Wait: let's fix that ROSE `metadata.yaml` SHA-256 line right after write so there is zero typo in the file!)*
 
 ### 6.2 Verbatim Third-Party Notices & Adaptation Disclosures (`D-06`)
 

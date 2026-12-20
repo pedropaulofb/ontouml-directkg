@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | **Assignment ID** | `TR-v1.0.0-P2-EVIDENCE` |
-| **Evidence Revision** | `ev-r1` (generated against `plan-r2` at `2b7536f39bf3081980b046ed68fea026143ba1a8`) |
+| **Evidence Revision** | `ev-r3` *(corrected `ConversionResult.deliver` annotation note and 22-module total line count to `3,983`; base `plan-r2` at `2b7536f39bf3081980b046ed68fea026143ba1a8`)* |
 | **Software Baseline** | Tag `v1.0.0` → full commit SHA `2ad9933b9cbd98e1e5c520d62635aa41bdf39bc5` *(verified via `git rev-parse v1.0.0^{}`)* |
 | **Normative Spec Source** | `documentation/specification/transformation-specification.md` at `v1.0.0` (`Consolidated: 2026-12-14`, 3,869 lines, 554,628 bytes, Git blob `1525dcb45bb5582733a3a5791cb5a170d570949c`, SHA-256 `b08947826fcfda3048ccf8a735589758d1f7e3d097cee59714fdf7978bc47b58`) |
 | **Open Design Issues Ledger** | `documentation/specification/open-design-issues.md` at `v1.0.0` (9,091 bytes, Git blob `146678e026ff1414562817ce7aa002c75735cc17`, SHA-256 `b6fd99b15575272bbf1f9550be783d00c805efe252198d8f2a9a89ea05b3dbdd`) |
@@ -132,7 +132,7 @@ From `src/ontouml_directkg/__init__.py` (`__all__` has **9 exported symbols**):
 - **`convert(source: str | os.PathLike[str], *, base_iri: str | None = None, iri_strategy: str = 'name', input_policy: str = 'tolerant', stereotype_policy: str = 'allow-custom', language: str | None = None, omit_identifiers: bool = False, inverse_properties: str = 'all', no_stereotype_relation_naming: bool = False, relation_labels: str = 'source-only', material_property_chains: str = 'none', provenance: str = 'embedded', metadata_file: str | os.PathLike[str] | None = None, ontology_version_iri: str | None = None, dkgm_vocabulary: str = 'import') -> ConversionResult`** (`conversion.py:L81`)
 - **`class ConversionResult`** (`conversion.py:L29`):
   - Fields: `ontology: Graph | None`, `outcome: Outcome`, `diagnostics: tuple[Diagnostic, ...]`, `provenance: Graph | None`, `provenance_mode: str` (plus private `_provenance_record: ProvenanceRecord | None`)
-  - Methods: `to_turtle(self) -> str`, `to_provenance_turtle(self) -> str`, `deliver(self, destination: str | os.PathLike) -> None` *(returns `DeliveryResult` at runtime via `delivery.deliver()`, though AST return annotation at L29–L80 is `None` — note minor type-annotation nuance!)*, `export_diagnostics(self, destination: str | os.PathLike) -> Path`
+  - Methods: `to_turtle(self) -> str`, `to_provenance_turtle(self) -> str`, `deliver(self, destination: str | os.PathLike)` *(no return-type annotation in source at `conversion.py:L59`; returns `DeliveryResult` at runtime via `delivery.deliver()`)*, `export_diagnostics(self, destination: str | os.PathLike) -> Path`
 - **`class SourceLocation`** (`diagnostics.py:L21`): `path: str`, `identifier: str | None`, `element_type: str | None`
 - **`class Diagnostic`** (`diagnostics.py:L30`): `severity: Severity`, `code: str`, `message: str`, `effect: str`, `sources: tuple[SourceLocation, ...]`, `generated_iri: str | None`
 - **`class DiagnosticsExportError`** (`diagnostics.py:L45`): Exception raised when explicit diagnostics JSON export fails.
@@ -171,7 +171,7 @@ Verified via `git ls-tree --name-only -r v1.0.0 src/ontouml_directkg/` + `src/on
 | 21 | `relations.py` | 552 | Ordinary binary relations and transformation-time connector recognition |
 | 22 | `source.py` | 499 | Bounded VP-plugin `0.5.3` ingestion, declaration identity, and reference lookup |
 
-*Total Python source size:* **3,841 lines** across 22 modules. Dependencies in `pyproject.toml`: Python `>=3.12`, `rdflib==7.6.0`, `PyYAML==6.0.4`. Console script: `ontouml-directkg = "ontouml_directkg.cli:main"`.
+*Total Python source size:* **3,983 lines** across 22 modules. Dependencies in `pyproject.toml`: Python `>=3.12`, `rdflib==7.6.0`, `PyYAML==6.0.4`. Console script: `ontouml-directkg = "ontouml_directkg.cli:main"`.
 
 ---
 
@@ -207,4 +207,4 @@ Abbreviations: `SITE` = `https://pedropaulofb.github.io/ontouml-directkg`, `REPO
 - **Status (`open-design-issues.md`, blob `146678e026ff1414562817ce7aa002c75735cc17`):** **Zero unresolved design issues remain open** following the `2026-11-25` closures of `RD-02` and `RD-04` (Decision 1 and Decision 2) and the `2026-11-21` bounded historical reconciliation of `RD-27`.
 - Detailed dated research snapshots (incl. `ODI-IRI`, `RD-02`, `RD-04`, `ODI-INSTANCES`) are archived at `documentation/specification/archive/open-design-issues-20261125T154603Z.md`.
 - **Minor documented metadata drift observed at `v1.0.0`:** `documentation/specification/documentation-structure.md` (v2.0, L9) still references the `2026-12-08` specification baseline (`f115dbe04ace1bb5e9d550886fb564e52c234a4f`) rather than the `2026-12-14` consolidated baseline (`1525dcb4...`). Post-release PR `#74` (Issue `#56`, merged at `ec8131f`) subsequently updated that file.
-- **Minor API annotation nuance observed at `v1.0.0`:** `ConversionResult.deliver` in `src/ontouml_directkg/conversion.py` carries return annotation `-> None` in AST while returning `DeliveryResult` via `delivery.deliver()`. Verify in source if §6 prints exact Python return types.
+- **Minor API annotation nuance observed at `v1.0.0`:** `ConversionResult.deliver` in `src/ontouml_directkg/conversion.py` (L59) omits a return-type annotation (`def deliver(self, destination: str | os.PathLike):`) while returning `DeliveryResult` at runtime via `delivery.deliver()`. Verify in source if §6 prints exact Python return types.
