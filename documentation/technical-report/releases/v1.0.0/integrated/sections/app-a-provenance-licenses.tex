@@ -11,7 +11,7 @@ Inspection confirms zero file differences between release tag \code{v1.0.0} (\sh
 \caption{Key Git commit SHAs and CI workflow run identifiers for \directkg{} \code{v1.0.0} and post-release revalidation.}
 \label{tab:app-a-commits}
 \small
-\begin{tabularx}{\textwidth}{@{}lX@{}}
+\begin{tabularx}{\textwidth}{@{}lL@{}}
 \toprule
 Reference / Workflow & Exact Identifier (Commit SHA or GitHub Actions Run ID) \\
 \midrule
@@ -43,34 +43,53 @@ PR~\#72 / main post-merge CI & PR: \code{50123434146}, \code{50123434189}, \code
 \toprule
 Artifact / Path & Bytes & Git Blob SHA (40 hex) & SHA-256 (split 32+32 hex) \\
 \midrule
-\code{LICENSE} (Apache-2.0) & 11,357 & \shortstack[l]{261eeb9e9f8b2b4b0d11\\9366dda99c6fd7d35c64} & \shortstack[l]{c71d239df91726fc519c6eb72d318ec6\\5820627232b2f796219e87dcf35d0ab4} \\
-\code{CITATION.cff} & 1,488 & \shortstack[l]{cec45f850e58afabd452\\906cf007ff645c330ecb} & \shortstack[l]{2e53641b3365e20defbb52f4c36962f3\\4718b3b29f8d8ba52a60a261df63deaf} \\
-\code{pyproject.toml} & 1,709 & \shortstack[l]{6708c6a20e7347d2036f\\728ea568ea27269265e1} & \shortstack[l]{3d5356677b34dff44df058e900a1774f\\8595345ec1843c5e4c43e002e6e44e55} \\
-\code{transformation-specification.md} & 554,628 & \shortstack[l]{1525dcb45bb5582733a3\\a5791cb5a170d570949c} & \shortstack[l]{b08947826fcfda3048ccf8a735589758\\d1f7e3d097cee59714fdf7978bc47b58} \\
-\code{open-design-issues.md} & 9,091 & \shortstack[l]{146678e026ff14145628\\17ce7aa002c75735cc17} & \shortstack[l]{b6fd99b15575272bbf1f9550be783d00\\c805efe252198d8f2a9a89ea05b3dbdd} \\
-\code{directkg-gufo-disjointness.svg} & 8,014 & \shortstack[l]{d9181f5487ce6daccd84\\90c4f26cd7000dbddcad} & \shortstack[l]{8ff2c0eb76c8d17dae06f48b93fb4c0e\\c215685340ce1279eab865949cc3b547} \\
+\code{LICENSE} (Apache-2.0) & 11,357 & \hexpair{261eeb9e9f8b2b4b0d11}{9366dda99c6fd7d35c64} & \hexpair{c71d239df91726fc519c6eb72d318ec6}{5820627232b2f796219e87dcf35d0ab4} \\
+\addlinespace[2.5pt]
+\code{CITATION.cff} & 1,488 & \hexpair{cec45f850e58afabd452}{906cf007ff645c330ecb} & \hexpair{2e53641b3365e20defbb52f4c36962f3}{4718b3b29f8d8ba52a60a261df63deaf} \\
+\addlinespace[2.5pt]
+\code{pyproject.toml} & 1,709 & \hexpair{6708c6a20e7347d2036f}{728ea568ea27269265e1} & \hexpair{3d5356677b34dff44df058e900a1774f}{8595345ec1843c5e4c43e002e6e44e55} \\
+\addlinespace[2.5pt]
+\code{transformation-specification.md} & 554,628 & \hexpair{1525dcb45bb5582733a3}{a5791cb5a170d570949c} & \hexpair{b08947826fcfda3048ccf8a735589758}{d1f7e3d097cee59714fdf7978bc47b58} \\
+\addlinespace[2.5pt]
+\code{open-design-issues.md} & 9,091 & \hexpair{146678e026ff14145628}{17ce7aa002c75735cc17} & \hexpair{b6fd99b15575272bbf1f9550be783d00}{c805efe252198d8f2a9a89ea05b3dbdd} \\
+\addlinespace[2.5pt]
+\code{directkg-gufo-disjointness.svg} & 8,014 & \hexpair{d9181f5487ce6daccd84}{90c4f26cd7000dbddcad} & \hexpair{8ff2c0eb76c8d17dae06f48b93fb4c0e}{c215685340ce1279eab865949cc3b547} \\
 \midrule
-PyPI wheel (\code{1.0.0-py3-none-any.whl}) & 70,420 & --- & \shortstack[l]{4b286e8fe3729c711fbc32134457cb50\\472e5d3efb3f981ec857b55ec96f29c1} \\
-PyPI sdist (\code{1.0.0.tar.gz}) & 63,053 & --- & \shortstack[l]{c5a7721fca015cc3f6330866673e9253\\b67c45d5d573f75f9b419cfad91a2129} \\
-Release \code{SHA256SUMS.txt} & 202 & --- & \shortstack[l]{73b1e6c93a5144df890bb6cd3d440e92\\733097c8bbd0ee79f2ede63ef90ba40f} \\
+PyPI wheel (\code{1.0.0-py3-none-any.whl}) & 70,420 & --- & \hexpair{4b286e8fe3729c711fbc32134457cb50}{472e5d3efb3f981ec857b55ec96f29c1} \\
+\addlinespace[2.5pt]
+PyPI sdist (\code{1.0.0.tar.gz}) & 63,053 & --- & \hexpair{c5a7721fca015cc3f6330866673e9253}{b67c45d5d573f75f9b419cfad91a2129} \\
+\addlinespace[2.5pt]
+Release \code{SHA256SUMS.txt} & 202 & --- & \hexpair{73b1e6c93a5144df890bb6cd3d440e92}{733097c8bbd0ee79f2ede63ef90ba40f} \\
 \midrule
-\dkgm{} \code{0.1.5} (\code{latest/} identical) \autocite{vocab:dkgm-0.1.5} & 6,980 & \shortstack[l]{c28be2480f9728c5f1e1\\df500282f9c0e9f9b07c} & \shortstack[l]{56510626ce6946e30918ebf503d2967d\\f17542257654be1a203dffacb6fbfb3c} \\
-\dkgm{} \code{0.1.4} (historical baseline) \autocite{vocab:dkgm-0.1.4} & 6,328 & \shortstack[l]{6663d8366390dc400acf\\06d3441154820e8f3e30} & \shortstack[l]{9b9f090980adbbea23f348f0036f5812\\1cb5ce2841061e51d6dac05b5088ec8b} \\
-\dkgm{} \code{0.1.1} (embed core ref.) \autocite{vocab:dkgm-0.1.1} & 4,691 & \shortstack[l]{b8f66ab08a1d33b77efc\\fa8b0f5b0bd0b274e87c} & \shortstack[l]{83876e698f5b66144cd7589b3fc1f5b3\\d4b5288c094310733711ccb137f05b48} \\
+\dkgm{} \code{0.1.5} (\code{latest/} identical) \autocite{vocab:dkgm-0.1.5} & 6,980 & \hexpair{c28be2480f9728c5f1e1}{df500282f9c0e9f9b07c} & \hexpair{56510626ce6946e30918ebf503d2967d}{f17542257654be1a203dffacb6fbfb3c} \\
+\addlinespace[2.5pt]
+\dkgm{} \code{0.1.4} (historical baseline) \autocite{vocab:dkgm-0.1.4} & 6,328 & \hexpair{6663d8366390dc400acf}{06d3441154820e8f3e30} & \hexpair{9b9f090980adbbea23f348f0036f5812}{1cb5ce2841061e51d6dac05b5088ec8b} \\
+\addlinespace[2.5pt]
+\dkgm{} \code{0.1.1} (embed core ref.) \autocite{vocab:dkgm-0.1.1} & 4,691 & \hexpair{b8f66ab08a1d33b77efc}{fa8b0f5b0bd0b274e87c} & \hexpair{83876e698f5b66144cd7589b3fc1f5b3}{d4b5288c094310733711ccb137f05b48} \\
 \midrule
-\code{classes-and-attributes.json} & 2,781 & \shortstack[l]{5aa0d8dfa2bc07b2f5e7\\1deb85e37487fa80d68c} & \shortstack[l]{2b7e103a7bc3f984527c4ec0a3e2abb6\\15c046a8c566b2f24b0c98ac4f1bfa47} \\
-\code{binary-relation-example/input.json} & 2,636 & \shortstack[l]{67e74f5af2bfe58b597b\\e6a2a325f6749b6fc63a} & \shortstack[l]{f5ba330d598f62c46fa1e4a590c9100e\\d379e75642fd5ddf1ab3fda0d15be0c5} \\
-\code{resiliont/input/ontology.json} & 453,931 & \shortstack[l]{19f198a641989c84fe9d\\445890a450fbff784795} & \shortstack[l]{bc8c3e99670dfea5b504f2cb609ae041\\4bfd03eea866de30c283217b85e5c93e} \\
-\code{rose/input/ontology.json} & 285,234 & \shortstack[l]{dcd10391d2417897f101\\6e407c1f16edcf235890} & \shortstack[l]{4d05dad4c4fb93d87bc0f5cf039dded6\\cf3124af437e57b89e0067bbdba6a9d5} \\
-\code{rose/input/metadata.yaml} & 864 & \shortstack[l]{abac1ddaad348848bc96\\40ad0b87322d0c46cef0} & \shortstack[l]{26500ac5dd353c8d2539b38db641a084\\c04af0a2fc6897b9ca50df0229806408} \\
-\code{person-birth/input/ontology.json} & 94,801 & \shortstack[l]{d93b019d642e3026bce0\\75cf9feea90c7c0aafca} & \shortstack[l]{5f79ef4212672d38a8de890355879bda\\771bb60fcc92965efe4748b956218a08} \\
-\code{sex-and-gender/input/ontology.json} & 1,232,048 & \shortstack[l]{8a055da54d0b150f1257\\26b2a5e3fef269ba90be} & \shortstack[l]{0a03dea2599744650118e4a74cafeff7\\53c659ce9ed33fc46ed2e5dcd59e5622} \\
+\code{classes-and-attributes.json} & 2,781 & \hexpair{5aa0d8dfa2bc07b2f5e7}{1deb85e37487fa80d68c} & \hexpair{2b7e103a7bc3f984527c4ec0a3e2abb6}{15c046a8c566b2f24b0c98ac4f1bfa47} \\
+\addlinespace[2.5pt]
+\code{binary-relation-example/input.json} & 2,636 & \hexpair{67e74f5af2bfe58b597b}{e6a2a325f6749b6fc63a} & \hexpair{f5ba330d598f62c46fa1e4a590c9100e}{d379e75642fd5ddf1ab3fda0d15be0c5} \\
+\addlinespace[2.5pt]
+\code{resiliont/input/ontology.json} & 453,931 & \hexpair{19f198a641989c84fe9d}{445890a450fbff784795} & \hexpair{bc8c3e99670dfea5b504f2cb609ae041}{4bfd03eea866de30c283217b85e5c93e} \\
+\addlinespace[2.5pt]
+\code{rose/input/ontology.json} & 285,234 & \hexpair{dcd10391d2417897f101}{6e407c1f16edcf235890} & \hexpair{4d05dad4c4fb93d87bc0f5cf039dded6}{cf3124af437e57b89e0067bbdba6a9d5} \\
+\addlinespace[2.5pt]
+\code{rose/input/metadata.yaml} & 864 & \hexpair{abac1ddaad348848bc96}{40ad0b87322d0c46cef0} & \hexpair{26500ac5dd353c8d2539b38db641a084}{c04af0a2fc6897b9ca50df0229806408} \\
+\addlinespace[2.5pt]
+\code{person-birth/input/ontology.json} & 94,801 & \hexpair{d93b019d642e3026bce0}{75cf9feea90c7c0aafca} & \hexpair{5f79ef4212672d38a8de890355879bda}{771bb60fcc92965efe4748b956218a08} \\
+\addlinespace[2.5pt]
+\code{sex-and-gender/input/ontology.json} & 1,232,048 & \hexpair{8a055da54d0b150f1257}{26b2a5e3fef269ba90be} & \hexpair{0a03dea2599744650118e4a74cafeff7}{53c659ce9ed33fc46ed2e5dcd59e5622} \\
 \midrule
-\code{artifact-inventory.json} (PR~\#72) & --- & \shortstack[l]{505d727976374a3f70b9\\4ad05cf67720ea684cd4} & \shortstack[l]{869938ee515be5f701a568c25b7a669a\\348015113de5f7cdad021e3e031d952a} \\
-\code{coverage-matrix.csv} (PR~\#72) & --- & \shortstack[l]{9ddcf18eb3c5f8252d2f\\61227a0e513dc61ab1ce} & \shortstack[l]{a3f4f92074ec020f2b6b2ba8b47638b9\\708785fa3a70b36f286325c8c4c97052} \\
-\code{cardinality-witnesses.csv} (PR~\#72) & --- & --- & \shortstack[l]{61cef877b639de4b4a74152963109ac9\\16a3b6f7112aaf82f8c123f6beef270b} \\
-\code{profile-results.json} (PR~\#72) & --- & --- & \shortstack[l]{bb31e58b79461c4bd8445eb6ecc7a49b\\bd5f0a06a66fa76b63fafa1749d6d4eb} \\
-ROBOT 1.9.7 JAR (OWL API 4.5.29) & --- & --- & \shortstack[l]{91890c2e83d0f092dd08731376f154b3\\6610544cfbe8685337a1bf7244ccaa2d} \\
+\code{artifact-inventory.json} (PR~\#72) & --- & \hexpair{505d727976374a3f70b9}{4ad05cf67720ea684cd4} & \hexpair{869938ee515be5f701a568c25b7a669a}{348015113de5f7cdad021e3e031d952a} \\
+\addlinespace[2.5pt]
+\code{coverage-matrix.csv} (PR~\#72) & --- & \hexpair{9ddcf18eb3c5f8252d2f}{61227a0e513dc61ab1ce} & \hexpair{a3f4f92074ec020f2b6b2ba8b47638b9}{708785fa3a70b36f286325c8c4c97052} \\
+\addlinespace[2.5pt]
+\code{cardinality-witnesses.csv} (PR~\#72) & --- & --- & \hexpair{61cef877b639de4b4a74152963109ac9}{16a3b6f7112aaf82f8c123f6beef270b} \\
+\addlinespace[2.5pt]
+\code{profile-results.json} (PR~\#72) & --- & --- & \hexpair{bb31e58b79461c4bd8445eb6ecc7a49b}{bd5f0a06a66fa76b63fafa1749d6d4eb} \\
+\addlinespace[2.5pt]
+ROBOT 1.9.7 JAR (OWL API 4.5.29) & --- & --- & \hexpair{91890c2e83d0f092dd08731376f154b3}{6610544cfbe8685337a1bf7244ccaa2d} \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -85,17 +104,27 @@ ROBOT 1.9.7 JAR (OWL API 4.5.29) & --- & --- & \shortstack[l]{91890c2e83d0f092dd
 \toprule
 \# & Run & \textnormal{\scriptsize Ontology (\code{.ttl})} & \textnormal{\scriptsize Provenance (\code{.provenance.ttl})} & \textnormal{\scriptsize Diagnostics (\code{.json})} \\
 \midrule
-1 & Intro / \code{getting-started} & \shortstack[l]{d54f8cca66ce70fe2a6bda31e0ae8319\\66ed62889c5ab9b2b0e2f118de07a956} & --- & \shortstack[l]{69d7d40694d8000966cd7012cbb4b413\\8ec5ab5e007fbb69678648cddfe03592} \\
-2 & Binary / \code{primary} & \shortstack[l]{fb45d7b29e98765bd9aaf54959ed1ebe\\f8741f132bc5694da7dca373d4812a44} & --- & \shortstack[l]{1a0b0a9ee31f0b66f2126d6a7366be2c\\f8b23f6619692e0a3b292ceedd54378d} \\
-3 & ResiliOnt / \code{baseline} & --- & --- & \shortstack[l]{d23d12e9ba12ba3f1cb23307dad111cf\\9354afa80dd5445dfcad3f4fbf57b6ed} \\
-4 & ResiliOnt / \code{best-effort} & \shortstack[l]{ebee669670dfe6166947c69ad5e50fb7\\73d4baef02171f3a4715ee1085ca9558} & \shortstack[l]{a4f7ee6d1591887095a1c7d7a27bba23\\e935e422e12a27afe5a5ec64e348f372} & \shortstack[l]{0294c08c0ebbd6668e7887086559113b\\4255d43cdde0bc1ddfaf29f4ad1c9a3b} \\
-5 & ResiliOnt / \code{allow-missing} & --- & --- & \shortstack[l]{a4edd95569a47d2881fa6b390c062db0\\1b11fb09ce48ea0b1f8df5763886778c} \\
-6 & ROSE / \code{baseline} & --- & --- & \shortstack[l]{a19eb4d8738baa0d07ed4c9f58c41eb5\\900c6789971da17e507ba6e9c3c327ba} \\
-7 & ROSE / \code{best-effort} & \shortstack[l]{8aac829cfb93a50d0a9e618d24e9bd41\\910297b4e92fbdfbd975c96f2e231542} & \shortstack[l]{ffac6f87e6e2e1b83510e90d560cd7d7\\da927c9b4bb0a06bdf594de850df2875} & \shortstack[l]{14dbd13dfa78a8c4ef80266103904113\\8c8373b2f3ab98fe477178051bdc6175} \\
-8 & ROSE / \code{require-known} & --- & --- & \shortstack[l]{7687fb5b95b4299a54b09ca038054688\\cb2a710fca8e56bd61d699fd00110d96} \\
-9 & Person Birth / \code{baseline} & \shortstack[l]{fa4f4c45388ee0135d7da0a10a5a87fb\\a8bfb2a6023f646d894af7cd7a114288} & \shortstack[l]{1eba42b9f8d289f38df7f4189072bbf1\\c63fff79ba6b6a0343383ace3a3beff0} & \shortstack[l]{30a004c8a16c1007e2aa1c6312668c3c\\1d70af676a5f827234c9c1c802605d66} \\
-10 & Sex \& Gender / \code{baseline} & \shortstack[l]{515ee313987bae5665ebe07ec56f67b4\\2a73ff671ae014cf874065635ab960e5} & \shortstack[l]{f5666f7526c38f00366a0408428dad99\\d47f843bd7940754be72e768088d9d7e} & \shortstack[l]{0469ce9998bf57e8670a754eadbdd000\\73f006e5a22a928a88f69ee29cd05fbc} \\
-11 & Sex \& Gender / \code{no-dkgm} & \shortstack[l]{8449c4116c9c39d010d3c6f2a8515050\\5d60a0bdef00c8f66c79f0fa704cd4b7} & \shortstack[l]{47bb757664ea3eded11427efeed5d9ba\\5a7d8c99256bba2ee9ffff5aa952b8f3} & \shortstack[l]{108820d17b5a0eebd53232b88d944a2e\\f7bccb5477cae1c4a3941c56cdd3efea} \\
+1 & Intro / \code{getting-started} & \hexpair{d54f8cca66ce70fe2a6bda31e0ae8319}{66ed62889c5ab9b2b0e2f118de07a956} & --- & \hexpair{69d7d40694d8000966cd7012cbb4b413}{8ec5ab5e007fbb69678648cddfe03592} \\
+\addlinespace[2.5pt]
+2 & Binary / \code{primary} & \hexpair{fb45d7b29e98765bd9aaf54959ed1ebe}{f8741f132bc5694da7dca373d4812a44} & --- & \hexpair{1a0b0a9ee31f0b66f2126d6a7366be2c}{f8b23f6619692e0a3b292ceedd54378d} \\
+\addlinespace[2.5pt]
+3 & ResiliOnt / \code{baseline} & --- & --- & \hexpair{d23d12e9ba12ba3f1cb23307dad111cf}{9354afa80dd5445dfcad3f4fbf57b6ed} \\
+\addlinespace[2.5pt]
+4 & ResiliOnt / \code{best-effort} & \hexpair{ebee669670dfe6166947c69ad5e50fb7}{73d4baef02171f3a4715ee1085ca9558} & \hexpair{a4f7ee6d1591887095a1c7d7a27bba23}{e935e422e12a27afe5a5ec64e348f372} & \hexpair{0294c08c0ebbd6668e7887086559113b}{4255d43cdde0bc1ddfaf29f4ad1c9a3b} \\
+\addlinespace[2.5pt]
+5 & ResiliOnt / \code{allow-missing} & --- & --- & \hexpair{a4edd95569a47d2881fa6b390c062db0}{1b11fb09ce48ea0b1f8df5763886778c} \\
+\addlinespace[2.5pt]
+6 & ROSE / \code{baseline} & --- & --- & \hexpair{a19eb4d8738baa0d07ed4c9f58c41eb5}{900c6789971da17e507ba6e9c3c327ba} \\
+\addlinespace[2.5pt]
+7 & ROSE / \code{best-effort} & \hexpair{8aac829cfb93a50d0a9e618d24e9bd41}{910297b4e92fbdfbd975c96f2e231542} & \hexpair{ffac6f87e6e2e1b83510e90d560cd7d7}{da927c9b4bb0a06bdf594de850df2875} & \hexpair{14dbd13dfa78a8c4ef80266103904113}{8c8373b2f3ab98fe477178051bdc6175} \\
+\addlinespace[2.5pt]
+8 & ROSE / \code{require-known} & --- & --- & \hexpair{7687fb5b95b4299a54b09ca038054688}{cb2a710fca8e56bd61d699fd00110d96} \\
+\addlinespace[2.5pt]
+9 & Person Birth / \code{baseline} & \hexpair{fa4f4c45388ee0135d7da0a10a5a87fb}{a8bfb2a6023f646d894af7cd7a114288} & \hexpair{1eba42b9f8d289f38df7f4189072bbf1}{c63fff79ba6b6a0343383ace3a3beff0} & \hexpair{30a004c8a16c1007e2aa1c6312668c3c}{1d70af676a5f827234c9c1c802605d66} \\
+\addlinespace[2.5pt]
+10 & Sex \& Gender / \code{baseline} & \hexpair{515ee313987bae5665ebe07ec56f67b4}{2a73ff671ae014cf874065635ab960e5} & \hexpair{f5666f7526c38f00366a0408428dad99}{d47f843bd7940754be72e768088d9d7e} & \hexpair{0469ce9998bf57e8670a754eadbdd000}{73f006e5a22a928a88f69ee29cd05fbc} \\
+\addlinespace[2.5pt]
+11 & Sex \& Gender / \code{no-dkgm} & \hexpair{8449c4116c9c39d010d3c6f2a8515050}{5d60a0bdef00c8f66c79f0fa704cd4b7} & \hexpair{47bb757664ea3eded11427efeed5d9ba}{5a7d8c99256bba2ee9ffff5aa952b8f3} & \hexpair{108820d17b5a0eebd53232b88d944a2e}{f7bccb5477cae1c4a3941c56cdd3efea} \\
 \bottomrule
 \end{tabularx}
 \end{table}

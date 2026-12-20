@@ -62,11 +62,11 @@ make distclean  # removes auxiliary files and generated PDF
 - **File:** `ontouml-directkg-v1.0.0-technical-report.pdf`
 - **Page count:** `63` pages (3 frontmatter pages: cover + `i`–`ii` Abstract/TOC; body + Appendices A–B + References: Arabic pages `1`–`60`)
 - **Page size:** A4 (`595.276 × 841.89 pts`)
-- **File size:** `993,347` bytes (PDF `1.5`, unencrypted)
-- **SHA-256:** `f5fe6cf430c224221902d6c68cc90f4baa28eebfc45bd149777ffab72b392315`
+- **File size:** `993,664` bytes (PDF `1.5`, unencrypted)
+- **SHA-256:** `05e218e125e49846b890ce6e33d501c48074e4794d6292778575c02fcd1b97ae`
 - **Compilation audit (`build-log.txt`):**
   - Fatal / LaTeX errors: **`0`**
   - Biber warnings / errors: **`0`** (`35` citekeys processed cleanly from `references.bib`)
   - Undefined citations / references, multiply-defined labels, missing characters, `hyperref`/`biblatex`/`cleveref` warnings: **`0`**
   - Overfull `\vbox`: **`0`**
-  - Overfull `\hbox`: **`10`** minor instances (max `40.33 pt`, all strictly prose/camelCase monospace terms within the A4 white margin; zero table overflows, zero clipping)
+  - Overfull `\hbox`: **`8`** minor instances (max `16.61 pt`, all strictly prose/camelCase monospace terms well within the A4 white margin; zero table overflows, zero clipping)

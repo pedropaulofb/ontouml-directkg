@@ -82,7 +82,7 @@ Rather than choosing between keeping every foundational distinction explicit or 
 
 A parallel distinction appears in how derivations and material relations are handled. The following normalized, incomplete Turtle excerpts are reproduced from \code{documentation/site/directkg-and-gufo.md} at \code{v1.0.0} (omitting prefixes, ontology headers, imports, annotations, cardinalities, and inverses). Note explicitly that those documentation excerpts were generated from \code{ontouml-js} versions~\code{0.4.1}/\code{0.5.0} (configured with \code{createObjectProperty=true}, \code{createInverses=false}) and \directkg{} development version~\code{0.0.0.dev1}---not from the post-release \code{v1.0.0} wheel captures analyzed in \cref{sec:evaluation}.
 
-\begin{lstlisting}[language=turtle, caption={Normalized OntoUML-to-gUFO excerpt (\code{ontouml-js} \code{0.4.1}/\code{0.5.0}) illustrating explicit relator, mediation, and derivation typing.}, label={lst:bg-gufo-relator}, basicstyle=\ttfamily\footnotesize]
+\begin{lstlisting}[float=htbp, language=turtle, caption={Normalized OntoUML-to-gUFO excerpt (\code{ontouml-js} \code{0.4.1}/\code{0.5.0}) illustrating explicit relator, mediation, and derivation typing.}, label={lst:bg-gufo-relator}, basicstyle=\ttfamily\footnotesize]
 :Employment a owl:Class, gufo:Kind, owl:NamedIndividual ;
     rdfs:subClassOf gufo:Relator .
 
@@ -102,7 +102,7 @@ A parallel distinction appears in how derivations and material relations are han
     gufo:isDerivedFrom :Employment .
 \end{lstlisting}
 
-\begin{lstlisting}[language=turtle, caption={Normalized \directkg{} excerpt (\code{0.0.0.dev1}) illustrating mediation asymmetry and optional material-property-chain generation (disabled by default via \flag{--material-property-chains none}).}, label={lst:bg-directkg-relator}, basicstyle=\ttfamily\footnotesize]
+\begin{lstlisting}[float=htbp, language=turtle, caption={Normalized \directkg{} excerpt (\code{0.0.0.dev1}) illustrating mediation asymmetry and optional material-property-chain generation (disabled by default via \flag{--material-property-chains none}).}, label={lst:bg-directkg-relator}, basicstyle=\ttfamily\footnotesize]
 :Employment a owl:Class .
 
 :involvesEmployee a owl:ObjectProperty, owl:AsymmetricProperty ;

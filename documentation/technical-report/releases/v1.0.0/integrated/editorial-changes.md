@@ -27,3 +27,15 @@ To avoid silently altering accepted wording without section re-review, the follo
 - `review-wp-c-r1.md` Note 4 (`sec-06` L238: CodeQL dynamic analysis vs. static YAML workflow wording).
 - `review-wp-e-r1.md` Note N2 (`sec-09` L39: compressed Issue `#75` mention without repeating PR `#83` merge date).
 - `review-wp-e-r1.md` Note N3 (`sec-00` L2: compressed `0 not exercised` wording).
+
+## Round 2 Targeted Final-Review Fixes (`TR-v1.0.0-P4-INTEGRATE-R2`, addressing `review-final-r1.md`)
+
+All changes below are **strictly non-substantive formatting/layout adjustments** inside `integrated/` (`0` substantive changes, `0` hex digits altered, `0` citation changes, `0` files modified outside `integrated/`):
+
+| ID | File (under `integrated/`) | Location | Adjustment Made | Rationale |
+| --- | --- | --- | --- | --- |
+| **F1** *(blocking)* | `macros.tex` & `sections/app-a-provenance-licenses.tex` | Tables 36 (`tab:app-a-checksums`) & 37 (`tab:app-a-runs`) | Added top-aligned `\hexpair{#1}{#2}` helper (`\vtop{\offinterlineskip\hbox{\strut #1}\vskip0.6pt\hbox{#2}}`, inheriting current monospace font/size). Replaced all `65` bottom-aligned `\shortstack[l]{...\\...}` cells with `\hexpair{...}{...}` (programmatically verified `142/142` hex tokens identical, `0` `\shortstack` remaining) and inserted `\addlinespace[2.5pt]` between consecutive data rows (not before `\midrule`/`\bottomrule`). | Eliminates upward baseline shift and row collision on 2-line Git blob SHAs and SHA-256 digests (`review-final-r1.md` **F1**). |
+| **N1** *(optional)* | `sections/sec-05-dkgm-vocabulary.tex` | Lines 104–105 | Wrapped the 14-CURIE paragraph in `{\emergencystretch=3em\sloppy ... \par}`. | Eliminates the `40.33 pt` and `28.74 pt` overfull `\hbox`es on PDF p. 32; global max drops from `40.33 pt` (`10` instances) to `16.61 pt` (`8` instances). |
+| **N2** *(optional)* | `sections/sec-02-background-related-work.tex` | `lst:bg-gufo-relator` & `lst:bg-directkg-relator` | Added `float=htbp` to **both** consecutive listings to preserve order while keeping `Listing 1` intact. | Eliminates the single-line orphan split of `Listing 1` at the bottom of PDF p. 10; `Listings 1–2` now sit cleanly paired on PDF p. 11. |
+| **N3** *(optional)* | `sections/app-a-provenance-licenses.tex` | Table 35 (`tab:app-a-commits`) | Changed column spec from `@{lX@{}}` to ragged-right `@{lL@{}}`. | Eliminates stretched inter-word spacing on CI Run ID cells, matching report table style. |
+

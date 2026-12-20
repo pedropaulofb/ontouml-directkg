@@ -42,3 +42,9 @@
   }%
 }
 \makeatother
+
+% Top-aligned two-line cell for split 40-char Git blob SHAs and 64-char SHA-256
+% digests inside Appendix A tables; inherits current font family/size (F1 fix).
+\newcommand{\hexpair}[2]{%
+  \vtop{\offinterlineskip\hbox{\strut #1}\vskip0.6pt\hbox{#2}}%
+}
