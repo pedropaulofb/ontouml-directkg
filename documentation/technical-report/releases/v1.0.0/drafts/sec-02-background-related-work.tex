@@ -1,0 +1,132 @@
+\section{Background and Related Work}\label{sec:background}
+
+This section situates \directkg{}~\autocite{sw:directkg-v1.0.0} within the conceptual modeling ecosystem, the Semantic Web and provenance standards stack, and closely related approaches for representing OntoUML models in RDF and OWL. Consistent with the project scope, the comparison of related approaches in \cref{subsec:bg-related,subsec:bg-disjointness} is strictly \emph{conceptual}, grounded in normative documentation, verified repository sources, and published literature; no comparative empirical benchmark is performed, and no claim of empirical superiority over any related tool or vocabulary is made.
+
+\subsection{OntoUML, UFO, and Visual Paradigm JSON Exports}\label{subsec:bg-ontouml}
+
+OntoUML is an ontology-driven conceptual modeling language implemented as a UML class-diagram profile grounded in the Unified Foundational Ontology (UFO)~\autocite{lit:guizzardi2005ufo}. By decorating UML classes, associations, and properties with ontologically meaningful stereotypes, OntoUML makes foundational distinctions explicit at modeling time. On the classifier side, \emph{ultimate sortals} such as \stereo{kind}, \stereo{collective}, \stereo{quantity}, \stereo{relator}, \stereo{quality}, \stereo{mode}, and \stereo{type} establish distinct identity principles and ontological categories, whereas anti-rigid specializations such as \stereo{role} and \stereo{phase} capture contingent or intrinsic classification conditions. On the relationship side, stereotypes distinguish descriptive \stereo{material} relations, existential-dependence relations such as \stereo{mediation}, formal \stereo{derivation} links connecting material relations to relators or modes, and differentiated part-whole relations (including member-of, subcollection-of, subquantity-of, and component-of structures).
+
+To exchange OntoUML models outside graphical editors, the official OntoUML Plugin for Visual Paradigm~\code{0.5.3}~\autocite{std:ontouml-vp-0.5.3} exports projects as structured JSON documents containing projects, nested packages, diagrams, classes, generalizations, generalization sets, properties, relations, enumerations, literals, and opaque string identifiers. \directkg{} adopts this VP-plugin~\code{0.5.3}-style project/model structure as its supported input baseline, extended solely with bounded \code{languageString} and top-level \code{languages} / \code{Project.description} enrichment aligned with the broader OntoUML Schema vocabulary~\autocite{spec:directkg-2026-12-14}. Arbitrary newer schema documents, alternative textual syntaxes, and unverified historical exporter versions remain outside the guaranteed input contract (see \cref{sec:design-scope,sec:limitations}).
+
+For empirical research and interoperability evaluation, the OntoUML community curates the \emph{OntoUML/UFO Catalog} (\code{ontouml-models})~\autocite{lit:barcelos2022catalog,lit:ontouml-models}, a FAIR-oriented repository of real-world OntoUML models spanning diverse domains and publications. Models drawn from this catalog supply the bounded, four-model evaluation pool analyzed in \cref{sec:evaluation}.
+
+\subsection{Semantic Web, Provenance, and FAIR Standards}\label{subsec:bg-standards}
+
+\directkg{} targets established W3C, IETF, DCMI, and SPDX specifications rather than inventing proprietary graph formats:
+
+\begin{itemize}
+  \item \textbf{RDF~1.1 and Turtle:} Output graphs conform to the abstract triple-based data model of RDF~1.1 Concepts~\autocite{std:rdf11-concepts} and are serialized exclusively in RDF~1.1 Turtle~\autocite{std:rdf11-turtle}. Under RDFS and OWL open-world semantics, domain and range declarations drive type inference rather than closed-world input rejection, and cardinality restrictions express necessary conditions rather than complete definitions.
+  \item \textbf{OWL~2 Structural Specification:} Ontological axioms---including \curie{owl:Class}, \curie{owl:ObjectProperty}, \curie{owl:DatatypeProperty}, pairwise \curie{owl:disjointWith}, qualified cardinality restrictions, \curie{owl:inverseOf}, \curie{owl:propertyChainAxiom}, and class/individual punning---follow the OWL~2 Structural Specification~\autocite{std:owl2-syntax}. \directkg{} is designed with OWL~2~DL compatibility in mind for suitable inputs and configurations, but a successful conversion does not assert profile conformance or logical consistency (\cref{sec:design-scope,sec:evaluation}).
+  \item \textbf{Descriptive Metadata and Provenance:} Ontology-level metadata reuses DCMI Metadata Terms~\autocite{std:dcmi-terms} (such as \curie{dcterms:description}, \curie{dcterms:identifier}, \curie{dcterms:created}, and \curie{dcterms:license}). Optional execution provenance uses PROV-O~\autocite{std:prov-o} to link generated ontologies to conversion activities, software agents, input artifacts, and effective configurations, paired with SPDX~2.3 RDF Terms~\autocite{std:spdx} to record exact-byte SHA-256 checksums.
+  \item \textbf{Identifiers and Language Tags:} Resource and ontology identifiers follow RFC~3987 Internationalized Resource Identifiers (IRIs)~\autocite{std:rfc3987}. Language tags on localized text relate to BCP~47 / RFC~5646~\autocite{std:rfc5646}; the normative specification treats full BCP~47 grammatical well-formedness as a source-provider or caller precondition while enforcing a simplified lexical check (\cref{sec:transformation-mapping}).
+  \item \textbf{DWBP and FAIR Principles:} Standard serializations, persistent identifier conventions, multilingual labels, licensing metadata, and execution provenance are intended to support W3C Data on the Web Best Practices (DWBP)~\autocite{std:dwbp} and the FAIR Guiding Principles~\autocite{lit:fair2016}. However, emitting FAIR-oriented metadata inside a Turtle file does not by itself guarantee findability, accessibility, interoperability, or reusability; actual FAIRness depends on how adopters configure, publish, host, and maintain the resulting artifacts.
+\end{itemize}
+
+\subsection{Related Approaches and Conceptual Positioning}\label{subsec:bg-related}
+
+The normative specification~\autocite{spec:directkg-2026-12-14} positions \directkg{} in relation to three established efforts in the OntoUML ecosystem:
+
+\paragraph{gUFO.}
+\textcite{lit:gufo} and \textcite{lit:almeida2026gufo} introduce \emph{gUFO} (Gentle Unified Foundational Ontology), a lightweight OWL~2~DL implementation of a selected subset of UFO for Semantic Web knowledge graphs. Crucially, gUFO is a \emph{foundational ontology and vocabulary}, not a transformation tool itself. Domain ontologies---whether authored manually or generated by a converter---reuse gUFO through specialization and instantiation (for example, typing domain classes as \curie{gufo:Kind}, specializing \curie{gufo:FunctionalComplex} or \curie{gufo:Relator}, specializing \curie{gufo:mediates}, or annotating material relations with \curie{gufo:MaterialRelationshipType} and \curie{gufo:isDerivedFrom}). This makes underlying UFO ontological commitments explicit for interoperability and foundational-level reasoning. By contrast, \directkg{} MUST NOT acquire gUFO imports or metamodel structure merely because gUFO is a related approach~\autocite{spec:directkg-2026-12-14}.
+
+\paragraph{OntoUML JSON to Graph and \code{ontouml-js}.}
+The \code{ontouml-js} repository~\autocite{lit:ontouml-js} provides JavaScript representations and multiple transformations over OntoUML JSON exports. Two distinct roles within that ecosystem must not be conflated. First, \emph{OntoUML JSON to Graph} preserves much of the JSON serialization structure and internal identifiers as an RDF graph; \directkg{} deliberately avoids reproducing that serialization machinery unless a specific \directkg{} rule requires it~\autocite{spec:directkg-2026-12-14}. Second, \code{ontouml-js} also provides an OntoUML-to-gUFO transformation (used in the repository's comparative documentation~\autocite{sw:directkg-v1.0.0} at versions~\code{0.4.1} and~\code{0.5.0} to illustrate one concrete converter targeting gUFO under selected settings).
+
+\paragraph{Automated Transformation from OntoUML to OWL and SWRL (2013).}
+\textcite{lit:barcelos2013ontouml2owl} proposed an automated transformation from OntoUML to OWL and SWRL, historically distributed within OLED. That work is an explicit historical design precedent for \directkg{}, not a binding rule set: its decisions apply in \directkg{} \code{v1.0.0} \emph{only} where independently adopted and redefined by the current specification~\autocite{spec:directkg-2026-12-14}.
+
+\paragraph{DirectKG and DKGM.}
+\directkg{}~\autocite{sw:directkg-v1.0.0} occupies a distinct, domain-oriented niche: it is a standalone Python library and CLI performing semantics-guided transformation into domain classes, properties, and selected logical axioms without requiring gUFO or reproducing JSON abstract syntax. It is not free of external vocabulary dependencies in every configuration: by default it imports the independently versioned, CC~BY~4.0 \dkgm{} vocabulary~\autocite{vocab:dkgm-0.1.5}, which provides four generic mereological properties and three property-chain axioms rather than a general foundational ontology (see \cref{sec:dkgm}). \Cref{tab:bg-comparison} summarizes the conceptual differences among these four artifacts.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Conceptual comparison of related OntoUML-to-RDF/OWL artifacts and \directkg{} \code{v1.0.0}. This comparison synthesizes documented design roles and normative boundaries; no cross-tool empirical benchmark was executed.}
+  \label{tab:bg-comparison}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.2cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Dimension} & \textbf{gUFO} \autocite{lit:gufo,lit:almeida2026gufo} & \textbf{\code{ontouml-js} / JSON to Graph} \autocite{lit:ontouml-js} & \textbf{OntoUML-to-OWL/SWRL} \autocite{lit:barcelos2013ontouml2owl} & \textbf{\directkg{} \code{v1.0.0}} \autocite{sw:directkg-v1.0.0} \\
+    \midrule
+    Primary artifact role & Foundational OWL~2~DL ontology and vocabulary (not a converter). & JavaScript library hosting structural JSON-to-graph and gUFO transformations. & Historical automated transformation (formerly inside OLED). & Standalone Python library and CLI transformation with spec~\autocite{spec:directkg-2026-12-14}. \\
+    \addlinespace[3pt]
+    Primary design objective & Expose selected UFO ontological commitments explicitly in Semantic Web KGs. & Preserve JSON structure/IDs (JSON-to-Graph) or target gUFO (converter mode). & Translate OntoUML models into OWL ontologies and SWRL rules. & Produce a lightweight, directly usable domain-oriented RDF/OWL graph. \\
+    \addlinespace[3pt]
+    Handling of UFO / OntoUML commitments & Explicit representation via foundational classes, properties, and type axioms. & Mode-dependent: structural JSON graph or explicit gUFO specialization/typing. & Rule-based OWL/SWRL encoding; historical design precedent only. & Semantics-guided transformation into domain axioms, comments, and diagnostics. \\
+    \addlinespace[3pt]
+    Stereotypes in output & Represented through gUFO classes and properties (e.g., \curie{gufo:Kind}). & Retained structurally (JSON mode) or mapped to gUFO types (gUFO mode). & Not a binding reference for \directkg{}; rules apply only if re-adopted. & Guide mapping without generally becoming output vocabulary resources. \\
+    \addlinespace[3pt]
+    External vocabulary dependency & Defines the gUFO namespace (\curie{gufo:}). & Depends on mode (e.g., imports/reuses gUFO in gUFO conversion mode). & Historical OWL/SWRL output conventions. & No gUFO import; imports \dkgm{}~\autocite{vocab:dkgm-0.1.5} by default (embed or omit optional). \\
+    \addlinespace[3pt]
+    Disjointness \& derivation pattern & Inherited via foundational axioms (e.g., \curie{gufo:Object} vs.\ \curie{gufo:Aspect}); \curie{gufo:isDerivedFrom}. & Converter-dependent; gUFO mode mirrors gUFO patterns. & Precedent only; superseded by \directkg{}'s independent spec rules. & Pairwise domain \curie{owl:disjointWith}; optional material property chains (off by default). \\
+    \addlinespace[3pt]
+    Relationship to \directkg{} & Complementary foundational approach; independent vocabulary. & Distinct tooling ecosystem; not reproduced by \directkg{}. & Historical inspiration; non-binding unless explicitly adopted. & Subject of this technical report (baseline \code{v1.0.0}). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Disjointness, Materialization, and Semantics-Guided Transformation}\label{subsec:bg-disjointness}
+
+To clarify how \emph{explicit representation of ontological commitments} (gUFO) differs from \emph{semantics-guided transformation} (\directkg{}), the repository documentation at \code{v1.0.0} (\code{documentation/site/directkg-and-gufo.md}) contrasts both approaches on a small employment model containing \code{Person} (\stereo{kind}, restricted to functional complexes) and \code{Organization} (\stereo{kind}), specialized by \code{Employee} and \code{Employer}; \code{Employment} (\stereo{relator}) mediating \code{Employee} and \code{Employer} via \code{involvesEmployee} and \code{involvesEmployer}; and \code{employedBy} (\stereo{material}) grounded in \code{Employment} via \stereo{derivation}.
+
+Rather than choosing between keeping every foundational distinction explicit or discarding ontological semantics altogether, \directkg{} combines six complementary mechanisms (neither mutually exclusive nor exhaustive): (1)~\emph{direct representation} of classes, properties, and generalizations; (2)~\emph{logical preservation} of selected commitments such as stereotype-based disjointness, property characteristics, mereological axioms, and eligible chains; (3)~\emph{annotation-based preservation} of characteristics such as abstractness, extensionality, ordering, and read-only flags without enforcing them logically; (4)~\emph{configurable preservation} for inverses, material property chains, and \dkgm{} delivery; (5)~\emph{transformation diagnostics} signaling recognized approximations, omissions, and compatibility issues; and (6)~\emph{intentional omission} of elements such as packages and diagrammatic presentation.
+
+\Cref{fig:bg-directkg-gufo-disjointness} illustrates this contrast for class-level disjointness between \curie{:Person} and \curie{:Employment}. In the gUFO panel, \curie{:Person} specializes \curie{gufo:FunctionalComplex} and \curie{gufo:Object}, while \curie{:Employment} specializes \curie{gufo:Relator}, \curie{gufo:ExtrinsicAspect}, and \curie{gufo:Aspect}; disjointness between \curie{:Person} and \curie{:Employment} is entailed through the foundational \curie{owl:disjointWith} axiom between \curie{gufo:Object} and \curie{gufo:Aspect} whenever the imported gUFO axioms are present.\footnote{In this report's evidence audit, gUFO's class hierarchy and disjointness axiom were verified against \code{documentation/site/directkg-and-gufo.md} and the approved diagram at \code{v1.0.0}; the external gUFO ontology file was not independently re-parsed online.} In the \directkg{} panel, no foundational superclasses are emitted; instead, rules \ruleid{DK-CLS-03} and \ruleid{DK-CLS-04} emit a direct pairwise \curie{owl:disjointWith} axiom between \curie{:Person} and \curie{:Employment} because both originate from distinct ultimate sortals (never using \curie{owl:AllDisjointClasses}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{assets/figures/directkg-gufo-disjointness.pdf}
+  \caption{Illustrative conceptual diagram (not a complete RDF graph) contrasting class-level disjointness in gUFO versus \directkg{} for \curie{:Person} (\stereo{kind}) and \curie{:Employment} (\stereo{relator}). Left: disjointness is inherited through gUFO foundational classes (\curie{gufo:Object} and \curie{gufo:Aspect}). Right: \directkg{} expresses disjointness directly between domain classes via pairwise \curie{owl:disjointWith} (rules \ruleid{DK-CLS-03}--\ruleid{DK-CLS-04}), serialized as one directional triple per unordered pair (symmetric under OWL semantics). Source: first-party repository asset \code{documentation/site/\allowbreak assets/images/\allowbreak directkg-gufo-disjointness.svg} at \code{v1.0.0} (Apache License~2.0; SHA-256 recorded in \cref{app:provenance-licenses}).}
+  \label{fig:bg-directkg-gufo-disjointness}
+\end{figure}
+
+A parallel distinction appears in how derivations and material relations are handled. The following normalized, incomplete Turtle excerpts are reproduced from \code{documentation/site/directkg-and-gufo.md} at \code{v1.0.0} (omitting prefixes, ontology headers, imports, annotations, cardinalities, and inverses). Note explicitly that those documentation excerpts were generated from \code{ontouml-js} versions~\code{0.4.1}/\code{0.5.0} (configured with \code{createObjectProperty=true}, \code{createInverses=false}) and \directkg{} development version~\code{0.0.0.dev1}---not from the post-release \code{v1.0.0} wheel captures analyzed in \cref{sec:evaluation}.
+
+\begin{lstlisting}[language=turtle, caption={Normalized OntoUML-to-gUFO excerpt (\code{ontouml-js} \code{0.4.1}/\code{0.5.0}) illustrating explicit relator, mediation, and derivation typing.}, label={lst:bg-gufo-relator}, basicstyle=\ttfamily\footnotesize]
+:Employment a owl:Class, gufo:Kind, owl:NamedIndividual ;
+    rdfs:subClassOf gufo:Relator .
+
+:involvesEmployee a owl:ObjectProperty ;
+    rdfs:subPropertyOf gufo:mediates ;
+    rdfs:domain :Employment ;
+    rdfs:range :Employee .
+
+:involvesEmployer a owl:ObjectProperty ;
+    rdfs:subPropertyOf gufo:mediates ;
+    rdfs:domain :Employment ;
+    rdfs:range :Employer .
+
+:employedBy a owl:ObjectProperty, gufo:MaterialRelationshipType ;
+    rdfs:domain :Employee ;
+    rdfs:range :Employer ;
+    gufo:isDerivedFrom :Employment .
+\end{lstlisting}
+
+\begin{lstlisting}[language=turtle, caption={Normalized \directkg{} excerpt (\code{0.0.0.dev1}) illustrating mediation asymmetry and optional material-property-chain generation (disabled by default via \flag{--material-property-chains none}).}, label={lst:bg-directkg-relator}, basicstyle=\ttfamily\footnotesize]
+:Employment a owl:Class .
+
+:involvesEmployee a owl:ObjectProperty, owl:AsymmetricProperty ;
+    rdfs:domain :Employment ;
+    rdfs:range :Employee .
+
+:involvesEmployer a owl:ObjectProperty, owl:AsymmetricProperty ;
+    rdfs:domain :Employment ;
+    rdfs:range :Employer .
+
+:employedBy a owl:ObjectProperty ;
+    rdfs:domain :Employee ;
+    rdfs:range :Employer .
+
+# Optional axiom emitted only in chain-enabled modes (DK-REL-07/08):
+:employedBy owl:propertyChainAxiom (
+    [ owl:inverseOf :involvesEmployee ]
+    :involvesEmployer
+) .
+\end{lstlisting}
+
+In \cref{lst:bg-gufo-relator}, \curie{gufo:isDerivedFrom} records a type-level foundational link from the material relationship type \curie{:employedBy} to \curie{:Employment}. In \cref{lst:bg-directkg-relator}, \directkg{} asserts \curie{owl:AsymmetricProperty} on each mediation property and, only when chain generation is explicitly enabled (\ruleid{DK-REL-07}--\ruleid{DK-REL-08}), emits an \curie{owl:propertyChainAxiom} entailing an instance-level \curie{:employedBy} link whenever an employee and an employer participate in the same \curie{:Employment} instance. These two constructs are logically distinct and should not be equated. Moreover, material-property chains are disabled by default (\flag{--material-property-chains none}) because they interact with OWL~2~DL simplicity constraints on properties; when enabled, users explicitly choose whether to omit or preserve conflicting material cardinality restrictions.
+
+Crucially, explicit foundational preservation and formal expressivity are separate dimensions. Representing more UFO distinctions explicitly does not automatically increase formal expressivity, and retaining fewer foundational distinctions does not automatically guarantee OWL~2~DL conformance. Overall profile conformance depends on the complete ontology and its resolved imports closure, and reasoning performance depends on the resulting ontology, instance data, and chosen reasoner; computational efficiency was not a direct \directkg{} design goal.
+
+\paragraph{Choosing between approaches.}
+A gUFO-based representation is well suited when ontologies or datasets must expose explicit UFO commitments, share foundational semantics across vocabularies, or support reasoning over those foundational distinctions. \directkg{} is aimed at domain vocabularies, data integration, and ontology-based applications where a more direct, domain-centered graph is preferred. Both approaches may coexist as complementary views of the same OntoUML model, though using both does not imply whole-ontology semantic equivalence, automatic interoperability, or synchronization between their outputs. \Cref{sec:design-scope} formalizes \directkg{}'s specific design goals, input/output contracts, and semantic boundaries.

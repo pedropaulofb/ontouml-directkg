@@ -1,0 +1,113 @@
+\section{Consolidated Mapping and CLI Quick-Reference}\label{app:quick-reference}
+
+This mandatory quick-reference appendix summarizes the complete normative rule-family structure of the consolidated \code{2026-12-14} specification \autocite{spec:directkg-2026-12-14} (Git blob \sha{1525dcb45bb5582733a3a5791cb5a170d570949c}, 3,869 lines, 113 contiguously numbered rules across 13 families, zero numbering gaps), the stable eight-code diagnostic core, the exact CLI-to-Python API parameter parity, and the CLI exit-code precedence contract at tag \code{v1.0.0} \autocite{sw:directkg-v1.0.0}. All entries match \code{src/ontouml\_directkg/} (22 modules, 3,983 lines) directly.
+
+\subsection{Normative Specification Rule-Family Lookup}\label{app:subsec-rule-lookup}
+
+\Cref{tab:app-b-rules} maps all 13 \code{DK-*} families from the normative specification to their report sections and primary \code{v1.0.0} implementation modules. Specification \S\S1--4 (purpose, overview, scope/goals, terminology) and \S15 (configuration, CLI, Python API) carry no \code{DK-*} rule headings.
+
+\begin{table}[htbp]
+\centering
+\caption{Consolidated lookup table of all 13 \code{DK-*} rule families (113 rules, zero numbering gaps) in \code{transformation-specification.md} (\code{v1.0.0}, blob \sha{1525dcb4}).}
+\label{tab:app-b-rules}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}lcrcl>{\raggedright\arraybackslash}X@{}}
+\toprule
+Family & Spec \S & Lines & Count & Report \S & Primary \code{src/ontouml\_directkg/} Module(s) \\
+\midrule
+\ruleid{DK-GEN}  & \S5  & L265--L680   & 12 & \cref{sec:transformation-mapping} & \code{conversion.py}, \code{dkgm.py}, \code{metadata.py}, \code{provenance.py}, \code{annotations.py}, \code{generalizations.py}, \code{source.py} \\
+\ruleid{DK-CLS}  & \S6  & L683--L959   & 11 & \cref{sec:transformation-mapping} & \code{classifiers.py}, \code{generalizations.py}, \code{enumerations.py} \\
+\ruleid{DK-HO}   & \S7  & L962--L1047  &  4 & \cref{sec:transformation-mapping} & \code{generalizations.py} \\
+\ruleid{DK-ATT}  & \S8  & L1050--L1140 &  4 & \cref{sec:transformation-mapping} & \code{properties.py}, \code{multiplicity.py} \\
+\ruleid{DK-DAT}  & \S8  & L1141--L1255 &  5 & \cref{sec:transformation-mapping} & \code{datatypes.py}, \code{properties.py} \\
+\ruleid{DK-PROP} & \S9  & L1258--L1436 &  6 & \cref{sec:transformation-mapping} & \code{properties.py}, \code{identity.py}, \code{annotations.py} \\
+\ruleid{DK-LBL}  & \S9  & L1437--L1595 &  2 & \cref{sec:transformation-mapping} & \code{annotations.py}, \code{relations.py}, \code{identity.py} \\
+\ruleid{DK-REL}  & \S10 & L1598--L2422 & 20 & \cref{sec:transformation-mapping} & \code{relations.py}, \code{relation\_axioms.py}, \code{chains.py}, \code{multiplicity.py}, \code{generalizations.py} \\
+\ruleid{DK-INV}  & \S11 & L2427--L2632 & 12 & \cref{sec:transformation-mapping} & \code{inverses.py}, \code{relations.py}, \code{generalizations.py} \\
+\ruleid{DK-INS}  & \S12 & L2635--L2670 &  3 & \cref{sec:transformation-mapping} & \code{relations.py}, \code{diagnostics.py} \\
+\ruleid{DK-IRI}  & \S13 & L2673--L2981 & 10 & \cref{sec:transformation-mapping} & \code{identity.py}, \code{classifiers.py}, \code{enumerations.py}, \code{relations.py}, \code{inverses.py} \\
+\ruleid{DK-DIAG} & \S14 & L2984--L3684 & 19 & \cref{sec:architecture}           & \code{diagnostics.py}, \code{conversion.py}, \code{delivery.py}, \code{source.py}, \code{cli.py} \\
+\ruleid{DK-CONF} & \S16 & L3839--L3869 &  5 & \cref{sec:transformation-mapping,sec:limitations} & Cross-cutting (\code{conversion.py}, \code{identity.py}, \code{inverses.py}, \code{provenance.py}) \\
+\midrule
+\textbf{Total} & \S\S5--14, 16 & L263--L3869 & \textbf{113} & --- & 22 \code{.py} modules (incl.\ \code{\_\_init\_\_.py}, \code{\_\_main\_\_.py}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Stable First-Release Diagnostic Core (\ruleid{DK-DIAG-04})}\label{app:subsec-diag-core}
+
+Only the following eight diagnostic \code{code} strings carry a normative \code{v1.0.0} stability guarantee (\ruleid{DK-DIAG-04}, L3215--L3228); all other diagnostic codes are nonempty strings whose exact spelling remains implementation-defined:
+
+\begin{enumerate}
+  \item \diag{PLACEHOLDER\_BASE} — No base IRI supplied; placeholder \code{https://example.org/directkg\#} used (\ruleid{DK-IRI-01}).
+  \item \diag{UNPROCESSABLE\_DOCUMENT} — Cannot read or parse source JSON, or unsupported root structure (\ruleid{DK-DIAG-05}).
+  \item \diag{DUPLICATE\_SOURCE\_ID} — Distinct declarations share an ID within scope; always fatal, including under \code{best-effort}.
+  \item \diag{UNKNOWN\_INFORMATION} — Unrecognized non-stereotype input information (\ruleid{DK-DIAG-05}), excluding intentional omissions.
+  \item \diag{REQUIRED\_PROVENANCE} — Cannot construct required transformation provenance (\ruleid{DK-GEN-10}).
+  \item \diag{INTERNAL\_TRANSFORMATION\_FAILURE} — Reportable unexpected internal error after conversion starts.
+  \item \diag{ONTOLOGY\_DELIVERY} — Post-conversion main-ontology delivery failure before write completes (\ruleid{DK-DIAG-04}).
+  \item \diag{SIDECAR\_DELIVERY} — Post-ontology provenance-sidecar delivery failure after main ontology write succeeds.
+\end{enumerate}
+
+\subsection{CLI Flag to Python API Parity Quick-Reference}\label{app:subsec-cli-parity}
+
+The CLI entry point \code{ontouml-directkg} (\code{build\_parser()} in \code{cli.py}, \code{allow\_abbrev=False}) exposes \textbf{1 positional argument and 18 optional flags} (excluding \flag{-h}/\flag{--help}). \Cref{tab:app-b-cli} lists exact choices, defaults, and equivalents in \code{ontouml\_directkg.convert()} and \code{ConversionResult}.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact CLI-to-Python API parameter parity for \directkg{} \code{v1.0.0} (\code{cli.py}, \code{conversion.py}, \code{dkgm.py}, and specification \S15 \autocite{spec:directkg-2026-12-14}).}
+\label{tab:app-b-cli}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+CLI Flag / Positional & Choices / Type & Default & Python Equivalent \& Key Constraint \\
+\midrule
+\flag{input} (positional) & \code{Path} & required & \code{source: str | os.PathLike[str]} (raw \code{bytes} rejected) \\
+\flag{-o}, \flag{--output} & \code{Path} & required & \code{result.deliver(destination)} (explicit delivery) \\
+\flag{--version} & \code{action="version"} & \code{1.0.0} & \code{ontouml\_directkg.\_\_version\_\_} (\code{"1.0.0"}) \\
+\flag{--base-iri} & \code{str} & \code{None} & \code{base\_iri=None}; placeholder \code{https://example.org/directkg\#}; C11 rejects \dkgm{} ontology IRI \\
+\flag{--ontology-version-iri} & \code{str} (abs.\ IRI) & \code{None} & \code{ontology\_version\_iri=None} (\curie{owl:versionIRI}) \\
+\flag{--iri-strategy} & \code{name}, \code{id} & \code{name} & \code{iri\_strategy="name"} \\
+\flag{--input-policy} & \code{strict}, \code{tolerant}, \code{best-effort} & \code{tolerant} & \code{input\_policy="tolerant"} \\
+\flag{--stereotype-policy} & \code{require-known}, \code{allow-missing}, \code{allow-custom} & \code{allow-custom} & \code{stereotype\_policy="allow-custom"} (independent of \code{input\_policy}) \\
+\flag{--inverse-properties} & \code{all}, \code{informed}, \code{named}, \code{none} & \code{all} & \code{inverse\_properties="all"} (anon.\ inverses may remain) \\
+\flag{--no-stereotype-relation-naming} & boolean flag & \code{False} & \code{no\_stereotype\_relation\_naming=False} \\
+\flag{--relation-labels} & \code{source-only}, \code{generated} & \code{source-only} & \code{relation\_labels="source-only"} \\
+\flag{--material-property-chains} & \code{none}, \code{omit-conflicting-constraints}, \code{preserve-conflicting-constraints} & \code{none} & \code{material\_property\_chains="none"} (preserving conflicts may violate OWL~2~DL) \\
+\flag{--dkgm-vocabulary} & \code{import}, \code{embed}, \code{none} & \code{import} & \code{dkgm\_vocabulary="import"} (\code{DKGM\_MODES}) \\
+\flag{--language} & \code{str} & \code{None} & \code{language=None} (overrides source-text language tag) \\
+\flag{--omit-identifiers} & boolean flag & \code{False} & \code{omit\_identifiers=False} (no-op under \code{id}) \\
+\flag{--metadata-file} & \code{Path} & \code{None} & \code{metadata\_file=None} (basename must be \code{metadata.yaml}) \\
+\flag{--provenance} & \code{none}, \code{embedded}, \code{sidecar} & \code{embedded} & \code{provenance="embedded"} (\code{<stem>.provenance.ttl}) \\
+\flag{--diagnostics-file} & \code{Path} & \code{None} & \code{result.export\_diagnostics(destination)} \\
+\flag{--console-level} & \code{info}, \code{warning}, \code{error} & \code{info} & \emph{CLI-only presentation} (filters \code{stderr} only) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{CLI Exit Codes and Precedence (\code{0}--\code{7})}\label{app:subsec-exit-codes}
+
+\Cref{tab:app-b-exits} summarizes the eight CLI exit codes and their exact precedence rules (\code{cli.py} and specification \S15).
+
+\begin{table}[htbp]
+\centering
+\caption{CLI exit codes and precedence rules for \directkg{} \code{v1.0.0}.}
+\label{tab:app-b-exits}
+\small
+\begin{tabularx}{\textwidth}{@{}c>{\raggedright\arraybackslash}Xp{0.31\textwidth}@{}}
+\toprule
+Code & Condition / Outcome & Precedence Note \\
+\midrule
+\code{0} & \code{completed}; requested output delivery succeeds & \code{INFO}/\code{WARNING} alone never trigger nonzero exit \\
+\code{1} & \code{completed-with-errors}; requested output delivery succeeds & Does not suppress eligible ontology output \\
+\code{2} & Invalid CLI invocation or pre-conversion config rejection (bad IRI, C11, bad metadata basename, invocation-time alias) & No conversion starts; no outcome or report produced \\
+\code{3} & \code{aborted} (policy abort, duplicate ID, internal error, required provenance failure) & Overridden by \code{4} if diagnostics export fails \\
+\code{4} & Requested \flag{--diagnostics-file} export fails (incl.\ export-time alias) & Highest delivery precedence over \code{0}, \code{1}, \code{3}, \code{5}, \code{6} \\
+\code{5} & Provenance-sidecar write fails after main ontology write succeeds & Overridden by \code{4}, \code{6}; overrides \code{0}, \code{1} \\
+\code{6} & Main ontology write fails before completion & Overridden by \code{4}; overrides \code{0}, \code{1}, \code{5} \\
+\code{7} & Residual fallback for unexpected runtime failures unclassifiable under \code{0}--\code{6} & Excludes console-only failures; no fourth outcome \\
+\bottomrule
+\end{tabularx}
+\end{table}
