@@ -1,0 +1,123 @@
+\section{Artifact Provenance, Checksums, and Third-Party Licenses}\label{app:provenance-licenses}
+
+This appendix records exact cryptographic checksums, Git identifiers, CI workflow run identifiers, third-party license and attribution notices (excluding full Apache-2.0 and MIT license texts), and the AI-assistance disclosure governing \directkg{} \code{v1.0.0} and this technical report. All 64-character SHA-256 digests are split across two lines of 32 hexadecimal characters inside tables solely for page-width legibility; concatenating the two halves reproduces the exact digest.
+
+\subsection{Pinned Repository, Release, Vocabulary, and Evidence Digests}\label{app:subsec-checksums}
+
+Inspection confirms zero file differences between release tag \code{v1.0.0} (\sha{2ad9933b9cbd98e1e5c520d62635aa41bdf39bc5}) and post-release branch head \sha{4b4efe111f7f27c8350855c6d67a04e752df38a0} across \code{src/}, \code{vocabulary/}, \code{CITATION.cff}, \code{pyproject.toml}, \code{LICENSE}, \code{transformation-specification.md}, and \code{open-design-issues.md}. \Cref{tab:app-a-commits,tab:app-a-checksums,tab:app-a-runs} consolidate the pinned identifiers.
+
+\begin{table}[htbp]
+\centering
+\caption{Key Git commit SHAs and CI workflow run identifiers for \directkg{} \code{v1.0.0} and post-release revalidation.}
+\label{tab:app-a-commits}
+\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Reference / Workflow & Exact Identifier (Commit SHA or GitHub Actions Run ID) \\
+\midrule
+Release tag \code{v1.0.0} (\code{2026-12-15}) & \sha{2ad9933b9cbd98e1e5c520d62635aa41bdf39bc5} \autocite{sw:directkg-v1.0.0} \\
+PR~\#72 reviewed head (Issue~\#57) & \sha{d925831b14a18a66c71374f3b2026728517c4407} \autocite{ev:pr72-revalidation} \\
+PR~\#72 merge commit (\code{2026-12-17}) & \sha{a2b08d3753dfb975792687c2c454fd69f3bd4075} \autocite{ev:pr72-revalidation} \\
+Post-release \code{origin/main} head (PR~\#83) & \sha{4b4efe111f7f27c8350855c6d67a04e752df38a0} \\
+Original Issue~\#27 capture & \sha{916857900279956abebc956995d8aa3eac2bd8af} \autocite{ev:issue27-binary} \\
+Pre-\#54 / post-\#54 \#36 captures & \sha{031ad878d6d47df1ae13ef83a5a1014b02260c1a} / \sha{5469810e73f31ea7406cf3d97f11df5ef6685c9a} \\
+Original \#36 archive (tag baseline) & \sha{f29af98b8c9049061b1c2a6ef35ffe0488625034} \autocite{ev:issue36-evaluation} \\
+Pre-\#67 / post-\#67 captures & \sha{b7e298e49a3ded64f3132b76c22fb96371fab72b} / \sha{4567ccd69b4e0e591b9c23023ee79031e06a23fc} \\
+\midrule
+CI compatibility matrix (9/9 jobs) & Run \code{49650392950} (pre-tag candidate: \code{49549166140}) \\
+Release tooling tests (444/444) & Run \code{49650392979} (pre-tag candidate: \code{49549176320}) \\
+Vocab \& site publication (5/5) & Run \code{49650392980} (\dkgm{} \code{0.1.5} prerequisite: \code{49526700398}) \\
+Software release publication (4/4) & Run \code{49656329543}; CodeQL static analysis: \code{49650390411} \\
+PR~\#72 / main post-merge CI & PR: \code{50123434146}, \code{50123434189}, \code{50123434207}; main: \code{50130731340}, \code{50130731336} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Exact sizes, Git blob SHAs (at \code{v1.0.0} unless noted), and SHA-256 digests for repository sources, release distributions, \dkgm{} versions, inputs, and revalidation evidence files. Digests verified directly against the repository working tree and \code{artifact-inventory.json} \autocite{ev:pr72-revalidation}.}
+\label{tab:app-a-checksums}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xr>{\ttfamily\scriptsize}l>{\ttfamily\scriptsize}l@{}}
+\toprule
+Artifact / Path & Bytes & Git Blob SHA (40 hex) & SHA-256 (split 32+32 hex) \\
+\midrule
+\code{LICENSE} (Apache-2.0) & 11,357 & \shortstack[l]{261eeb9e9f8b2b4b0d11\\9366dda99c6fd7d35c64} & \shortstack[l]{c71d239df91726fc519c6eb72d318ec6\\5820627232b2f796219e87dcf35d0ab4} \\
+\code{CITATION.cff} & 1,488 & \shortstack[l]{cec45f850e58afabd452\\906cf007ff645c330ecb} & \shortstack[l]{2e53641b3365e20defbb52f4c36962f3\\4718b3b29f8d8ba52a60a261df63deaf} \\
+\code{pyproject.toml} & 1,709 & \shortstack[l]{6708c6a20e7347d2036f\\728ea568ea27269265e1} & \shortstack[l]{3d5356677b34dff44df058e900a1774f\\8595345ec1843c5e4c43e002e6e44e55} \\
+\code{transformation-specification.md} & 554,628 & \shortstack[l]{1525dcb45bb5582733a3\\a5791cb5a170d570949c} & \shortstack[l]{b08947826fcfda3048ccf8a735589758\\d1f7e3d097cee59714fdf7978bc47b58} \\
+\code{open-design-issues.md} & 9,091 & \shortstack[l]{146678e026ff14145628\\17ce7aa002c75735cc17} & \shortstack[l]{b6fd99b15575272bbf1f9550be783d00\\c805efe252198d8f2a9a89ea05b3dbdd} \\
+\code{directkg-gufo-disjointness.svg} & 8,014 & \shortstack[l]{d9181f5487ce6daccd84\\90c4f26cd7000dbddcad} & \shortstack[l]{8ff2c0eb76c8d17dae06f48b93fb4c0e\\c215685340ce1279eab865949cc3b547} \\
+\midrule
+PyPI wheel (\code{1.0.0-py3-none-any.whl}) & 70,420 & --- & \shortstack[l]{4b286e8fe3729c711fbc32134457cb50\\472e5d3efb3f981ec857b55ec96f29c1} \\
+PyPI sdist (\code{1.0.0.tar.gz}) & 63,053 & --- & \shortstack[l]{c5a7721fca015cc3f6330866673e9253\\b67c45d5d573f75f9b419cfad91a2129} \\
+Release \code{SHA256SUMS.txt} & 202 & --- & \shortstack[l]{73b1e6c93a5144df890bb6cd3d440e92\\733097c8bbd0ee79f2ede63ef90ba40f} \\
+\midrule
+\dkgm{} \code{0.1.5} (\code{latest/} identical) \autocite{vocab:dkgm-0.1.5} & 6,980 & \shortstack[l]{c28be2480f9728c5f1e1\\df500282f9c0e9f9b07c} & \shortstack[l]{56510626ce6946e30918ebf503d2967d\\f17542257654be1a203dffacb6fbfb3c} \\
+\dkgm{} \code{0.1.4} (historical baseline) \autocite{vocab:dkgm-0.1.4} & 6,328 & \shortstack[l]{6663d8366390dc400acf\\06d3441154820e8f3e30} & \shortstack[l]{9b9f090980adbbea23f348f0036f5812\\1cb5ce2841061e51d6dac05b5088ec8b} \\
+\dkgm{} \code{0.1.1} (embed core ref.) \autocite{vocab:dkgm-0.1.1} & 4,691 & \shortstack[l]{b8f66ab08a1d33b77efc\\fa8b0f5b0bd0b274e87c} & \shortstack[l]{83876e698f5b66144cd7589b3fc1f5b3\\d4b5288c094310733711ccb137f05b48} \\
+\midrule
+\code{classes-and-attributes.json} & 2,781 & \shortstack[l]{5aa0d8dfa2bc07b2f5e7\\1deb85e37487fa80d68c} & \shortstack[l]{2b7e103a7bc3f984527c4ec0a3e2abb6\\15c046a8c566b2f24b0c98ac4f1bfa47} \\
+\code{binary-relation-example/input.json} & 2,636 & \shortstack[l]{67e74f5af2bfe58b597b\\e6a2a325f6749b6fc63a} & \shortstack[l]{f5ba330d598f62c46fa1e4a590c9100e\\d379e75642fd5ddf1ab3fda0d15be0c5} \\
+\code{resiliont/input/ontology.json} & 453,931 & \shortstack[l]{19f198a641989c84fe9d\\445890a450fbff784795} & \shortstack[l]{bc8c3e99670dfea5b504f2cb609ae041\\4bfd03eea866de30c283217b85e5c93e} \\
+\code{rose/input/ontology.json} & 285,234 & \shortstack[l]{dcd10391d2417897f101\\6e407c1f16edcf235890} & \shortstack[l]{4d05dad4c4fb93d87bc0f5cf039dded6\\cf3124af437e57b89e0067bbdba6a9d5} \\
+\code{rose/input/metadata.yaml} & 864 & \shortstack[l]{abac1ddaad348848bc96\\40ad0b87322d0c46cef0} & \shortstack[l]{26500ac5dd353c8d2539b38db641a084\\c04af0a2fc6897b9ca50df0229806408} \\
+\code{person-birth/input/ontology.json} & 94,801 & \shortstack[l]{d93b019d642e3026bce0\\75cf9feea90c7c0aafca} & \shortstack[l]{5f79ef4212672d38a8de890355879bda\\771bb60fcc92965efe4748b956218a08} \\
+\code{sex-and-gender/input/ontology.json} & 1,232,048 & \shortstack[l]{8a055da54d0b150f1257\\26b2a5e3fef269ba90be} & \shortstack[l]{0a03dea2599744650118e4a74cafeff7\\53c659ce9ed33fc46ed2e5dcd59e5622} \\
+\midrule
+\code{artifact-inventory.json} (PR~\#72) & --- & \shortstack[l]{505d727976374a3f70b9\\4ad05cf67720ea684cd4} & \shortstack[l]{869938ee515be5f701a568c25b7a669a\\348015113de5f7cdad021e3e031d952a} \\
+\code{coverage-matrix.csv} (PR~\#72) & --- & \shortstack[l]{9ddcf18eb3c5f8252d2f\\61227a0e513dc61ab1ce} & \shortstack[l]{a3f4f92074ec020f2b6b2ba8b47638b9\\708785fa3a70b36f286325c8c4c97052} \\
+\code{cardinality-witnesses.csv} (PR~\#72) & --- & --- & \shortstack[l]{61cef877b639de4b4a74152963109ac9\\16a3b6f7112aaf82f8c123f6beef270b} \\
+\code{profile-results.json} (PR~\#72) & --- & --- & \shortstack[l]{bb31e58b79461c4bd8445eb6ecc7a49b\\bd5f0a06a66fa76b63fafa1749d6d4eb} \\
+ROBOT 1.9.7 JAR (OWL API 4.5.29) & --- & --- & \shortstack[l]{91890c2e83d0f092dd08731376f154b3\\6610544cfbe8685337a1bf7244ccaa2d} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Full SHA-256 digests for all post-release \code{v1.0.0} wheel revalidation outputs (\code{artifact-inventory.json}, first repetition, \code{2026-12-17T15:46Z} \autocite{ev:pr72-revalidation}). Dashes indicate aborted runs or \flag{--provenance none}.}
+\label{tab:app-a-runs}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\textwidth}{@{}r>{\raggedright\arraybackslash}X>{\ttfamily\tiny}l>{\ttfamily\tiny}l>{\ttfamily\tiny}l@{}}
+\toprule
+\# & Run & \textnormal{\scriptsize Ontology (\code{.ttl})} & \textnormal{\scriptsize Provenance (\code{.provenance.ttl})} & \textnormal{\scriptsize Diagnostics (\code{.json})} \\
+\midrule
+1 & Intro / \code{getting-started} & \shortstack[l]{d54f8cca66ce70fe2a6bda31e0ae8319\\66ed62889c5ab9b2b0e2f118de07a956} & --- & \shortstack[l]{69d7d40694d8000966cd7012cbb4b413\\8ec5ab5e007fbb69678648cddfe03592} \\
+2 & Binary / \code{primary} & \shortstack[l]{fb45d7b29e98765bd9aaf54959ed1ebe\\f8741f132bc5694da7dca373d4812a44} & --- & \shortstack[l]{1a0b0a9ee31f0b66f2126d6a7366be2c\\f8b23f6619692e0a3b292ceedd54378d} \\
+3 & ResiliOnt / \code{baseline} & --- & --- & \shortstack[l]{d23d12e9ba12ba3f1cb23307dad111cf\\9354afa80dd5445dfcad3f4fbf57b6ed} \\
+4 & ResiliOnt / \code{best-effort} & \shortstack[l]{ebee669670dfe6166947c69ad5e50fb7\\73d4baef02171f3a4715ee1085ca9558} & \shortstack[l]{a4f7ee6d1591887095a1c7d7a27bba23\\e935e422e12a27afe5a5ec64e348f372} & \shortstack[l]{0294c08c0ebbd6668e7887086559113b\\4255d43cdde0bc1ddfaf29f4ad1c9a3b} \\
+5 & ResiliOnt / \code{allow-missing} & --- & --- & \shortstack[l]{a4edd95569a47d2881fa6b390c062db0\\1b11fb09ce48ea0b1f8df5763886778c} \\
+6 & ROSE / \code{baseline} & --- & --- & \shortstack[l]{a19eb4d8738baa0d07ed4c9f58c41eb5\\900c6789971da17e507ba6e9c3c327ba} \\
+7 & ROSE / \code{best-effort} & \shortstack[l]{8aac829cfb93a50d0a9e618d24e9bd41\\910297b4e92fbdfbd975c96f2e231542} & \shortstack[l]{ffac6f87e6e2e1b83510e90d560cd7d7\\da927c9b4bb0a06bdf594de850df2875} & \shortstack[l]{14dbd13dfa78a8c4ef80266103904113\\8c8373b2f3ab98fe477178051bdc6175} \\
+8 & ROSE / \code{require-known} & --- & --- & \shortstack[l]{7687fb5b95b4299a54b09ca038054688\\cb2a710fca8e56bd61d699fd00110d96} \\
+9 & Person Birth / \code{baseline} & \shortstack[l]{fa4f4c45388ee0135d7da0a10a5a87fb\\a8bfb2a6023f646d894af7cd7a114288} & \shortstack[l]{1eba42b9f8d289f38df7f4189072bbf1\\c63fff79ba6b6a0343383ace3a3beff0} & \shortstack[l]{30a004c8a16c1007e2aa1c6312668c3c\\1d70af676a5f827234c9c1c802605d66} \\
+10 & Sex \& Gender / \code{baseline} & \shortstack[l]{515ee313987bae5665ebe07ec56f67b4\\2a73ff671ae014cf874065635ab960e5} & \shortstack[l]{f5666f7526c38f00366a0408428dad99\\d47f843bd7940754be72e768088d9d7e} & \shortstack[l]{0469ce9998bf57e8670a754eadbdd000\\73f006e5a22a928a88f69ee29cd05fbc} \\
+11 & Sex \& Gender / \code{no-dkgm} & \shortstack[l]{8449c4116c9c39d010d3c6f2a8515050\\5d60a0bdef00c8f66c79f0fa704cd4b7} & \shortstack[l]{47bb757664ea3eded11427efeed5d9ba\\5a7d8c99256bba2ee9ffff5aa952b8f3} & \shortstack[l]{108820d17b5a0eebd53232b88d944a2e\\f7bccb5477cae1c4a3941c56cdd3efea} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{First-Party and Third-Party License and Attribution Notices}\label{app:subsec-licenses}
+
+Per owner decision \code{D-06}, this appendix includes concise attribution, copyright, license, and adaptation notices with canonical links, without reproducing full Apache-2.0 or MIT license texts or full third-party model dumps.
+
+\begin{itemize}
+  \item \textbf{\directkg{} software, controls, and vector figure (\code{Apache-2.0}):} Software release \code{v1.0.0} \autocite{sw:directkg-v1.0.0} (Zenodo Concept DOI \code{10.5281/zenodo.25256682}; version DOI \code{10.5281/zenodo.25256683}), first-party fixtures (\code{classes-and-attributes.json}, \code{binary-relation-example/input.json} \autocite{ev:issue27-binary}), and \code{directkg-gufo-disjointness.svg} (\cref{fig:bg-directkg-gufo-disjointness}) are copyright Pedro Paulo Favato Barcelos and licensed under the Apache License~2.0 (root \code{LICENSE}). \directkg{} is an independent personal project and is not affiliated with or endorsed by the OntoUML maintainers.
+  \item \textbf{\dkgm{} Vocabulary (\code{CC BY 4.0}, cite separately):} The DirectKG Mereology Vocabulary is independently versioned under Creative Commons Attribution~4.0 International (\url{https://creativecommons.org/licenses/by/4.0/}), created by Pedro Paulo Favato Barcelos (ORCID \code{0000-0003-2736-7817}). It must be cited separately from the converter software using the applicable version: \code{0.1.5} (latest at \code{v1.0.0} \autocite{vocab:dkgm-0.1.5}), \code{0.1.1} (embedded-core reference \autocite{vocab:dkgm-0.1.1}), or \code{0.1.4} (historical comparison \autocite{vocab:dkgm-0.1.4}).
+  \item \textbf{\code{barcelos2024resiliont} (ResiliOnt, \code{Apache-2.0}):} Source: OntoUML/UFO Catalog entry \code{barcelos2024resiliont} and upstream \url{https://w3id.org/resiliont/git} (ER~2024 \autocite{model:barcelos2024resiliont}). Licensed under the Apache License~2.0 (\code{examples/barcelos2024resiliont/LICENSE}). Upstream credits to the Common Ontology of Value and Risk (COVER) \autocite{lit:sales2018cover} and the Capabilities Ontology \autocite{lit:calhau2023capabilities} are preserved here. Input \code{ontology.json} is unmodified; its historical \code{ontouml-vp-plugin} exporter version is unverified.
+  \item \textbf{\code{oliveira2022rose} (ROSE, \code{MIT}):} Source: OntoUML/UFO Catalog entry \code{oliveira2022rose} and upstream \url{https://github.com/unibz-core/security-ontology} (ER~2022 \autocite{model:oliveira2022rose}). Licensed under the MIT License (\code{examples/oliveira2022rose/LICENSE}) with verbatim copyright notice: \emph{``Copyright (c) 2022 CORE: Conceptual and Cognitive Modelling Research Group''}. Per \code{input/metadata.yaml}, draft diagrams and diagrams from external ontologies were removed prior to Catalog publication. No modifications were applied for \directkg{} evaluation; historical exporter version is unverified.
+  \item \textbf{\code{barcelos2026person-birth} (HRIO v2.0.0 extract, \code{CC BY 4.0}):} Source: OntoUML/UFO Catalog entry \code{barcelos2026person-birth}, extracted from the Health-RI Ontology (HRIO v2.0.0; archive \autocite{data:hrio-zenodo}, SWAT4HCLS~2026 \autocite{model:barcelos2026hrio-person-birth}). Licensed under CC~BY~4.0 (linked in \code{README.md}; no standalone \code{LICENSE} file in repository). Attribution: Health-RI Semantic Interoperability Initiative and all eight Catalog-listed contributors—Pedro Paulo F.\ Barcelos, Niek van Ulzen, Reinier Groeneveld, Ana Konrad, Qasim Khalid, Shuxin Zhang, Annemarie Trompert, and Janet Vos. \emph{Change indication:} transformed outputs in \code{baseline/} reflect \directkg{} conversion of the unmodified Catalog JSON; historical exporter version is unverified.
+  \item \textbf{\code{barcelos2026sex-and-gender} (HRIO v2.1.0 extract, \code{CC BY 4.0}):} Source: OntoUML/UFO Catalog entry \code{barcelos2026sex-and-gender}, extracted from HRIO v2.1.0 (\autocite{data:hrio-zenodo,model:barcelos2026hrio-sex-gender}). Same CC~BY~4.0 license link, Health-RI Semantic Interoperability Initiative credit, and eight-contributor attribution as \code{person-birth}. \emph{Mandatory pre-existing adaptation notice:} relative to parent HRIO v2.1.0, the published Catalog extract retains pre-existing adaptations comprising generalization list-order differences, description and synonym updates on two classes inside the package, and supporting-element adjustments outside the package (three cleared attribute type references, reduced membership of the living-status generalization set, and a trimmed \code{Person} property list). No further edits were applied for \directkg{} evaluation; transformed outputs reflect conversion of that unmodified Catalog JSON. Historical exporter version is unverified.
+  \item \textbf{Excluded counterfactual Catalog candidates:} \code{lindeberg2022simple-ontorights}, \code{pinheiro2024api}, and \code{cheng2026rojm} were excluded from the D05 evaluation pool due to unresolved licensing or completeness holds and are not redistributed or excerpted in this report.
+\end{itemize}
+
+\subsection{AI-Assistance Disclosure}\label{app:subsec-ai-disclosure}
+
+In accordance with owner decision \code{D-03} and the disclosure published in the repository \code{README.md}:
+\begin{enumerate}
+  \item \textbf{Software implementation and technical documentation:} The \directkg{} \code{v1.0.0} implementation and repository technical documentation were developed with substantial assistance from \textbf{OpenAI Codex through ChatGPT} and \textbf{Google Antigravity}, under the direction, supervision, design ownership, and review of \textbf{Pedro Paulo Favato Barcelos} (no institutional affiliation declared). All semantic design decisions and oversight of AI-assisted outputs remain the author's responsibility.
+  \item \textbf{Technical report production:} This LaTeX technical report was authored, audited, reviewed, and integrated using the repository's documented multi-agent workflow (\code{documentation/technical-report/prompts/}) orchestrated through \textbf{Google Antigravity}, with separate Report Architect, Research and Evidence Analyst, Technical Writer, independent Report Reviewer, and LaTeX Editor roles operating under Project Owner supervision and mandatory approval gates.
+\end{enumerate}
