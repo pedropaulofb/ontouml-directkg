@@ -25,8 +25,6 @@ ontouml-directkg --version
 
 Check and record the actual installed version using the version command before running the example. Keep the same environment active when moving outside the checkout.
 
-For the inspected revision, the version command prints `0.0.0.dev1`. This was the development snapshot used for the earlier example verification.
-
 A successful example does not establish complete conformance. See [Semantics and limitations](concepts/semantics.md) for the accepted semantic boundaries.
 
 ## First conversion

@@ -292,7 +292,14 @@ The repository includes the [Apache License 2.0](https://github.com/pedropaulofb
 Designed by **[Pedro Paulo Favato Barcelos](https://w3id.org/pedropaulofb)** ([ORCID](https://orcid.org/0000-0003-2736-7817)).
 """
 
-_TEMPLATE_START = """# Getting started
+_INSTALLED_VERSION_GUIDANCE = "Run `ontouml-directkg --version` to check the installed version."
+# Retain a control for the WP2 validator so unrelated regressions reach their own checks.
+_OBSOLETE_VERSION_EXPLANATION = (
+    "For the inspected revision, the version command prints `0.0.0.dev1`. "
+    "This was the development snapshot used for the earlier example verification."
+)
+
+_TEMPLATE_START = f"""# Getting started
 
 ## Installation status
 
@@ -302,7 +309,9 @@ The package declares **Python 3.12 or later** (`requires-python = ">=3.12"`), an
 python -m pip install .
 ```
 
-For the inspected revision, the version command prints `0.0.0.dev1`.
+{_INSTALLED_VERSION_GUIDANCE}
+
+{_OBSOLETE_VERSION_EXPLANATION}
 """
 
 _TEMPLATE_PID_REFERENCE = """# Persistent identifiers and redirects
@@ -689,9 +698,7 @@ def test_release_metadata_development_mode_sync_without_release_identifier(tmp_p
         }
     ]
     assert 'SOFTWARE_VERSION = "0.0.0.dev2"' in _read_utf8(root, "src/ontouml_directkg/provenance.py")
-    assert "For the inspected revision, the version command prints `0.0.0.dev1`." in _read_utf8(
-        root, "documentation/site/getting-started.md"
-    )
+    assert _INSTALLED_VERSION_GUIDANCE in _read_utf8(root, "documentation/site/getting-started.md")
 
     # Read-only validate passes and second sync is idempotent.
     after_sync = _snapshot_files(root)
@@ -852,8 +859,7 @@ def test_release_metadata_sync_authorities_idempotence_and_preservation(tmp_path
     assert "version `1.0.0`" in _read_utf8(root, "documentation/site/index.md")
     start_text = _read_utf8(root, "documentation/site/getting-started.md")
     assert "**`1.0.0`** as the development version" in start_text
-    # Historical CLI output evidence MUST remain untouched.
-    assert "For the inspected revision, the version command prints `0.0.0.dev1`." in start_text
+    assert _INSTALLED_VERSION_GUIDANCE in start_text
 
     # Unrelated files and independent DKGM metadata remain byte-for-byte identical.
     assert _snapshot_files(root, preserved_paths) == before_preserved
@@ -1014,6 +1020,55 @@ def test_release_metadata_release_candidate_validate_and_pre_preparation_rejecti
     assert resync.returncode == 0, resync.stderr
     assert "Synchronized " not in resync.stdout
     assert _snapshot_files(prepared) == before_prepared
+
+
+@pytest.mark.parametrize("command", ["validate", "sync"])
+@pytest.mark.parametrize(
+    "version,tag",
+    [pytest.param("0.0.0.dev1", None, id="development"), pytest.param("1.1.0", "v1.1.0", id="release_candidate")],
+)
+def test_release_metadata_accepts_getting_started_without_obsolete_explanation(tmp_path, version, tag, command):
+    """Validate and synchronize Getting started with the obsolete explanation absent.
+
+    Rules: D75-01 (#75), DC12 (§8.9), WP04 (pre-tag synchronization and read-only
+    validation), WP06 G06/G08, REL-02 (#16).
+    """
+    root = _copy_disposable_tree(tmp_path / "source")
+    args = [command, "--root", str(root)]
+    if tag is not None:
+        _prepare_release_candidate(root, version)
+        args += ["--tag", tag, "--routes", str(_routes_path())]
+
+    path = "documentation/site/getting-started.md"
+    current = _read_utf8(root, path)
+    current_field = f"**`{version}`** as the "
+    stale_field = "**`0.0.0.dev0`** as the "
+    staged = current
+    if command == "sync":
+        # Drift only the designated current version so sync must write the guide.
+        staged = _replace_once(current, current_field, stale_field)
+
+    # Confirm the same metadata and version input is valid with the legacy prose.
+    _write_utf8(root, path, staged)
+    control = _run_cli(args)
+    assert control.returncode == 0, control.stderr
+    assert _read_utf8(root, path) == current
+
+    paragraph = "\n" + _OBSOLETE_VERSION_EXPLANATION + "\n"
+    _write_utf8(root, path, _replace_once(staged, paragraph, ""))
+    expected = _snapshot_files(root)
+    if command == "sync":
+        expected[path] = expected[path].replace(stale_field.encode(), current_field.encode(), 1)
+
+    proc = _run_cli(args)
+
+    assert proc.returncode == 0, proc.stderr
+    assert f"Software version: {version}; expected tag: {tag or 'none (development)'}" in proc.stdout
+    if command == "sync":
+        assert f"Synchronized {path}" in proc.stdout
+    else:
+        assert "Source metadata validated (read-only)" in proc.stdout
+    assert _snapshot_files(root) == expected
 
 
 def _use_direct_pypi_installation(root: Path, path: str, *, with_intro: bool) -> None:
@@ -1722,7 +1777,6 @@ def test_release_metadata_f2_pid_inventory_accepts_expanded_urls_and_release_row
         pytest.param("wrong_project_urls", "validate", "v1.0.0", "package role-specific project URLs mismatch", id="wrong_project_urls"),
         pytest.param("wrong_cli_entry_point", "validate", "v1.0.0", "public CLI entry point mismatch", id="wrong_cli_entry_point"),
         pytest.param("wrong_zensical_site_url", "validate", "v1.0.0", "site title or deployment/repository URL mismatch", id="wrong_zensical_site_url"),
-        pytest.param("mutated_historical_version_getting_started", "validate", "v1.0.0", "historical version example changed", id="mutated_historical_version_getting_started"),
         pytest.param("drifted_provenance_software_agent_iri", "validate", "v1.0.0", "RDF software-agent identity", id="drifted_provenance_software_agent_iri"),
         pytest.param("non_literal_runtime_software_version", "validate", "v1.0.0", "expected one literal SOFTWARE_VERSION assignment", id="non_literal_runtime_software_version"),
         pytest.param("drifted_init_version_derivation", "validate", "v1.0.0", "Python version derivation mismatch", id="drifted_init_version_derivation"),
@@ -1824,16 +1878,6 @@ def test_release_metadata_invalid_package_public_and_wording_rejected_without_mu
                 _read_utf8(root, "zensical.toml"),
                 'site_url = "https://pedropaulofb.github.io/ontouml-directkg/"',
                 'site_url = "https://example.org/site/"',
-            ),
-        )
-    elif case == "mutated_historical_version_getting_started":
-        _write_utf8(
-            root,
-            "documentation/site/getting-started.md",
-            _replace_once(
-                _read_utf8(root, "documentation/site/getting-started.md"),
-                "For the inspected revision, the version command prints `0.0.0.dev1`.",
-                "For the inspected revision, the version command prints `1.0.0`.",
             ),
         )
     elif case == "drifted_provenance_software_agent_iri":
