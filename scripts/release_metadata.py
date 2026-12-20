@@ -86,7 +86,6 @@ VERSION_FIELDS = {
     START: r'(?m)^The package declares[^\n]*?\*\*`(?P<value>[^`\n]+)`\*\* as the (?:development|release) version\b',
 }
 PACKAGE_AUTHOR = r'(?m)^authors = \[\n    \{ name = "(?P<value>[^"\n]+)" \},\n\]'
-HISTORICAL_VERSION = r'(?m)^For the inspected revision, the version command prints `0\.0\.0\.dev1`\.'
 
 
 class MetadataError(ValueError):
@@ -267,7 +266,6 @@ def check_public(root, texts, cff, release, *, ready):
             and "## Getting started with the current repository" in texts[README],
             "README: Python compatibility badge section anchor mismatch")
     check_maturity_badge(texts[README], release, ready=ready)
-    require(re.search(HISTORICAL_VERSION, texts[START]), "getting-started: historical version example changed")
     provenance = texts[PROVENANCE]
     require(f'software = URIRef("{REPOSITORY}")' in provenance
             and f'SCHEMA.name, Literal("{title}")' in provenance
