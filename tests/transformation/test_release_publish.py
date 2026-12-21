@@ -583,8 +583,13 @@ class _MockReleaseHub:
                 self.send_response(status)
                 self.send_header("Content-Type", content_type)
                 self.send_header("Content-Length", str(len(body)))
+
+                header_name_re = re.compile(r"^[!#$%&'*+.^_`|~0-9A-Za-z-]+$")
                 for k, v in (extra_headers or {}).items():
-                    self.send_header(k, v)
+                    if not header_name_re.fullmatch(k):
+                        continue
+                    safe_v = str(v).replace("\r", "").replace("\n", "")
+                    self.send_header(k, safe_v)
                 self.end_headers()
                 if body:
                     self.wfile.write(body)
