@@ -22,6 +22,7 @@ W3ID provides HTTP redirects, not the hosted documents or ontology content. Regi
 | Technical report collection | `https://w3id.org/directkg/reports/` |
 | Reports documenting a software release (when available) | `https://w3id.org/directkg/reports/vX.Y.Z` |
 | Specific report manuscript's final package (when available) | `https://w3id.org/directkg/reports/vX.Y.Z/report-vN` |
+| Specific report manuscript's PDF (when available) | `https://w3id.org/directkg/reports/vX.Y.Z/report-vN/pdf` |
 | Current DKGM ontology identity | `https://w3id.org/directkg/vocab/dkgm` |
 | Explicit current Turtle document | `https://w3id.org/directkg/vocab/dkgm/ttl` |
 | Version 0.1.0 DKGM ontology identity | `https://w3id.org/directkg/vocab/dkgm/0.1.0` |
@@ -43,6 +44,7 @@ These software PIDs are distinct from the independently versioned DKGM Vocabular
 - **Report collection PID (`https://w3id.org/directkg/reports/`):** Browse available software-baseline registries in the repository's technical-report releases folder, independently of the current software version.
 - **Software-baseline report PID pattern (`https://w3id.org/directkg/reports/vX.Y.Z`):** Browse the registry for reports documenting the specified software release, if one exists.
 - **Manuscript-specific PID pattern (`https://w3id.org/directkg/reports/vX.Y.Z/report-vN`):** Access the exact manuscript edition's final package, if available. The software tag identifies the documented baseline; `N` is a positive manuscript version number, independent of software versioning.
+- **Direct PDF PID pattern (`https://w3id.org/directkg/reports/vX.Y.Z/report-vN/pdf`):** Access the manuscript PDF file directly, without navigating the final package folder. The browser may display or download the file.
 
 Technical reports are optional. A software release may have zero, one or multiple manuscript editions. A report may be prepared or published after a later software release, and not every approved manuscript is deposited on Zenodo. The route patterns do not create or approve reports, and a matching request may lead to a nonexistent destination.
 
@@ -50,12 +52,13 @@ For scholarly citation, use the specific report edition's Zenodo version DOI if 
 
 ## Registered identifiers
 
-The inventory covers the 18 redirect-rule families in the [registered W3ID configuration](https://github.com/perma-id/w3id.org/blob/master/ids/directkg/.htaccess). Actual HTTP responses depend on deployment and destination availability.
+The inventory covers the 20 redirect rules in the [registered W3ID configuration](https://github.com/perma-id/w3id.org/blob/master/ids/directkg/.htaccess). Actual HTTP responses depend on deployment and destination availability.
 
 PID paths in these tables are relative to `https://w3id.org/directkg`. Destination abbreviations expand to:
 
 - **SITE**: `https://pedropaulofb.github.io/ontouml-directkg`
 - **REPO**: `https://github.com/pedropaulofb/ontouml-directkg`
+- **RAW**: `https://raw.githubusercontent.com/pedropaulofb/ontouml-directkg/main`
 
 `X.Y.Z` describes a numeric version **pattern**, and `N` a positive manuscript version **pattern**, not literal published identifiers. The expansions below represent the full absolute destinations in the rewrite rules.
 
@@ -78,6 +81,9 @@ PID paths in these tables are relative to `https://w3id.org/directkg`. Destinati
 | `/reports/` | Technical report collection | `REPO/tree/main/documentation/technical-report/releases` | 302 | Browse available registries |
 | `/reports/vX.Y.Z` | Software-baseline report registry | `REPO/tree/main/documentation/technical-report/releases/vX.Y.Z` | 302 | Matching software release may have no reports |
 | `/reports/vX.Y.Z/report-vN` | Manuscript final package | `REPO/tree/main/documentation/technical-report/releases/vX.Y.Z/versions/report-vN/final` | 302 | Matching manuscript or final package may not exist |
+| `/reports/vX.Y.Z/report-vN/pdf` | Manuscript PDF | `RAW/documentation/technical-report/releases/vX.Y.Z/versions/report-vN/final/ontouml-directkg-vX.Y.Z-technical-report-vN.pdf` | 302 | Matching PDF may not exist; see archived filename exception below |
+
+The archived `v1.0.0/report-v1` PDF retains its original filename `ontouml-directkg-v1.0.0-technical-report.pdf` (without a manuscript suffix). An explicit rule preceding the general PDF rule resolves that edition's `/pdf` PID to this file without renaming it.
 
 ### Vocabulary and representation identifiers
 
@@ -124,7 +130,7 @@ The default `import` mode uses the stable vocabulary IRI `U = https://w3id.org/d
 
 The W3ID service applies Apache rewrite rules in order; the documented migration rules retain that behavior. Matching rules marked `[L]` stop further processing for that pass.
 
-- **302 Found** is used for project and report navigation and direct representation redirects (such as `/vocab/dkgm/ttl`).
+- **302 Found** is used for project and report navigation and direct document and representation redirects (such as report `/pdf` and `/vocab/dkgm/ttl`).
 - **303 See Other** is used for ontology IRIs, pointing the requester to an HTML or Turtle document while leaving the ontology's identity distinct from the document URL.
 
 For the current ontology IRI, the configured resolution is:
@@ -165,7 +171,7 @@ The actual condition checks whether the `Accept` header **contains `text/turtle`
 - **Query strings:** No DirectKG rule examines query parameters. Apache would normally carry an incoming query string into these destinations because no substitution specifies a new query string. This is a configuration interpretation, not a verified runtime claim.
 - **Fragments:** HTTP requests do not transmit fragments such as `#memberOf`; the redirect rules cannot match them. A corresponding HTML anchor is not guaranteed by the URL rule.
 - **Unusual `Accept` values:** The substring match also selects Turtle for `text/turtle;q=0` and mixed headers containing `text/turtle`, regardless of preference weights.
-- **Publication:** Registered routes may point to unpublished package distributions, GitHub releases, report registries or final packages, or vocabulary versions. A matching rule does not establish destination availability.
+- **Publication:** Registered routes may point to unpublished package distributions, GitHub releases, report registries, final packages or PDFs, or vocabulary versions. A matching rule does not establish destination availability.
 
 ## Practical examples
 

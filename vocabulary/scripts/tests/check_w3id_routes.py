@@ -14,11 +14,12 @@ SITE = 'https://pedropaulofb.github.io/ontouml-directkg'
 REPO = 'https://github.com/pedropaulofb/ontouml-directkg'
 ISSUES_RULE = f'RewriteRule ^issues/?$ {REPO}/issues [R=302,L]'
 REPORT_ROOT = f'{REPO}/tree/main/documentation/technical-report/releases'
+REPORT_RAW = 'https://raw.githubusercontent.com/pedropaulofb/ontouml-directkg/main/documentation/technical-report/releases'
 ACCEPTS = ('', 'text/turtle', 'TEXT/TURTLE', 'text/html', '*/*',
            'application/ld+json', 'text/turtle;q=0', 'text/html;q=1,text/turtle;q=0.1')
 
 
-def rules(path, expected_counts=(15, 18)):
+def rules(path, expected_counts=(15, 18, 20)):
     result, condition = [], None
     for number, line in enumerate(path.read_text().splitlines(), 1):
         if not line.strip() or line.startswith('#') or line == 'RewriteEngine on':
@@ -50,7 +51,9 @@ def resolve(config, path, accept):
 
 def check(candidate, baseline=None):
     config = rules(candidate)
-    has_reports = len(config) == 18
+    report_count = len(config) - 15
+    has_reports = report_count >= 3
+    has_pdf = report_count == 5
     checks = 0
     witnesses = {}
     def expect(path, accept, expected):
@@ -92,6 +95,19 @@ def check(candidate, baseline=None):
             for accept in ACCEPTS:
                 expect(route + slash, accept, (302, target) if has_reports else None)
 
+    pdfs = {}
+    for version in ('v0.0.0', 'v1.0.0', 'v12.34.56'):
+        for manuscript in ('report-v1', 'report-v2', 'report-v23'):
+            filename = f'ontouml-directkg-{version}-technical-{manuscript}.pdf'
+            if version == 'v1.0.0' and manuscript == 'report-v1':
+                filename = 'ontouml-directkg-v1.0.0-technical-report.pdf'
+            pdfs[f'reports/{version}/{manuscript}/pdf'] = (
+                f'{REPORT_RAW}/{version}/versions/{manuscript}/final/{filename}')
+    for route, target in pdfs.items():
+        for slash in ('', '/'):
+            for accept in ACCEPTS:
+                expect(route + slash, accept, (302, target) if has_pdf else None)
+
     retired = ['vocab' + version + suffix for version in ('', '/0.1.0', '/0.1.1')
                for suffix in ('', '/ttl', '/docs', '/spec')]
     invalid = ['vocab/dkgm' + suffix for suffix in ('//', '/X.Y.Z', '/01.2.3', '/1.02.3',
@@ -104,7 +120,10 @@ def check(candidate, baseline=None):
                 'reports/v1.2.3-beta', 'reports/latest', 'reports/report-v1',
                 'reports/v1.2.3/report-v0', 'reports/v1.2.3/report-v01',
                 'reports/v1.2.3/report-v-1', 'reports/v1.2.3/report-v1.2',
-                'reports/v1.2.3/report-v1/extra', 'reports-extra', 'REPORTS']
+                'reports/v1.2.3/report-v1/extra', 'reports-extra', 'REPORTS',
+                'reports/pdf', 'reports/v1.2.3/pdf', 'reports/v01.2.3/report-v1/pdf',
+                'reports/v1.2.3/report-v0/pdf', 'reports/v1.2.3/report-v01/pdf',
+                'reports/v1.2.3/report-v1/PDF', 'reports/v1.2.3/report-v1/pdf/extra']
     for route in retired + invalid:
         for slash in ('', '/'):
             for accept in ACCEPTS:
@@ -117,15 +136,15 @@ def check(candidate, baseline=None):
         candidate_lines = project_lines(candidate)
         includes_issues = ISSUES_RULE in original_lines
         original_reports = [line for line in original_lines if line.startswith('RewriteRule ^reports')]
-        assert len(original_reports) in (0, 3), 'Incomplete baseline report routes'
+        assert len(original_reports) in (0, 3, 5), 'Incomplete baseline report routes'
         original = rules(baseline, expected_counts=((15 if includes_issues else 14) + len(original_reports),))
         if not includes_issues:
             assert candidate_lines.count(ISSUES_RULE) == 1, 'Expected exactly one new issue-tracker rule'
             candidate_lines.remove(ISSUES_RULE)
-        if not original_reports and has_reports:
-            added_reports = [line for line in candidate_lines if line.startswith('RewriteRule ^reports')]
-            assert len(added_reports) == 3, 'Expected exactly three new report rules'
-            candidate_lines = [line for line in candidate_lines if line not in added_reports]
+        added_reports = [line for line in candidate_lines
+                         if line.startswith('RewriteRule ^reports') and line not in original_reports]
+        assert len(added_reports) == report_count - len(original_reports), 'Unexpected report rule additions'
+        candidate_lines = [line for line in candidate_lines if line not in added_reports]
         assert candidate_lines == original_lines, 'Unrelated project rules changed'
         for route in project:
             for slash in (('', '/') if route else ('',)):
@@ -140,7 +159,7 @@ def check(candidate, baseline=None):
         print(f'Rule line {line}: path={path!r}; Accept={accept!r}; captures={captures!r}')
     print(f'PASS: {checks} static route cases; all {len(config)} rules exercised; no legacy routes or unintended matches.')
     if baseline:
-        print('PASS: existing project rules are byte-identical and retain their modeled results; only the issue-tracker or complete report-family additions are permitted.')
+        print('PASS: existing project rules are byte-identical and retain their modeled results; only the issue-tracker or complete report-route additions are permitted.')
 
 
 if __name__ == '__main__':

@@ -607,7 +607,7 @@ def _assert_run_fails_without_mutation(
 
 
 def test_fixture_contract_release_metadata_w3id_routes():
-    """Verify the stored W3ID .htaccess fixture passes all 1,416 static route checks.
+    """Verify the stored W3ID .htaccess fixture passes all 1,672 static route checks.
 
     Rules: WP04 (PID compatibility), WP06 G07, REL-02 (#16).
     """
@@ -620,7 +620,7 @@ def test_fixture_contract_release_metadata_w3id_routes():
         encoding="utf-8",
     )
     assert proc.returncode == 0, proc.stderr
-    assert "PASS: 1416 static route cases; all 18 rules exercised" in proc.stdout
+    assert "PASS: 1672 static route cases; all 20 rules exercised" in proc.stdout
 
 
 def test_w3id_report_routes_preserve_previous_configuration(tmp_path):
@@ -633,9 +633,18 @@ def test_w3id_report_routes_preserve_previous_configuration(tmp_path):
         "".join(line for line in lines if not line.startswith("RewriteRule ^reports")),
         encoding="utf-8",
     )
+    without_pdfs = tmp_path / "package-only.htaccess"
+    without_pdfs.write_text(
+        "".join(line for line in lines if not (
+            line.startswith("RewriteRule ^reports") and "/pdf/?$" in line
+        )),
+        encoding="utf-8",
+    )
     for args, expected in (
         ([str(without_reports)], "all 15 rules exercised"),
-        ([str(routes), "--baseline", str(without_reports)], "all 18 rules exercised"),
+        ([str(without_pdfs)], "all 18 rules exercised"),
+        ([str(routes), "--baseline", str(without_reports)], "all 20 rules exercised"),
+        ([str(routes), "--baseline", str(without_pdfs)], "all 20 rules exercised"),
     ):
         proc = subprocess.run(
             [sys.executable, "-B", str(checker), *args],
@@ -651,6 +660,20 @@ def test_w3id_report_routes_preserve_previous_configuration(tmp_path):
     )
     proc = subprocess.run(
         [sys.executable, "-B", str(checker), str(partial)],
+        capture_output=True, text=True, encoding="utf-8",
+    )
+    assert proc.returncode != 0
+    assert "Unexpected route count" in proc.stderr
+
+    partial_pdf = tmp_path / "partial-pdf.htaccess"
+    partial_pdf.write_text(
+        "".join(line for line in lines if not line.startswith(
+            r"RewriteRule ^reports/v1\.0\.0/report-v1/pdf/?$"
+        )),
+        encoding="utf-8",
+    )
+    proc = subprocess.run(
+        [sys.executable, "-B", str(checker), str(partial_pdf)],
         capture_output=True, text=True, encoding="utf-8",
     )
     assert proc.returncode != 0
