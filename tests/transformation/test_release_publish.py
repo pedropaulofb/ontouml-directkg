@@ -3327,7 +3327,8 @@ def test_publish_release_workflow_pinned_actions_and_cli_integration_contract() 
                     assert step.get("with", {}).get("persist-credentials") is False, job_name
                 if uses.startswith("actions/setup-python@"):
                     assert step["with"]["python-version"] == "3.12", job_name
-                    assert step["with"]["cache-dependency-path"].endswith("scripts/requirements-release.txt"), job_name
+                    assert "cache" not in step["with"], job_name
+                    assert "cache-dependency-path" not in step["with"], job_name
 
             run_block = step.get("run")
             if not run_block:
