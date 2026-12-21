@@ -19,7 +19,7 @@ ACCEPTS = ('', 'text/turtle', 'TEXT/TURTLE', 'text/html', '*/*',
            'application/ld+json', 'text/turtle;q=0', 'text/html;q=1,text/turtle;q=0.1')
 
 
-def rules(path, expected_counts=(15, 18, 20)):
+def rules(path, expected_counts=(15, 18, 19)):
     result, condition = [], None
     for number, line in enumerate(path.read_text().splitlines(), 1):
         if not line.strip() or line.startswith('#') or line == 'RewriteEngine on':
@@ -53,7 +53,7 @@ def check(candidate, baseline=None):
     config = rules(candidate)
     report_count = len(config) - 15
     has_reports = report_count >= 3
-    has_pdf = report_count == 5
+    has_pdf = report_count == 4
     checks = 0
     witnesses = {}
     def expect(path, accept, expected):
@@ -99,8 +99,6 @@ def check(candidate, baseline=None):
     for version in ('v0.0.0', 'v1.0.0', 'v12.34.56'):
         for manuscript in ('report-v1', 'report-v2', 'report-v23'):
             filename = f'ontouml-directkg-{version}-technical-{manuscript}.pdf'
-            if version == 'v1.0.0' and manuscript == 'report-v1':
-                filename = 'ontouml-directkg-v1.0.0-technical-report.pdf'
             pdfs[f'reports/{version}/{manuscript}/pdf'] = (
                 f'{REPORT_RAW}/{version}/versions/{manuscript}/final/{filename}')
     for route, target in pdfs.items():
@@ -136,7 +134,7 @@ def check(candidate, baseline=None):
         candidate_lines = project_lines(candidate)
         includes_issues = ISSUES_RULE in original_lines
         original_reports = [line for line in original_lines if line.startswith('RewriteRule ^reports')]
-        assert len(original_reports) in (0, 3, 5), 'Incomplete baseline report routes'
+        assert len(original_reports) in (0, 3, 4), 'Incomplete baseline report routes'
         original = rules(baseline, expected_counts=((15 if includes_issues else 14) + len(original_reports),))
         if not includes_issues:
             assert candidate_lines.count(ISSUES_RULE) == 1, 'Expected exactly one new issue-tracker rule'

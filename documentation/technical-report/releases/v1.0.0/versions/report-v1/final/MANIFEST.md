@@ -20,14 +20,14 @@
 
 ## 2. Exact Compiled PDF Identity
 
-- **Filename:** `ontouml-directkg-v1.0.0-technical-report.pdf`
+- **Filename:** `ontouml-directkg-v1.0.0-technical-report-v1.pdf`
 - **Pages:** `63` (A4, `595.276 × 841.89 pts`; 3 frontmatter pages + 60 Arabic pages: §1–§9, Appendices A–B, References)
 - **File size:** `993,664` bytes (PDF `1.5`, unencrypted)
 - **SHA-256:** `05e218e125e49846b890ce6e33d501c48074e4794d6292778575c02fcd1b97ae`
 
 ## 3. Integrity & Verification
 
-All 23 report files in this directory are **byte-for-byte identical** copies of the approved `integrated/` workspace at commit `8b4ce40df2498739383b18a923d00962a2b38061`; nothing was edited or recompiled during packaging. To verify package integrity from inside `documentation/technical-report/releases/v1.0.0/final/`:
+At initial packaging, all 23 report files were **byte-for-byte identical** copies of the approved `integrated/` workspace at commit `8b4ce40df2498739383b18a923d00962a2b38061`; nothing was edited or recompiled during packaging. After relocation to the canonical manuscript workspace, the owner authorized a one-time filename normalization from `ontouml-directkg-v1.0.0-technical-report.pdf` to `ontouml-directkg-v1.0.0-technical-report-v1.pdf` in both `integrated/` and `final/`. The PDF bytes and manuscript source are unchanged. The corresponding `Makefile`, `BUILD.md`, this manifest and the checksum index were updated; the original package and historical approval record remain available at commit [`94b46fa36038fe012a814a63f3207f8464d7c91e`](https://github.com/pedropaulofb/ontouml-directkg/commit/94b46fa36038fe012a814a63f3207f8464d7c91e). To verify current package integrity from inside `documentation/technical-report/releases/v1.0.0/versions/report-v1/final/`:
 
 ```bash
 sha256sum -c SHA256SUMS.txt
@@ -39,14 +39,14 @@ sha256sum -c SHA256SUMS.txt
 
 | Relative Path | Bytes | Role |
 | --- | ---: | --- |
-| `ontouml-directkg-v1.0.0-technical-report.pdf` | 993,664 | Exact approved compiled PDF (`63` pp., A4) |
+| `ontouml-directkg-v1.0.0-technical-report-v1.pdf` | 993,664 | Exact approved compiled PDF (`63` pp., A4) |
 | `main.tex` | 5,464 | Root LaTeX document (cover, metadata card, structure) |
 | `preamble.tex` | 4,561 | Shared packages, `listings` styles, bibliography & `cleveref` setup |
 | `macros.tex` | 2,206 | Semantic macros, breakable monospace, `\sha`, `\hexpair` |
 | `references.bib` | 18,978 | Verified 35-entry bibliography (byte-identical to `ev-r3`) |
 | `latexmkrc` | 269 | Deterministic `pdflatex` + `biber` `latexmk` configuration |
-| `Makefile` | 652 | Build, fallback, and cleanup targets |
-| `BUILD.md` | 4,388 | Toolchain versions, build commands, and PDF verification record |
+| `Makefile` | 655 | Build, fallback, and cleanup targets |
+| `BUILD.md` | 4,419 | Toolchain versions, build commands, and PDF verification record |
 | `build-log.txt` | 3,866 | Captured toolchain, `pdfinfo`, Biber log, and overfull-box summary |
 | `editorial-changes.md` | 7,676 | Traceable log of non-substantive editorial/layout adjustments |
 | `assets/figures/directkg-gufo-disjointness.pdf` | 38,464 | Vector figure converted from repository SVG (`rsvg-convert 2.58.0`) |
@@ -67,4 +67,4 @@ sha256sum -c SHA256SUMS.txt
 
 ## 5. Publication Boundary
 
-This package captures the exact final-reviewed and owner-approved technical report artifacts in the designated repository folder only. **External publication, Zenodo deposition, merging into `main`, release tagging, or public distribution is NOT authorized by this packaging step** and requires separate explicit authorization from the Project Owner specifying the action and destination.
+This package captures the final-reviewed and owner-approved technical report in the designated repository folder, with the filename and metadata normalization documented above. **External publication, Zenodo deposition, merging into `main`, release tagging, or public distribution is NOT authorized by this packaging step** and requires separate explicit authorization from the Project Owner specifying the action and destination.

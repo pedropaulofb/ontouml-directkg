@@ -92,7 +92,7 @@ DirectKG registers persistent URLs under `https://w3id.org/directkg/` so its res
 - [Current DKGM ontology](https://w3id.org/directkg/vocab/dkgm) — `https://w3id.org/directkg/vocab/dkgm`
 - [Turtle representation](https://w3id.org/directkg/vocab/dkgm/ttl) — `https://w3id.org/directkg/vocab/dkgm/ttl`
 
-See [Persistent identifiers and redirects](https://pedropaulofb.github.io/ontouml-directkg/reference/persistent-identifiers/) for the canonical inventory of 20 redirect rules, vocabulary term IRIs, version patterns, and examples. The [registered W3ID configuration](https://github.com/perma-id/w3id.org/blob/master/ids/directkg/.htaccess) defines the redirects. Availability depends on each destination being published and reachable.
+See [Persistent identifiers and redirects](https://pedropaulofb.github.io/ontouml-directkg/reference/persistent-identifiers/) for the canonical inventory of redirect rules, vocabulary term IRIs, version patterns, and examples. The [registered W3ID configuration](https://github.com/perma-id/w3id.org/blob/master/ids/directkg/.htaccess) defines the redirects. Availability depends on each destination being published and reachable.
 
 ## License
 

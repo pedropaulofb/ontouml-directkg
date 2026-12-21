@@ -1,6 +1,6 @@
 # Makefile for OntoUML DirectKG v1.0.0 Technical Report
 MAIN = main
-OUT_PDF = ontouml-directkg-v1.0.0-technical-report.pdf
+OUT_PDF = ontouml-directkg-v1.0.0-technical-report-v1.pdf
 
 .PHONY: all pdf fallback clean distclean
 

@@ -28,22 +28,22 @@ All non-substantive editorial adjustments made to the copies inside `sections/` 
 
 ## 3. Clean Build Commands
 
-From `documentation/technical-report/releases/v1.0.0/integrated/`:
+From `documentation/technical-report/releases/v1.0.0/versions/report-v1/integrated/`:
 
 ### Regenerate the vector figure (only if SVG changes)
 ```bash
 rsvg-convert -f pdf \
   -o assets/figures/directkg-gufo-disjointness.pdf \
-  ../../../../../site/assets/images/directkg-gufo-disjointness.svg
+  ../../../../../../site/assets/images/directkg-gufo-disjointness.svg
 ```
 
 ### Primary deterministic build (`latexmk`)
 ```bash
 latexmk -C main.tex
 latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
-cp main.pdf ontouml-directkg-v1.0.0-technical-report.pdf
+cp main.pdf ontouml-directkg-v1.0.0-technical-report-v1.pdf
 ```
-Or simply `make pdf` (uses `latexmkrc` and copies `main.pdf` to `ontouml-directkg-v1.0.0-technical-report.pdf`).
+Or simply `make pdf` (uses `latexmkrc` and copies `main.pdf` to `ontouml-directkg-v1.0.0-technical-report-v1.pdf`).
 
 ### Fallback manual sequence (without `latexmk`)
 ```bash
@@ -59,7 +59,7 @@ make distclean  # removes auxiliary files and generated PDF
 
 ## 4. Delivered PDF Identity & Log Verification Summary
 
-- **File:** `ontouml-directkg-v1.0.0-technical-report.pdf`
+- **File:** `ontouml-directkg-v1.0.0-technical-report-v1.pdf`
 - **Page count:** `63` pages (3 frontmatter pages: cover + `i`–`ii` Abstract/TOC; body + Appendices A–B + References: Arabic pages `1`–`60`)
 - **Page size:** A4 (`595.276 × 841.89 pts`)
 - **File size:** `993,664` bytes (PDF `1.5`, unencrypted)

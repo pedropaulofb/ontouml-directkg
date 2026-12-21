@@ -52,7 +52,7 @@ For scholarly citation, use the specific report edition's Zenodo version DOI if 
 
 ## Registered identifiers
 
-The inventory covers the 20 redirect rules in the [registered W3ID configuration](https://github.com/perma-id/w3id.org/blob/master/ids/directkg/.htaccess). Actual HTTP responses depend on deployment and destination availability.
+The inventory covers the redirect rules in the [registered W3ID configuration](https://github.com/perma-id/w3id.org/blob/master/ids/directkg/.htaccess). Actual HTTP responses depend on deployment and destination availability.
 
 PID paths in these tables are relative to `https://w3id.org/directkg`. Destination abbreviations expand to:
 
@@ -81,9 +81,8 @@ PID paths in these tables are relative to `https://w3id.org/directkg`. Destinati
 | `/reports/` | Technical report collection | `REPO/tree/main/documentation/technical-report/releases` | 302 | Browse available registries |
 | `/reports/vX.Y.Z` | Software-baseline report registry | `REPO/tree/main/documentation/technical-report/releases/vX.Y.Z` | 302 | Matching software release may have no reports |
 | `/reports/vX.Y.Z/report-vN` | Manuscript final package | `REPO/tree/main/documentation/technical-report/releases/vX.Y.Z/versions/report-vN/final` | 302 | Matching manuscript or final package may not exist |
-| `/reports/vX.Y.Z/report-vN/pdf` | Manuscript PDF | `RAW/documentation/technical-report/releases/vX.Y.Z/versions/report-vN/final/ontouml-directkg-vX.Y.Z-technical-report-vN.pdf` | 302 | Matching PDF may not exist; see archived filename exception below |
+| `/reports/vX.Y.Z/report-vN/pdf` | Manuscript PDF | `RAW/documentation/technical-report/releases/vX.Y.Z/versions/report-vN/final/ontouml-directkg-vX.Y.Z-technical-report-vN.pdf` | 302 | Matching PDF may not exist |
 
-The archived `v1.0.0/report-v1` PDF retains its original filename `ontouml-directkg-v1.0.0-technical-report.pdf` (without a manuscript suffix). An explicit rule preceding the general PDF rule resolves that edition's `/pdf` PID to this file without renaming it.
 
 ### Vocabulary and representation identifiers
 

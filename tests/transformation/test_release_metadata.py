@@ -620,7 +620,7 @@ def test_fixture_contract_release_metadata_w3id_routes():
         encoding="utf-8",
     )
     assert proc.returncode == 0, proc.stderr
-    assert "PASS: 1672 static route cases; all 20 rules exercised" in proc.stdout
+    assert "PASS: 1672 static route cases; all 19 rules exercised" in proc.stdout
 
 
 def test_w3id_report_routes_preserve_previous_configuration(tmp_path):
@@ -643,8 +643,8 @@ def test_w3id_report_routes_preserve_previous_configuration(tmp_path):
     for args, expected in (
         ([str(without_reports)], "all 15 rules exercised"),
         ([str(without_pdfs)], "all 18 rules exercised"),
-        ([str(routes), "--baseline", str(without_reports)], "all 20 rules exercised"),
-        ([str(routes), "--baseline", str(without_pdfs)], "all 20 rules exercised"),
+        ([str(routes), "--baseline", str(without_reports)], "all 19 rules exercised"),
+        ([str(routes), "--baseline", str(without_pdfs)], "all 19 rules exercised"),
     ):
         proc = subprocess.run(
             [sys.executable, "-B", str(checker), *args],
@@ -663,21 +663,24 @@ def test_w3id_report_routes_preserve_previous_configuration(tmp_path):
         capture_output=True, text=True, encoding="utf-8",
     )
     assert proc.returncode != 0
-    assert "Unexpected route count" in proc.stderr
+    assert "AssertionError" in proc.stderr
 
-    partial_pdf = tmp_path / "partial-pdf.htaccess"
-    partial_pdf.write_text(
-        "".join(line for line in lines if not line.startswith(
-            r"RewriteRule ^reports/v1\.0\.0/report-v1/pdf/?$"
-        )),
+    malformed_pdf = tmp_path / "malformed-pdf.htaccess"
+    malformed_pdf.write_text(
+        "".join(
+            line.replace("/pdf/?$", "/pdf-broken/?$")
+            if line.startswith("RewriteRule ^reports") and "/pdf/?$" in line
+            else line
+            for line in lines
+        ),
         encoding="utf-8",
     )
     proc = subprocess.run(
-        [sys.executable, "-B", str(checker), str(partial_pdf)],
+        [sys.executable, "-B", str(checker), str(malformed_pdf)],
         capture_output=True, text=True, encoding="utf-8",
     )
     assert proc.returncode != 0
-    assert "Unexpected route count" in proc.stderr
+    assert "AssertionError" in proc.stderr
 
 
 def test_release_metadata_development_state_cli_validate_is_read_only(tmp_path):
