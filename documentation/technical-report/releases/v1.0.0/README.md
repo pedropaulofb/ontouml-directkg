@@ -5,8 +5,8 @@ This is the release-specific registry for the **software release** [`v1.0.0`](ht
 | Identifier | Type | Status | Relationship / location |
 | --- | --- | --- | --- |
 | `report-v1` | Manuscript | APPROVED AND PACKAGED | Initial manuscript at the preserved [legacy final package](final/). |
-| `report-v1-deepreview-01` | External review | RECEIVED AND REGISTERED; assessment pending | Owner-identified review of `report-v1`; [metadata and original formats](external-reviews/report-v1/deepreview-01/METADATA.md). |
-| `report-v2` | Manuscript | PENDING; revision plan not yet proposed or approved | Intended successor of `report-v1`, informed by independently assessed feedback; reserved workspace `versions/report-v2/`. No successor manuscript or package exists yet. |
+| `report-v1-deepreview-01` | External review | ASSESSED; dispositions pending owner approval | Owner-identified review of `report-v1`; [metadata](external-reviews/report-v1/deepreview-01/METADATA.md), [intake](versions/report-v2/feedback/intake-and-validation-handoff.md), [Analyst evidence](versions/report-v2/feedback/analyst-validation-evidence.md), [Reviewer assessment](versions/report-v2/feedback/reviewer-finding-assessment.md), [dispositions](versions/report-v2/feedback/feedback-disposition.md). |
+| `report-v2` | Manuscript | PENDING; revision plan proposed, awaiting owner approval | Intended successor of `report-v1`; [disposition register](versions/report-v2/feedback/feedback-disposition.md) and [proposed revision plan](versions/report-v2/plan/revision-plan.md). No successor manuscript or package exists yet. |
 
 ## report-v1 — approved initial technical report
 
@@ -24,11 +24,11 @@ This is the release-specific registry for the **software release** [`v1.0.0`](ht
 - Source: Google DeepReview, https://research.google/deepreview/
 - Reviewed manuscript: `report-v1`, owner identified the exact approved report above as the subject. The service submission receipt/fingerprint was not supplied; correspondence to the actual uploaded bytes has not been independently established.
 - Owner-supplied original formats received on 2026-12-21: [PDF](external-reviews/report-v1/deepreview-01/feedback.pdf) and [plain text](external-reviews/report-v1/deepreview-01/feedback.txt). See [metadata](external-reviews/report-v1/deepreview-01/METADATA.md) for original filenames, actual byte identities and storage authorization.
-- Disposition: pending independent finding assessment. The feedback has not been validated; no finding has been accepted or rejected yet.
+- Disposition: independently assessed across Phase 6.2; proposed dispositions consolidated (`18 ACCEPT`, `6 ACCEPT-OPTIONAL`, `3 REJECT`, `3 DEFER`, `0 NEEDS-EVIDENCE` = `30` items: `DR01-01`–`DR01-24` + `INT-01`–`INT-06`), **pending owner approval**. Records: [Phase 6.1 intake](versions/report-v2/feedback/intake-and-validation-handoff.md) (`0404b4333de2347a0036b1b2fe74d64fc66c86db`), [Phase 6.2a Analyst evidence](versions/report-v2/feedback/analyst-validation-evidence.md) (`d547d8ea177c3aa5cd8341647bd8db14ed346f05`), [Phase 6.2b Reviewer assessment](versions/report-v2/feedback/reviewer-finding-assessment.md) (`92227ee5af2995631faffe2746abf9b3976a89f3`), and [consolidated disposition register](versions/report-v2/feedback/feedback-disposition.md) (uncommitted proposal).
 
 ## report-v2 — pending successor
 
 - Target software baseline: unchanged `v1.0.0` / `2ad9933b9cbd98e1e5c520d62635aa41bdf39bc5`; target predecessor `report-v1` at `94b46fa36038fe012a814a63f3207f8464d7c91e`, PDF SHA-256 `05e218e125e49846b890ce6e33d501c48074e4794d6292778575c02fcd1b97ae`.
-- Input: `report-v1-deepreview-01`.
-- Proposed workspace: `versions/report-v2/`, with `feedback/`, `plan/`, `evidence/`, `drafts/`, `reviews/`, `integrated/` and `final/` created when applicable. Intended final PDF: `versions/report-v2/final/ontouml-directkg-v1.0.0-technical-report-v2.pdf` (not yet produced).
-- Status: registered pending only; no finding disposition, correction, approved revision plan, final review, owner manuscript approval or final package. Start Phase 6 with predecessor and feedback identity, independent validation and then the owner-approved revision plan before executing changes. Record future exact artifact revisions, hashes and approvals here upon completion; do not imply a new software release.
+- Input: `report-v1-deepreview-01` (`DR01-01`–`DR01-24`) plus internal/visual findings (`INT-01`–`INT-06`).
+- Workspace: `versions/report-v2/` (currently containing `feedback/` and `plan/` only; `evidence/`, `drafts/`, `reviews/`, `integrated/` and `final/` are not yet created pending owner approval). Intended final PDF: `versions/report-v2/final/ontouml-directkg-v1.0.0-technical-report-v2.pdf` (not yet produced).
+- Status: **PENDING; revision plan proposed, awaiting owner approval** (`R2-D01`–`R2-D06` in [revision-plan.md](versions/report-v2/plan/revision-plan.md)). No correction, new experiment, successor draft, final review, owner manuscript approval, or final package exists yet. Record future exact artifact revisions, hashes and approvals here upon completion; do not imply a new software release.
