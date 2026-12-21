@@ -1,0 +1,81 @@
+Build Log Summary -- OntoUML DirectKG v1.0.0 Technical Report (report-v2)
+==========================================================================
+Assignment:        TR-v1.0.0-R2-P6.5-ED (Phase 6.5a Successor Integration)
+Software baseline: tag v1.0.0 -> 2ad9933b9cbd98e1e5c520d62635aa41bdf39bc5
+Manuscript:        report-v2 (revision of report-v1, 94b46fa36038fe012a814a63f3207f8464d7c91e)
+Plan/Dispositions: r2-plan-r2 / feedback-disposition.md (9798db2642a6da14139731144745b6544bec4cb8)
+Revision date:     2026-12-21
+
+Toolchain Versions:
+  latexmk:   Latexmk, John Collins, 31 Jan. 2024. Version 4.83
+  pdflatex:  pdfTeX 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) kpathsea version 6.3.5
+  biber:     biber version: 2.19
+  pdftoppm:  pdftoppm version 24.02.0
+  pdfinfo:   pdfinfo version 24.02.0
+  pdftotext: pdftotext version 24.02.0
+
+Exact Clean Build Commands:
+  cd documentation/technical-report/releases/v1.0.0/versions/report-v2/integrated/
+  latexmk -C main.tex && latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
+  cp main.pdf ontouml-directkg-v1.0.0-technical-report-v2.pdf
+  (followed by cleanup of main.pdf and TeX/Biber auxiliary files after capturing this log)
+
+Compilation Exit Status: 0 (LATEXMK_EXIT=0)
+
+Log Audit (main.log):
+  Fatal errors (!):                0
+  LaTeX errors:                    0
+  Undefined refs/cites:            0
+  Multiply-defined labels:         0
+  Missing characters:              0
+  LaTeX / package warnings:        0
+  Overfull \vbox:                  0
+  Overfull \hbox (minor prose):    7
+    Overfull \hbox (1.28682pt too wide) in paragraph at lines 81--81
+    Overfull \hbox (3.3223pt too wide) in paragraph at lines 102--103
+    Overfull \hbox (13.1864pt too wide) in paragraph at lines 104--105
+    Overfull \hbox (6.00217pt too wide) in paragraph at lines 52--53
+    Overfull \hbox (6.34386pt too wide) in paragraph at lines 134--135
+    Overfull \hbox (16.60648pt too wide) in paragraph at lines 192--193
+    Overfull \hbox (11.41801pt too wide) in paragraph at lines 241--242
+
+Bibliography Audit (main.blg):
+  Biber warnings/errors:           0
+  [321] Biber.pm:979> INFO - Found 35 citekeys in bib section 0
+  [340] Biber.pm:4419> INFO - Processing section 0
+  [413] bibtex.pm:1519> INFO - Found BibTeX data source 'references.bib'
+  [880] bbl.pm:763> INFO - Output to main.bbl
+
+Programmatic Artifact Checks:
+  pdftotext -layout count(U+2013 + '-'): 0
+  app-a hex tokens vs report-v1:         142/142 identical (exact order match: True)
+
+Output PDF Identity:
+  Filename: ontouml-directkg-v1.0.0-technical-report-v2.pdf
+  Bytes:    1013398
+  SHA-256:  ed605fd09f3439b356fad26cb73136c3ecd87889b9729a00a09528d761ee2171
+
+pdfinfo:
+  Title:           OntoUML DirectKG v1.0.0 – Technical Report (report-v2)
+  Subject:         Technical report (manuscript report-v2, revision of report-v1) on OntoUML DirectKG v1.0.0 transformation specification, DKGM 0.1.5 vocabulary, architecture, and empirical verification
+  Keywords:        OntoUML, UFO, RDF, OWL 2, Knowledge Graph, DirectKG, DKGM, PROV-O, Technical Report
+  Author:          Pedro Paulo Favato Barcelos
+  Creator:         LaTeX with hyperref
+  Producer:        pdfTeX-1.40.25
+  CreationDate:    Mon Dec 21 11:05:28 2026 UTC
+  ModDate:         Mon Dec 21 11:05:28 2026 UTC
+  Custom Metadata: yes
+  Metadata Stream: no
+  Tagged:          no
+  UserProperties:  no
+  Suspects:        no
+  Form:            none
+  JavaScript:      no
+  Pages:           65
+  Encrypted:       no
+  Page size:       595.276 x 841.89 pts (A4)
+  Page rot:        0
+  File size:       1013398 bytes
+  Optimized:       no
+  PDF version:     1.5
+
