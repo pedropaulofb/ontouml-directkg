@@ -42,6 +42,7 @@ The design intentionally **does not perform general OntoUML semantic validation*
 | Resource | What it provides |
 | --- | --- |
 | [Current specification](https://github.com/pedropaulofb/ontouml-directkg/blob/main/documentation/specification/transformation-specification.md) | Authoritative requirements for mappings, controls, and intended behavior. |
+| [Technical reports](https://w3id.org/directkg/reports/) | Versioned accounts of the design, transformation specification, vocabulary, architecture, verification and limitations for selected software releases. Reports are optional; not every release has one. |
 | [Python implementation](https://github.com/pedropaulofb/ontouml-directkg/blob/main/src/ontouml_directkg/README.md) | Internal module organization and implementation entry points. |
 | [DKGM Vocabulary](https://w3id.org/directkg/vocab/dkgm/docs) | Current Turtle representation of the four generic mereological properties and their accepted generic chains; archived releases and PyLODE documentation are maintained under [`vocabulary/`](https://github.com/pedropaulofb/ontouml-directkg/blob/main/vocabulary/README.md). **Not** conversion output. |
 | [Tests](https://github.com/pedropaulofb/ontouml-directkg/blob/main/tests/README.md) and [coverage inventory](https://github.com/pedropaulofb/ontouml-directkg/blob/main/tests/coverage.md) | Executable development tests, fixtures, requirements traceability, and documented observation boundaries. |
@@ -87,10 +88,11 @@ DirectKG registers persistent URLs under `https://w3id.org/directkg/` so its res
 - [Documentation](https://w3id.org/directkg/docs) — `https://w3id.org/directkg/docs`
 - [Source repository](https://w3id.org/directkg/git) — `https://w3id.org/directkg/git`
 - [Issue tracker](https://w3id.org/directkg/issues) — `https://w3id.org/directkg/issues`
+- [Technical reports](https://w3id.org/directkg/reports/) — `https://w3id.org/directkg/reports/`
 - [Current DKGM ontology](https://w3id.org/directkg/vocab/dkgm) — `https://w3id.org/directkg/vocab/dkgm`
 - [Turtle representation](https://w3id.org/directkg/vocab/dkgm/ttl) — `https://w3id.org/directkg/vocab/dkgm/ttl`
 
-See [Persistent identifiers and redirects](https://pedropaulofb.github.io/ontouml-directkg/reference/persistent-identifiers/) for the canonical inventory of 15 redirect-rule families, vocabulary term IRIs, version patterns, and examples. The [registered W3ID configuration](https://github.com/perma-id/w3id.org/blob/master/ids/directkg/.htaccess) defines the redirects. Availability depends on each destination being published and reachable.
+See [Persistent identifiers and redirects](https://pedropaulofb.github.io/ontouml-directkg/reference/persistent-identifiers/) for the canonical inventory of 18 redirect-rule families, vocabulary term IRIs, version patterns, and examples. The [registered W3ID configuration](https://github.com/perma-id/w3id.org/blob/master/ids/directkg/.htaccess) defines the redirects. Availability depends on each destination being published and reachable.
 
 ## License
 
@@ -109,5 +111,7 @@ OntoUML DirectKG is an independently developed and maintained open-source projec
 Use the root [`CITATION.cff`](https://github.com/pedropaulofb/ontouml-directkg/blob/main/CITATION.cff) file for structured software citation metadata. To cite version `1.0.0`, use its version-specific persistent identifier (PID), [`https://w3id.org/directkg/releases/v1.0.0`](https://w3id.org/directkg/releases/v1.0.0). Use [`https://w3id.org/directkg/`](https://w3id.org/directkg/) for the software project as a whole. See [Software project and release identifiers](https://github.com/pedropaulofb/ontouml-directkg/blob/main/documentation/site/reference/persistent-identifiers.md#software-project-and-release-identifiers).
 
 Check the version you used with `ontouml-directkg --version`, `ontouml_directkg.__version__`, or `schema:softwareVersion` when transformation provenance is enabled. If you used a development snapshot, record its exact Git revision alongside the version.
+
+Cite a technical report separately from the software when referring to its documented design, methodology, or evaluation. Cite the particular manuscript edition using its Zenodo version DOI when deposited there, or its manuscript-specific W3ID PID otherwise. Find available editions through the [technical report collection](https://w3id.org/directkg/reports/) or the [Zenodo report concept DOI](https://doi.org/10.5281/zenodo.25495705).
 
 Cite the DirectKG Mereology Vocabulary (DKGM Vocabulary) separately from the OntoUML DirectKG software: the vocabulary is independently versioned and licensed under CC BY 4.0. When citing the vocabulary, reference the specific version used following the [DKGM Vocabulary citation instructions](https://github.com/pedropaulofb/ontouml-directkg/blob/main/vocabulary/README.md#citing-dkgm) and [vocabulary documentation](https://w3id.org/directkg/vocab/dkgm/docs).
