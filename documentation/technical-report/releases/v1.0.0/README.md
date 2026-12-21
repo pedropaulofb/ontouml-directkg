@@ -37,3 +37,14 @@ This is the release-specific registry for the **software release** [`v1.0.0`](ht
 - Artifacts: [Manifest](versions/report-v2/final/MANIFEST.md), [checksum index](versions/report-v2/final/SHA256SUMS.txt), [approved revision plan (`r2-plan-r2`)](versions/report-v2/plan/revision-plan.md) (`9798db2642a6da14139731144745b6544bec4cb8`), [disposition register](versions/report-v2/feedback/feedback-disposition.md), [`ev-r4` errata](versions/report-v2/evidence/ev-r4-errata.md), [review archive](versions/report-v2/reviews/), [Final Review `r1` (`OK`)](versions/report-v2/reviews/review-final-r1.md) (`31c9e3047bb078f5208869477fe5fc70b0048669`).
 - Approvals: plan `r2-plan-r2` `OK` (`2026-12-21`, `9798db2642a6da14139731144745b6544bec4cb8`); independent final `OK` (`2026-12-21`, `31c9e3047bb078f5208869477fe5fc70b0048669`); Owner Gate 2 `OK` (`2026-12-21`).
 - Dissemination: **no PR, merge into `main`, software release, or external publication/deposition is authorized or recorded by this registry.** Branch push is distinct from publication.
+
+## Publication status and DOI registry
+
+The owner-approved publication architecture keeps the report and software in the same repository but uses independent Zenodo concept DOI families. See the [optional manual Zenodo publication procedure](../../prompts/README.md#optional-manual-zenodo-publication). Report editions for this and future software baselines belong to the same evolving report DOI family, with independent version DOIs for selected published editions. The software's existing concept DOI `10.5281/zenodo.25256682` is not a report DOI. No report GitHub Release or tag is required.
+
+| Manuscript identity | Zenodo publication status | Report concept DOI | Report version DOI / record URL |
+| --- | --- | --- | --- |
+| `v1.0.0/report-v1` | Not published (as recorded at packaging) | Not assigned/verified | Not assigned/verified |
+| `v1.0.0/report-v2` | Not published (as recorded at packaging) | Not assigned/verified | Not assigned/verified |
+
+The intended Zenodo community is `OntoUML DirectKG`; its actual URL and record membership have not yet been confirmed here. When an edition is published with separate owner authorization, record the verified identifiers, date, exact package commit, approved PDF SHA-256, deposited asset names/hashes, software baseline version DOI or PID and community membership as specified in the workflow. Preserve the original manuscript approval and packaging records.
