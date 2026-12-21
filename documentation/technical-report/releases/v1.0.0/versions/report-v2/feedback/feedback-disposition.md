@@ -2,18 +2,18 @@
 
 | Field | Record |
 | --- | --- |
-| **Assignment ID** | `TR-v1.0.0-R2-P6.5-PRE-GATE2` (updating `TR-v1.0.0-R2-P6.3-APPROVE` committed at `9798db2642a6da14139731144745b6544bec4cb8`) |
+| **Assignment ID** | `TR-v1.0.0-R2-P6.5-REGISTRY` (closing `TR-v1.0.0-R2-P6.5-PRE-GATE2`, committed at `867c2c3d7aff86be3a3ab963d35b0832457cc1e5`) |
 | **Prepared by** | Report Architect (`report-architect-v2`) |
 | **Date** | 2026-12-21 |
 | **Working Branch** | `technical-report/v1.0.0-report-v2` |
 | **Software Baseline** | Tag `v1.0.0` → **`2ad9933b9cbd98e1e5c520d62635aa41bdf39bc5`** (unchanged; separate vocabulary baseline: DKGM `0.1.5`, CC BY 4.0; embedded-core ref. `0.1.1`) |
 | **Predecessor Manuscript** | `report-v1` — package commit `94b46fa36038fe012a814a63f3207f8464d7c91e`, approved integrated source `8b4ce40df2498739383b18a923d00962a2b38061`, `plan-r2` `2b7536f39bf3081980b046ed68fea026143ba1a8`, `ev-r3` `e9dd580d5005dbeb37b03ffbf0375063e94e954b`, Final Review `r2` `OK` `d7a51f18417a92b6da279dcb7c4fc36c9eaacd6d`, PDF `ontouml-directkg-v1.0.0-technical-report.pdf` (`63` pp., `993,664` B, SHA-256 `05e218e125e49846b890ce6e33d501c48074e4794d6292778575c02fcd1b97ae`) |
-| **Target Successor Manuscript** | `report-v2` (**INTEGRATED & FINAL-REVIEWED `OK`; NOT YET PACKAGED**; integrated commit `81f412267fda5998a8156107519bf077d77193b0`, PDF `versions/report-v2/integrated/ontouml-directkg-v1.0.0-technical-report-v2.pdf`, `65` pp., `1,013,398` B, SHA-256 `ed605fd09f3439b356fad26cb73136c3ecd87889b9729a00a09528d761ee2171`) |
+| **Target Successor Manuscript** | `report-v2` (**APPROVED AND PACKAGED**; package commit `358518e1007ba1fea0ab34ebf7fbd0fbc5b0fc4f`, integrated commit `81f412267fda5998a8156107519bf077d77193b0`, Final PDF `versions/report-v2/final/ontouml-directkg-v1.0.0-technical-report-v2.pdf`, `65` pp., `1,013,398` B, Git blob `5f980f68aab2d8b2ce6a49f238482cadca3621f1`, SHA-256 `ed605fd09f3439b356fad26cb73136c3ecd87889b9729a00a09528d761ee2171`) |
 | **External Review Source** | `report-v1-deepreview-01` (Google DeepReview; `feedback.pdf` `495,056` B, SHA-256 `bb25e5ba9e0ca650dbba013ae60f412c7f3d500065cd409c9c9e3bb376b9a799`; `feedback.txt` `25,282` B, SHA-256 `b19231c2a06974c111af816b6663e8ba567093962f0102c9da40499c4ddb282c`) |
 | **Phase 6.1 Intake Commit** | `0404b4333de2347a0036b1b2fe74d64fc66c86db` (`versions/report-v2/feedback/intake-and-validation-handoff.md`) |
 | **Phase 6.2a Analyst Evidence Commit** | `d547d8ea177c3aa5cd8341647bd8db14ed346f05` (`versions/report-v2/feedback/analyst-validation-evidence.md`) |
 | **Phase 6.2b Independent Reviewer Commit** | `92227ee5af2995631faffe2746abf9b3976a89f3` (`versions/report-v2/feedback/reviewer-finding-assessment.md`) |
-| **Status** | **`ALL AUTHORIZED ITEMS RESOLVED AND INDEPENDENTLY VERIFIED (OK); PENDING OWNER FINAL APPROVAL (GATE 2)`** *(Final Review `r1` `OK`: `31c9e3047bb078f5208869477fe5fc70b0048669`; packaging and `final/` NOT yet authorized.)* |
+| **Status** | **`CLOSED — OWNER APPROVED (GATE 2, 2026-12-21) AND PACKAGED`** *(Package commit `358518e1007ba1fea0ab34ebf7fbd0fbc5b0fc4f`; PDF SHA-256 `ed605fd09f3439b356fad26cb73136c3ecd87889b9729a00a09528d761ee2171`; Final Review `r1` `OK`: `31c9e3047bb078f5208869477fe5fc70b0048669`. No PR, merge, software release, or external publication is authorized.)* |
 
 ---
 
@@ -94,4 +94,4 @@ Three targeted issues surfaced during independent Phase 6.4 section/ripple revie
 
 ---
 
-*Status: **`ALL AUTHORIZED ITEMS RESOLVED AND INDEPENDENTLY VERIFIED (OK); PENDING OWNER FINAL APPROVAL (GATE 2)`**. No packaging into `versions/report-v2/final/`, publication, or merge is authorized yet.*
+*Status: **`CLOSED — OWNER APPROVED (GATE 2, 2026-12-21) AND PACKAGED`** (`358518e1007ba1fea0ab34ebf7fbd0fbc5b0fc4f`, PDF SHA-256 `ed605fd09f3439b356fad26cb73136c3ecd87889b9729a00a09528d761ee2171`). External publication, PR, merge into `main`, and software release require separate explicit Owner authorization.*
