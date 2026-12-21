@@ -7,11 +7,13 @@ repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
+      # Report packages, review records and raw external feedback preserve exact archived bytes.
+      # Keep whitespace normalization on editable prompts, plans, drafts, evidence and registries.
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=md]
-        exclude: '^(?:examples/(?:.+\.(?:ttl|json)$|.+/input/)|documentation/verification/binary-relation-example/(?:output\.ttl|diagnostics\.json)$|\.gitignore$|branding/|documentation/site/assets/|documentation/site/examples/files/|documentation/specification/archive/|documentation/prompts/[^/]+/archive/|tests/(?:coverage\.md$|fixtures/)|vocabulary/(?:latest|versioned)/)'
+        exclude: '^(?:examples/(?:.+\.(?:ttl|json)$|.+/input/)|documentation/verification/binary-relation-example/(?:output\.ttl|diagnostics\.json)$|\.gitignore$|branding/|documentation/site/assets/|documentation/site/examples/files/|documentation/specification/archive/|documentation/prompts/[^/]+/archive/|tests/(?:coverage\.md$|fixtures/)|vocabulary/(?:latest|versioned)/|documentation/technical-report/releases/[^/]+/(?:(?:versions/report-v[1-9][0-9]*/)?(?:integrated|final|reviews)/|external-reviews/[^/]+/[^/]+/(?!METADATA\.md$)))'
       - id: end-of-file-fixer
-        exclude: '^(?:examples/(?:.+\.(?:ttl|json)$|.+/input/)|documentation/verification/binary-relation-example/(?:output\.ttl|diagnostics\.json)$|\.gitignore$|branding/|documentation/site/assets/|documentation/site/examples/files/|documentation/specification/archive/|documentation/specification/test-suite-structure\.md$|documentation/prompts/[^/]+/archive/|tests/(?:coverage\.md$|fixtures/)|vocabulary/(?:latest|versioned)/)'
+        exclude: '^(?:examples/(?:.+\.(?:ttl|json)$|.+/input/)|documentation/verification/binary-relation-example/(?:output\.ttl|diagnostics\.json)$|\.gitignore$|branding/|documentation/site/assets/|documentation/site/examples/files/|documentation/specification/archive/|documentation/specification/test-suite-structure\.md$|documentation/prompts/[^/]+/archive/|tests/(?:coverage\.md$|fixtures/)|vocabulary/(?:latest|versioned)/|documentation/technical-report/releases/[^/]+/(?:(?:versions/report-v[1-9][0-9]*/)?(?:integrated|final|reviews)/|external-reviews/[^/]+/[^/]+/(?!METADATA\.md$)))'
       - id: check-yaml
       - id: check-json
         exclude: '^tests/fixtures/transformation/input_diagnostics/unprocessable/input\.json$'

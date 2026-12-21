@@ -1,0 +1,85 @@
+=== TOOLCHAIN ===
+pdfTeX 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian)
+kpathsea version 6.3.5
+biber version: 2.19
+Latexmk, John Collins, 31 Jan. 2024. Version 4.83
+rsvg-convert version 2.58.0
+pdftoppm version 24.02.0
+pdfinfo version 24.02.0
+
+=== PDFINFO ===
+Title:           OntoUML DirectKG v1.0.0 – Technical Report
+Subject:         Technical report on OntoUML DirectKG v1.0.0 transformation specification, DKGM 0.1.5 vocabulary, architecture, and empirical verification
+Keywords:        OntoUML, UFO, RDF, OWL 2, Knowledge Graph, DirectKG, DKGM, PROV-O, Technical Report
+Author:          Pedro Paulo Favato Barcelos
+Creator:         LaTeX with hyperref
+Producer:        pdfTeX-1.40.25
+CreationDate:    Sun Dec 20 23:54:09 2026 UTC
+ModDate:         Sun Dec 20 23:54:09 2026 UTC
+Custom Metadata: yes
+Metadata Stream: no
+Tagged:          no
+UserProperties:  no
+Suspects:        no
+Form:            none
+JavaScript:      no
+Pages:           63
+Encrypted:       no
+Page size:       595.276 x 841.89 pts (A4)
+Page rot:        0
+File size:       993664 bytes
+Optimized:       no
+PDF version:     1.5
+
+=== PDF SHA-256 ===
+05e218e125e49846b890ce6e33d501c48074e4794d6292778575c02fcd1b97ae  ontouml-directkg-v1.0.0-technical-report.pdf
+
+=== LOG AUDIT SUMMARY ===
+Fatal/LaTeX Errors: 0
+Biber Warnings/Errors: 0
+Undefined/Multiply-defined/Missing-char/Hyperref/Biblatex/Cleveref Warnings: 0
+Overfull hboxes: 8, max pt: 16.61
+Overfull vboxes: 0
+Output line: ['63 pages, 993664 bytes']
+
+=== BIBER LOG (main.blg) ===
+[0] Config.pm:307> INFO - This is Biber 2.19
+[0] Config.pm:310> INFO - Logfile is 'main.blg'
+[103] biber:340> INFO - === Sun Dec 20, 2026, 23:53:59
+[124] Biber.pm:419> INFO - Reading 'main.bcf'
+[272] Biber.pm:979> INFO - Found 35 citekeys in bib section 0
+[288] Biber.pm:4419> INFO - Processing section 0
+[302] Biber.pm:4610> INFO - Looking for bibtex file 'references.bib' for section 0
+[305] bibtex.pm:1713> INFO - LaTeX decoding ...
+[353] bibtex.pm:1519> INFO - Found BibTeX data source 'references.bib'
+[740] UCollate.pm:68> INFO - Overriding locale 'en-US' defaults 'variable = shifted' with 'variable = non-ignorable'
+[740] UCollate.pm:68> INFO - Overriding locale 'en-US' defaults 'normalization = NFD' with 'normalization = prenormalized'
+[740] Biber.pm:4239> INFO - Sorting list 'none/global//global/global' of type 'entry' with template 'none' and locale 'en-US'
+[740] Biber.pm:4245> INFO - No sort tailoring available for locale 'en-US'
+[772] bbl.pm:660> INFO - Writing 'main.bbl' with encoding 'UTF-8'
+[792] bbl.pm:763> INFO - Output to main.bbl
+
+=== ALL REMAINING OVERFULL HBOXES ===
+1566:Overfull \hbox (1.28682pt too wide) in paragraph at lines 81--81
+1567-\T1/lmtt/m/n/9 dcterms:bibliographicCitation\T1/lmr/m/n/9 (-20) ; 
+--
+1623:Overfull \hbox (3.3223pt too wide) in paragraph at lines 102--103
+1624-\T1/lmtt/m/n/10.95 to_turtle() -> str\T1/lmr/m/n/10.95 (-20) , \T1/lmtt/m/n/10.
+--
+1636:Overfull \hbox (13.1864pt too wide) in paragraph at lines 104--105
+1637-\T1/lmtt/m/n/10.95 SourceLocation(path, identifier, element_type)\T1/lmr/m/n/10
+--
+1703:Overfull \hbox (6.00217pt too wide) in paragraph at lines 52--53
+1704- []\T1/lmr/bx/n/10.95 (-20) Ordinary binary-relation con-trol (Is-sue #27).[] \
+--
+1717:Overfull \hbox (6.34386pt too wide) in paragraph at lines 134--135
+1718-\T1/lmr/m/n/10.95 (-20) static po-ten-tial (+32 gain; 7 se-lected, 14 runs), bu
+--
+1723:Overfull \hbox (16.60648pt too wide) in paragraph at lines 192--193
+1724-[]\T1/lmr/m/it/10.95 (-20) Abort ver-sus \T1/lmtt/m/it/10.95 best-effort \T1/lm
+--
+1730:Overfull \hbox (11.41801pt too wide) in paragraph at lines 241--242
+1731-[]\T1/lmtt/m/n/10.95 no_direct_source_prerequisite_in_screened_exports\T1/lmr/m
+--
+1876:Overfull \hbox (14.04556pt too wide) in paragraph at lines 140--141
+1877-[]\T1/lmtt/b/n/10.95 oliveira2022rose \T1/lmr/bx/n/10.95 (-20) (ROSE, \T1/lmtt/

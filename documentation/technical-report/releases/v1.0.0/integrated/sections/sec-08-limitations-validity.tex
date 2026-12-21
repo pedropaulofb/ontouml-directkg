@@ -1,0 +1,65 @@
+\section{Limitations, Open Boundaries, and Threats to Validity}\label{sec:limitations}
+
+An accurate technical report must distinguish what \directkg{} \code{v1.0.0} achieves from what it deliberately omits, leaves unresolved, or cannot establish from existing evidence. This section consolidates semantic and mapping omissions (\cref{subsec:lim-semantic}), operational and documentation boundaries (\cref{subsec:lim-operational}), design-issue closure and post-release tracker items (\cref{subsec:lim-issues}), and methodological threats to validity (\cref{subsec:lim-threats}).
+
+\subsection{Semantic and Mapping Omissions}\label{subsec:lim-semantic}
+
+Under its lightweight, domain-oriented design goals (\cref{sec:design-scope}), \directkg{} \code{v1.0.0} intentionally omits or downgrades several OntoUML and Visual Paradigm constructs rather than inventing unsupported OWL axioms \autocite{spec:directkg-2026-12-14}:
+
+\begin{itemize}
+  \item \textbf{Residual-semantics annotations without logical enforcement:} Stereotype distinctions such as \stereo{historicalDependence}, \stereo{participation}, \stereo{manifestation}, \stereo{characterization}, \stereo{externalDependence}, \stereo{mediation}, \stereo{bringsAbout}, \stereo{triggers}, and \stereo{creation} map to ordinary \curie{owl:ObjectProperty} declarations accompanied by \code{WARNING:UNMAPPED\_RELATION\_STEREOTYPE} diagnostics. Likewise, \code{isAbstract}, \code{isDerived}, \code{isReadOnly}, aggregation, \code{isOrdered}, \code{begin}/\code{end}, and \code{Class.order} values are preserved as \curie{rdfs:comment} annotations without OWL logical enforcement (\ruleid{DK-CLS-05}, \ruleid{DK-GEN-05}, \ruleid{DK-PROP-04}--\code{06}, \ruleid{DK-DIAG-15}--\code{18}).
+  \item \textbf{Structural omissions:} Package hierarchies, diagrammatic layout/presentation, custom \code{propertyAssignments}, and \code{restrictedTo} constraints are omitted from domain output (\ruleid{DK-GEN-06}--\code{07}).
+  \item \textbf{Multi-member relation generalization-set completeness:} Complete multi-member relation generalization sets cannot be expressed natively in OWL~2 as a union of object properties; \directkg{} emits \code{WARNING:RELATION\_SET\_COMPLETENESS} and omits completeness axioms (\ruleid{DK-REL-16}), whereas complete \emph{singleton} relation sets emit bidirectional \curie{rdfs:subPropertyOf} (\ruleid{DK-REL-20}).
+  \item \textbf{Non-reconciled \stereo{instantiation} and higher-order modeling:} Explicit \stereo{instantiation} associations are discarded with warnings and never reconciled against categorizer-generated \curie{rdf:type} assertions (\ruleid{DK-INS-01}--\code{03}). Higher-order modeling relies on OWL~2 punning (\ruleid{DK-HO-01}--\code{04}), under which axioms on a class facet do not entail facts on its individual facet; no cross-facet reconciliation or consistency validation is performed.
+  \item \textbf{Repeated-label compatibility boundary (\ruleid{DK-CONF-05}):} \code{v1.0.0} introduces no configuration control for alternative grouping or labeling of distinct entities sharing the same label. Rule \ruleid{DK-CONF-05} records that a future minor release may alter default repeated-label treatment only if it retains the \code{v1.0.0} behavior as an explicit CLI and Python option (tracked post-release in Issue~\#68).
+  \item \textbf{No general OWL profile or OntoUML validation guarantee:} \directkg{} does not perform OntoUML semantic validation or closed-world SHACL validation; generated axioms reflect open-world OWL semantics. Preserving conflicting property-chain constraints (\flag{--material-property-chains preserve-conflicting-constraints}) or omitting required imports may violate OWL~2~DL \autocite{std:owl2-syntax}. Additionally, the language-tag check in \ruleid{DK-LBL-02} uses a simplified lexical regex rather than a full RFC~5646 / BCP~47 validator \autocite{std:rfc5646}.
+\end{itemize}
+
+\subsection{Operational, Compatibility, and Documentation Boundaries}\label{subsec:lim-operational}
+
+\begin{itemize}
+  \item \textbf{Single serialization and bounded input contract:} RDF~1.1 Turtle \autocite{std:rdf11-turtle} is the sole officially specified ontology serialization (JSON-LD, RDF/XML, and N-Triples are unspecified). Input accepts file paths (\code{str | os.PathLike[str]}) conforming to the \code{ontouml-vp-plugin} \code{0.5.3} JSON export structure \autocite{std:ontouml-vp-0.5.3}; raw \code{bytes} are rejected. Historical exporter versions used to produce the four OntoUML/UFO Catalog models remain unverified upstream.
+  \item \textbf{Mutable stable \curie{owl:imports} target:} Under default \flag{--dkgm-vocabulary import}, generated ontologies import the unversioned stable IRI \url{https://w3id.org/directkg/vocab/dkgm} (\ruleid{DK-GEN-04}). As demonstrated by \dkgm{} \code{0.1.4} (32 findings) versus \code{0.1.5} (0 findings) in \cref{subsec:eval-revalidation}, resolving that stable IRI over time can yield different annotation-property declarations (and hence different OWL profile results) without any change to the generated domain graph. Consumers requiring immutable import closure must resolve or pin a versioned IRI (e.g.\ \autocite{vocab:dkgm-0.1.5}). Note also the embedded-core reference distinction between \dkgm{} \code{0.1.1} \autocite{vocab:dkgm-0.1.1} and \code{0.1.5} discussed in \cref{sec:dkgm}.
+  \item \textbf{Runtime and platform verification bounds:} Packaging metadata declares \code{requires-python = ">=3.12"} with no upper cap, whereas CI verification covers Python~3.12--3.14 on Ubuntu~24.04 x64, Windows~Server~2025 x64, and macOS~15 ARM64 (\cref{subsec:eval-ci}). Python~3.15+ and other operating systems or CPU architectures remain unverified.
+  \item \textbf{Minor API annotation and documentation drift at \code{v1.0.0}:} In \code{src/ontouml\_directkg/conversion.py:59}, \code{ConversionResult.deliver} omits a Python return-type annotation (returning \code{DeliveryResult} at runtime). Separately, at tag \code{v1.0.0}, \code{documentation/specification/documentation-structure.md} (v2.0, line~9) still referenced the \code{2026-12-08} specification baseline rather than \code{2026-12-14} \autocite{spec:directkg-docstruct,spec:directkg-2026-12-14}; this was updated post-release in PR~\#74 (Issue~\#56). Likewise, line~73 of the frozen PR~\#72 \code{README.md} retains its pre-acceptance snapshot wording despite Issue~\#57 closure (\cref{subsec:eval-revalidation}).
+  \item \textbf{Non-probed external links:} Live HTTP resolution of \url{https://w3id.org/directkg/*} redirects and external Zenodo DOIs (\code{10.5281/zenodo.25256682}, \code{10.5281/zenodo.25256683}, \code{10.5281/zenodo.20219613}) was not independently probed over HTTP during Phase~2 evidence auditing; Zenodo landing pages and SWAT4HCLS~2026 proceedings volume/pages were also not yet indexed externally.
+\end{itemize}
+
+\subsection{Design-Issue Closure and Post-Release Issue Tracker State}\label{subsec:lim-issues}
+
+The non-normative design ledger \code{open-design-issues.md} records \textbf{zero unresolved design issues} at \code{v1.0.0} \autocite{spec:directkg-odi-2026-11-25}, following closure of \code{RD-02} and \code{RD-04} on \code{2026-11-25} and bounded historical reconciliation of \code{RD-27} on \code{2026-11-21} (noting that some earlier Architect discussions could not be fully recovered). Archived dated snapshots reside in \code{documentation/specification/archive/}.
+
+Separate from the frozen \code{v1.0.0} baseline, a snapshot of the GitHub issue tracker retrieved on \code{2026-12-20} shows 21 merged pull requests and several \emph{post-release open issues} relevant to limitations and future work (none of which alter the \code{v1.0.0} normative contract):
+\begin{itemize}
+  \item \textbf{Edge-case correctness and safety follow-ups:} Issue~\#48 (cascading IRI collisions involving enumeration-name reconstruction) and Issue~\#49 (runtime guard against source-file overwrites during artifact delivery).
+  \item \textbf{Compatibility and documentation hygiene:} Issue~\#68 (optional repeated-label strategy corresponding to \ruleid{DK-CONF-05}) and Issue~\#75 (removing obsolete development-version guidance; PR~\#83 merged on \code{2026-12-20} at \sha{4b4efe11}, though Issue~\#75 remained \code{OPEN} in that snapshot).
+  \item \textbf{Interoperability and alignment explorations:} Issues~\#29--\#32 and \#79 (other input formats/representations: Tonto, OntoUML Vocabulary Turtle, gUFO-to-DirectKG, Eclipse Papyrus profile) and Issues~\#80--\#82 (configurable alignments with established ontologies/KGs, gUFO, and external imports).
+  \item \textbf{Additional tracker items:} Privacy/local processing for a browser converter (\#25), FAIRness assessments (\#34--\#35), automated verification/executable docs (\#37--\#38), optional cardinality normalization (\#55), optional suppression of generated comments (\#61), exhaustive higher-order enumeration (\#65), release-versioned docs (\#66), and this report's workflow (\#52).
+\end{itemize}
+
+\subsection{Threats to Validity}\label{subsec:lim-threats}
+
+\Cref{tab:lim-threats} summarizes the principal threats to internal, external, and construct validity governing the empirical claims in \cref{sec:evaluation}.
+
+\begin{table}[tbp]
+\centering
+\caption{Principal threats to validity for the \directkg{} \code{v1.0.0} empirical evaluation (\cref{sec:evaluation}).}
+\label{tab:lim-threats}
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.23\textwidth}Xp{0.28\textwidth}@{}}
+\toprule
+Threat Category & Specific Mechanism & Scope Impact / Mitigation \\
+\midrule
+\textbf{External:} Finite non-random sample & Minimum-set optimization selected 4 models (9 runs) from 8 eligible Catalog models rather than sampling randomly from 200+ models \autocite{lit:ontouml-models,ev:issue36-evaluation}. & Findings do \emph{not} estimate Catalog-wide success rates or failure frequencies. \\
+\textbf{Coverage:} 50 unavailable D05 cases & 50/131 cases (38.2\%) had no witness: 23 \code{no\_positive\_witness\_from\_screen}, 3 \code{no\_direct\_source\_prerequisite}, and 24 only on 3 excluded models (\code{lindeberg2022simple-ontorights}, \code{pinheiro2024api}, \code{cheng2026rojm}). & Provisions such as \code{memberOf}/\allowbreak\code{subCollectionOf}/\allowbreak\code{subQuantityOf} bridges (\code{S13}--\code{S15}) and material chains (\code{X01}--\code{X06}) rely on unit/spec tests, not real-world witnesses. \\
+\textbf{Internal:} Pre-existing extract adaptations & \code{barcelos2026sex-and-gender} differs from parent HRIO v2.1.0 (generalization list-order diffs, 2 class edits, 3 cleared attribute types, trimmed \code{Person}/living-status set) \autocite{model:barcelos2026hrio-sex-gender}. & Unqualified data restrictions (\code{propertyType: null}) arise from Catalog extract adjustments, not typical authored models. \\
+\textbf{Selection / Bias:} Author overlap & \directkg{}'s creator (Barcelos) co-authored \textbf{3 of 4} selected models (ResiliOnt, Person Birth, Sex \& Gender); Oliveira, Sales, and Guizzardi co-authored both ResiliOnt and ROSE \autocite{ev:issue36-evaluation}. & Potential familiarity or modeling-style bias; only ROSE has no Barcelos co-authorship. \\
+\textbf{External:} Unverified exporters & Historical \code{ontouml-vp-plugin} versions used to export the four Catalog JSON files are unverified upstream. & Compatibility beyond verified \code{0.5.3}-style exports remains unestablished. \\
+\textbf{Construct:} Profile-check scope & OWL API \code{4.5.29} \code{OWL2DLProfile} checks syntax and global restrictions on 7 examples and 5 sidecars only \autocite{ev:pr72-revalidation}. & Logical consistency, entailment, satisfiability, and arbitrary configurations were not tested. \\
+\textbf{Construct:} No reasoning or runtime benchmarks & No runtime/scalability benchmarks, memory measurements, or cross-tool empirical comparisons against gUFO, \code{ontouml-js}, or OntoUML-to-OWL/SWRL were executed. & Claims are strictly descriptive/functional, not comparative or performance-oriented. \\
+\textbf{Verification:} Archived evidence reuse & Report evidence reuses archived CI logs, JSON inventories, and CSVs (plus owner-forwarded Issue~\#57 reviewer \code{OK}) without independent re-execution. & Verification boundaries are stated explicitly; raw digests and commands enable independent reproduction (\cref{subsec:eval-repro}). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Note that in the \code{barcelos2026sex-and-gender} extract row of \cref{tab:lim-threats}, we report only verified qualitative adaptation descriptions matching \code{examples/barcelos2026sex-and-gender/README.md} (generalization list-order differences, description/synonym updates on two classes, three cleared attribute type references, reduced living-status generalization-set membership, and a trimmed \code{Person} property list); exact counts of list-order diffs are detailed in the upstream Catalog comparison record rather than extrapolated here. Together, these boundaries ensure that the achieved \code{v1.0.0} claims remain strictly proportionate to their verified evidence.

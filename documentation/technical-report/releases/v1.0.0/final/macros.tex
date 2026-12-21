@@ -1,0 +1,50 @@
+% Shared semantic macros for OntoUML DirectKG v1.0.0 Technical Report
+% Contract: plan-r2 §4.3; addresses WP-E Review Note N1 (\sha wrapping via seqsplit)
+% Adds safe discretionary line-break points inside long monospace identifiers,
+% paths, CURIEs, diagnostic codes, and CLI flags without altering accepted prose.
+
+\newcommand{\directkg}{OntoUML DirectKG}
+\newcommand{\dkgm}{DKGM}
+\DeclareRobustCommand{\stereo}[1]{\guillemotleft\textsf{#1}\guillemotright}
+
+\ExplSyntaxOn
+\tl_new:N \l__dkg_mono_tl
+\cs_new_protected:Npn \__dkg_breakable_mono:n #1
+  {
+    \group_begin:
+    \tl_set:Nn \l__dkg_mono_tl {#1}
+    % Insert discretionary breaks (penalty 150--250) after path/identifier delimiters
+    % so long file paths, module names, CURIEs, and CLI flags wrap cleanly.
+    \tl_replace_all:Nnn \l__dkg_mono_tl { / } { /\penalty150\scan_stop: }
+    \tl_replace_all:Nnn \l__dkg_mono_tl { \_ } { \_\penalty150\scan_stop: }
+    \tl_replace_all:Nnn \l__dkg_mono_tl { - } { -\penalty180\scan_stop: }
+    \tl_replace_all:Nnn \l__dkg_mono_tl { . } { .\penalty220\scan_stop: }
+    \tl_replace_all:Nnn \l__dkg_mono_tl { : } { :\penalty220\scan_stop: }
+    \tl_replace_all:Nnn \l__dkg_mono_tl { , } { ,\penalty150\scan_stop: }
+    \texttt { \l__dkg_mono_tl }
+    \group_end:
+  }
+\DeclareRobustCommand{\ruleid}[1]{\__dkg_breakable_mono:n {#1}}
+\DeclareRobustCommand{\code}[1]{\__dkg_breakable_mono:n {#1}}
+\DeclareRobustCommand{\curie}[1]{\__dkg_breakable_mono:n {#1}}
+\DeclareRobustCommand{\diag}[1]{\__dkg_breakable_mono:n {#1}}
+\DeclareRobustCommand{\flag}[1]{\__dkg_breakable_mono:n {#1}}
+\ExplSyntaxOff
+
+% Permit clean wrapping of 40-char Git SHAs and 64-char SHA-256 digests
+% without overflowing margins or tables (WP-E Reviewer Note N1).
+% Inherits smaller table font sizes instead of enlarging \scriptsize to \small.
+\makeatletter
+\DeclareRobustCommand{\sha}[1]{%
+  \texttt{%
+    \ifdim\f@size pt<10pt\else\small\fi
+    \seqsplit{#1}%
+  }%
+}
+\makeatother
+
+% Top-aligned two-line cell for split 40-char Git blob SHAs and 64-char SHA-256
+% digests inside Appendix A tables; inherits current font family/size (F1 fix).
+\newcommand{\hexpair}[2]{%
+  \vtop{\offinterlineskip\hbox{\strut #1}\vskip0.6pt\hbox{#2}}%
+}

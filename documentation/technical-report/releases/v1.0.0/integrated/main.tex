@@ -1,0 +1,118 @@
+% OntoUML DirectKG v1.0.0 -- Standalone Technical Report
+% Owner-approved plan: plan-r2 (2b7536f39bf3081980b046ed68fea026143ba1a8)
+% Software baseline:   tag v1.0.0 (2ad9933b9cbd98e1e5c520d62635aa41bdf39bc5)
+% Author:              Pedro Paulo Favato Barcelos (no institutional affiliation declared)
+
+\documentclass[11pt,a4paper]{article}
+
+\input{preamble}
+\input{macros}
+
+\begin{document}
+
+% ============================================================================
+% Title / Cover Page
+% ============================================================================
+\begin{titlepage}
+  \thispagestyle{empty}
+  \vspace*{1.0cm}
+
+  \noindent{\color{dkgBlue}\rule{\textwidth}{1.8pt}}\par
+  \vspace{0.7cm}
+
+  \noindent{\small\textsf{\textbf{\color{dkgMuted}TECHNICAL REPORT \quad\textperiodcentered\quad RELEASE \code{v1.0.0} \quad\textperiodcentered\quad DECEMBER 2026}}}\par
+  \vspace{0.55cm}
+
+  \noindent{\Huge\bfseries\color{dkgBlue}OntoUML DirectKG \code{v1.0.0}\par}
+  \vspace{0.35cm}
+  \noindent{\LARGE\color{dkgSlate}Design, Transformation Specification, Mereology Vocabulary, Software Architecture, and Verification of a Direct OntoUML-to-RDF/OWL Transformer\par}
+  \vspace{0.7cm}
+  \noindent{\color{dkgBlue}\rule{\textwidth}{1.0pt}}\par
+
+  \vspace{1.2cm}
+
+  % Single author block (D-02: NO fabricated institutional affiliation)
+  \noindent{\Large\textbf{Pedro Paulo Favato Barcelos}\par}
+  \vspace{0.3cm}
+  \noindent{\small
+    ORCID: \url{https://orcid.org/0000-0003-2736-7817}\\
+    Website: \url{https://w3id.org/pedropaulofb}
+  \par}
+
+  \vspace{1.3cm}
+
+  % Pinned baseline & artifact metadata card
+  \noindent\fcolorbox{dkgRule}{dkgCodeBg}{%
+    \begin{minipage}{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}
+      \vspace{0.25cm}
+      \small
+      \textbf{\color{dkgBlue}Release \& Artifact Baseline Metadata}\\[0.4em]
+      \begin{tabular}{@{}p{4.1cm}p{\dimexpr\linewidth-4.1cm-2\tabcolsep\relax}@{}}
+        \textbf{Software Release}       & \code{ontouml-directkg} \code{v1.0.0} (released December 15, 2026; Apache License 2.0) \\
+        \textbf{Baseline Commit SHA}    & \sha{2ad9933b9cbd98e1e5c520d62635aa41bdf39bc5} \\
+        \textbf{Normative Spec}         & Consolidated \code{2026-12-14} (Git blob \sha{1525dcb45bb5582733a3a5791cb5a170d570949c}) \\
+        \textbf{DKGM Vocabulary}        & Version \code{0.1.5} (\url{https://w3id.org/directkg/vocab/dkgm/0.1.5}, \textbf{CC BY 4.0}, cited separately from the converter software); embedded-core ref.\ \code{0.1.1} \\
+        \textbf{Repository}             & \url{https://github.com/pedropaulofb/ontouml-directkg} \\
+        \textbf{Release PID / DOIs}     & \url{https://w3id.org/directkg/releases/v1.0.0}; recorded version DOI \code{10.5281/zenodo.25256683} and concept DOI \code{10.5281/zenodo.25256682} \\
+        \textbf{Evidence Basis}         & Pinned \code{v1.0.0} artifacts, GitHub CI/issue records, and separately labeled post-release \code{v1.0.0} wheel revalidation (PR~\#72, Issue~\#57) \\
+        \textbf{Document Date}          & December 2026 \\
+      \end{tabular}
+      \vspace{0.2cm}
+    \end{minipage}%
+  }
+
+  \vfill
+
+  {\footnotesize\color{dkgSlate}
+    \textbf{Independence Disclaimer.} \directkg{} is an independently developed open-source software project; it is \emph{not} an official OntoUML project and is \emph{not} endorsed by the OntoUML maintainers. Third-party example models retain their respective licenses and attributions (\cref{app:provenance-licenses}).
+
+    \medskip
+    \textbf{AI-Assistance Disclosure.} AI tools assisted both the underlying software/documentation development (OpenAI Codex through ChatGPT and Google Antigravity) and the multi-agent preparation of this report (orchestrated through Google Antigravity under Project Owner supervision and mandatory approval gates). Pedro Paulo Favato Barcelos retains ownership, design authority, and responsibility for decisions; full disclosure appears in \cref{app:subsec-ai-disclosure}.
+  \par}
+\end{titlepage}
+
+% ============================================================================
+% Abstract & Table of Contents
+% ============================================================================
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+\input{sections/sec-00-abstract}
+
+\vspace{0.6cm}
+\tableofcontents
+\clearpage
+
+% ============================================================================
+% Main Report Body (Sections 1--9)
+% ============================================================================
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\input{sections/sec-01-introduction}
+\input{sections/sec-02-background-related-work}
+\input{sections/sec-03-design-scope}
+\input{sections/sec-04-transformation-mapping}
+\input{sections/sec-05-dkgm-vocabulary}
+\input{sections/sec-06-architecture-interfaces}
+\input{sections/sec-07-evaluation-examples}
+\input{sections/sec-08-limitations-validity}
+\input{sections/sec-09-conclusion}
+
+% ============================================================================
+% Appendices A & B
+% ============================================================================
+\clearpage
+\appendix
+\input{sections/app-a-provenance-licenses}
+\input{sections/app-b-quick-reference}
+
+% ============================================================================
+% References
+% ============================================================================
+\clearpage
+{\raggedright
+\printbibliography[heading=bibintoc,title={References}]
+}
+
+\end{document}

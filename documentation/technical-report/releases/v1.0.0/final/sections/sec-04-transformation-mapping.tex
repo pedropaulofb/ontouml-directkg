@@ -1,0 +1,435 @@
+\section{Transformation Mapping Specification Overview}\label{sec:transformation-mapping}
+
+The consolidated \directkg{} specification \autocite{spec:directkg-2026-12-14} defines \textbf{113 contiguously numbered normative rules} partitioned across \textbf{13 rule families} spanning specification Sections~5--14 and~16, with zero numbering gaps within any family. Rather than reproducing the 3,869-line specification verbatim, this section provides an authoritative structural synthesis organized by modeling concern. \Cref{tab:map-rule-families} indexes all 13 families and locates their coverage in this report. Because the 19 diagnostic and policy rules (\ruleid{DK-DIAG-01}--\ruleid{19}) govern error reporting, recovery policies, and the JSON report contract alongside the runtime interface, they are detailed in \cref{sec:architecture}. The remaining \textbf{94 rules}—covering transformation semantics, IRI allocation, determinism, and compatibility—are synthesized across \cref{subsec:map-gen,subsec:map-cls,subsec:map-ho,subsec:map-att-dat,subsec:map-prop-lbl,subsec:map-rel-inv,subsec:map-ins,subsec:map-iri-conf}.
+
+Throughout this section, summary tables and rule descriptions reflect \emph{normative requirements} pinned to the \code{v1.0.0} specification blob \sha{1525dcb45bb5582733a3a5791cb5a170d570949c}. Turtle code listings are \emph{illustrative, non-normative examples} showing representative output fragments rather than complete ontology graphs. Readers requiring exhaustive edge-case clauses, recovery branches, or diagnostic triggers should consult the pinned specification directly \autocite{spec:directkg-2026-12-14}.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Complete index of the 113 normative \code{DK-*} rules in \textcite{spec:directkg-2026-12-14} (zero numbering gaps). Implementation modules are indexed in \cref{app:quick-reference}.}
+  \label{tab:map-rule-families}
+  \small
+  \begin{tabularx}{0.98\textwidth}{@{}llcrX@{}}
+    \toprule
+    \textbf{Family} & \textbf{Spec Sec.} & \textbf{Count} & \textbf{Rule Range} & \textbf{Report Coverage} \\
+    \midrule
+    \ruleid{DK-GEN} & \S5 & 12 & \code{01--12} & General output model, metadata, provenance (\cref{subsec:map-gen}) \\
+    \ruleid{DK-CLS} & \S6 & 11 & \code{01--11} & Classes, generalizations, gen-sets, enumerations (\cref{subsec:map-cls}) \\
+    \ruleid{DK-HO} & \S7 & 4 & \code{01--04} & Higher-order classification and punning (\cref{subsec:map-ho}) \\
+    \ruleid{DK-ATT} & \S8 & 4 & \code{01--04} & Attribute property kinds and multiplicities (\cref{subsec:map-att-dat}) \\
+    \ruleid{DK-DAT} & \S8 & 5 & \code{01--05} & Primitive, \code{void}, and custom datatypes (\cref{subsec:map-att-dat}) \\
+    \ruleid{DK-PROP} & \S9 & 6 & \code{01--06} & Property identity, inclusions, comments (\cref{subsec:map-prop-lbl}) \\
+    \ruleid{DK-LBL} & \S9 & 2 & \code{01--02} & Labels, descriptions, language resolution (\cref{subsec:map-prop-lbl}) \\
+    \ruleid{DK-REL} & \S10 & 20 & \code{01--20} & Ordinary relations, chains, mereology (\cref{subsec:map-rel-inv}) \\
+    \ruleid{DK-INV} & \S11 & 12 & \code{01--12} & Generated named and anonymous inverses (\cref{subsec:map-rel-inv}) \\
+    \ruleid{DK-INS} & \S12 & 3 & \code{01--03} & Explicit \stereo{instantiation} associations (\cref{subsec:map-ins}) \\
+    \ruleid{DK-IRI} & \S13 & 10 & \code{01--10} & Base IRI, strategies, escaping, collisions (\cref{subsec:map-iri-conf}) \\
+    \ruleid{DK-DIAG} & \S14 & 19 & \code{01--19} & Diagnostics, policies, JSON contract (\cref{sec:architecture}) \\
+    \ruleid{DK-CONF} & \S16 & 5 & \code{01--05} & Determinism, identity, compatibility (\cref{subsec:map-iri-conf}) \\
+    \midrule
+    \textbf{Total} & \textbf{\S\S5--14, 16} & \textbf{113} & \textbf{13 families} & \textbf{94 rules in \cref{sec:transformation-mapping}; 19 in \cref{sec:architecture}} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{General Output Model, Metadata, and Provenance}\label{subsec:map-gen}
+
+The 12 \ruleid{DK-GEN} rules (\cref{tab:map-dk-gen}) establish the ontology-level skeleton, vocabulary reuse policy, deliberate omissions, external descriptive metadata, and execution provenance.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Summary of normative general output-model rules (\ruleid{DK-GEN-01}--\ruleid{12}; \textcite{spec:directkg-2026-12-14}, \S5).}
+  \label{tab:map-dk-gen}
+  \small
+  \begin{tabularx}{0.98\textwidth}{@{}p{0.17\textwidth}X@{}}
+    \toprule
+    \textbf{Rule ID} & \textbf{Normative Requirement (Summary)} \\
+    \midrule
+    \ruleid{DK-GEN-01} & Output resources represent domain concepts, individuals, and properties—never OntoUML metamodel classes or JSON syntax nodes. \\
+    \ruleid{DK-GEN-02} & Materialize only explicitly represented source structures (plus accepted auxiliary rules); do not speculate unmodeled domain axioms. \\
+    \ruleid{DK-GEN-03} & Emit global \curie{rdfs:domain} and \curie{rdfs:range} for every eligible generated property (omitting \curie{rdfs:range} on untyped or \code{void} attributes). \\
+    \ruleid{DK-GEN-04} & Reuse the \dkgm{} vocabulary (\url{https://w3id.org/directkg/vocab/dkgm}) with four generic object properties and three chains; deliver via \code{import} (default), \code{embed}, or \code{none}. \\
+    \ruleid{DK-GEN-05} & Preserve explicit \code{isDerived} Boolean flags as explanatory \curie{rdfs:comment} annotations (RD-20, option~C) without inferring derivation chains. \\
+    \ruleid{DK-GEN-06} & Intentionally omit package hierarchy, diagrams, and layout data; validate \code{Package.contents} structure and misplaced declarations (RD-02). \\
+    \ruleid{DK-GEN-07} & Recognize and intentionally omit custom \code{propertyAssignments} without generating RDF output or unknown-information warnings. \\
+    \ruleid{DK-GEN-08} & Map nonempty top-level \code{Project.name} to \curie{rdfs:label} on the generated ontology resource; invent no fallback label if absent or empty. \\
+    \ruleid{DK-GEN-09} & Optionally enrich the ontology resource via explicit \code{metadata.yaml} restricted strictly to seven descriptive fields (\cref{tab:map-metadata-fields}). \\
+    \ruleid{DK-GEN-10} & Emit PROV-O execution provenance (\code{embedded} default, \code{sidecar} Turtle at \code{<output-stem>.provenance.ttl}, or \code{none}), excluding local filesystem paths (\curie{prov:atLocation}), with SHA-256 digests and sorted YAML config. \\
+    \ruleid{DK-GEN-11} & Supply \curie{owl:AnnotationProperty} declarations for eligible locally emitted annotations (e.g., \curie{dcterms:identifier}) without violating stereotype-annotation exclusions. \\
+    \ruleid{DK-GEN-12} & Deduplicate repeated identical membership references inside a generalization set by exact identity without treating them as duplicate declarations. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{\dkgm{} delivery and version reference (\ruleid{DK-GEN-04}).}
+The reusable \dkgm{} vocabulary uses the fragmentless stable ontology URI $U =$ \url{https://w3id.org/directkg/vocab/dkgm} and derives its property namespace by appending \code{\#} (\curie{dkgm:}). It declares four generic \curie{owl:ObjectProperty} terms (\curie{dkgm:memberOf}, \curie{dkgm:subCollectionOf}, \curie{dkgm:subQuantityOf}, \curie{dkgm:componentOf}) and three \curie{owl:propertyChainAxiom} axioms (\curie{subCollectionOf} $\circ$ \curie{subCollectionOf} $\sqsubseteq$ \curie{subCollectionOf}; \curie{subQuantityOf} $\circ$ \curie{subQuantityOf} $\sqsubseteq$ \curie{subQuantityOf}; and \curie{memberOf} $\circ$ \curie{subCollectionOf} $\sqsubseteq$ \curie{memberOf}). It deliberately leaves \curie{dkgm:componentOf} without transitivity, declares no generic asymmetry, and maintains strict independence from gUFO (\cref{fig:bg-directkg-gufo-disjointness}).
+
+In \code{import} mode (default), every generated ontology emits \curie{owl:imports} targeting the stable URI $U$—never a version-specific redirect target—even when no mereological relation occurs. In \code{embed} mode, the fixed logical core (four properties and three chains, without ontology headers or annotations) is emitted locally without network access. In \code{none} mode, the import and chains are omitted; only local \curie{owl:ObjectProperty} declarations are emitted for generic properties actually referenced by \ruleid{DK-REL-19} bridges, accompanied by a nonfatal warning whenever a bridge targets a chain-bearing property (\curie{memberOf}, \curie{subCollectionOf}, or \curie{subQuantityOf}).
+
+\emph{Normative version-reference note.} \ruleid{DK-GEN-04} (and the docstring in \code{dkgm.py}) explicitly pins \dkgm{}~\code{0.1.1} \autocite{vocab:dkgm-0.1.1} as the reference artifact for \code{embed} mode's annotation-free logical core. By contrast, the latest bundled vocabulary artifact at \directkg{} \code{v1.0.0} is \dkgm{}~\code{0.1.5} \autocite{vocab:dkgm-0.1.5}, which adds metadata and 14 \curie{owl:AnnotationProperty} declarations without changing the four properties or three property chains. \Cref{sec:dkgm} documents the full \code{0.1.0}--\code{0.1.5} evolution and separate citation requirement.
+
+\paragraph{External descriptive metadata (\ruleid{DK-GEN-09}).}
+When supplied explicitly via \flag{--metadata-file} (whose basename must be \code{metadata.yaml}), \directkg{} reads only the seven fields listed in \cref{tab:map-metadata-fields}, citing standard DCMI Terms \autocite{std:dcmi-terms}, MOD, and DCAT vocabularies. All other fields (such as \code{issued}, \code{modified}, \code{theme}, or \code{language}) are ignored and never supply language tags or transformation settings. An external \code{title} maps to \curie{dcterms:title} and supplements—never replaces—\code{Project.name} $\to$ \curie{rdfs:label} (\ruleid{DK-GEN-08}).
+
+\begin{table}[tbp]
+  \centering
+  \caption{The closed seven-field whitelist for optional external \code{metadata.yaml} enrichment (\ruleid{DK-GEN-09}; \textcite{spec:directkg-2026-12-14}, \S5).}
+  \label{tab:map-metadata-fields}
+  \small
+  \begin{tabularx}{0.98\textwidth}{@{}p{0.20\textwidth}p{0.26\textwidth}X@{}}
+    \toprule
+    \textbf{YAML Field} & \textbf{RDF Property} & \textbf{Expected Value Shape} \\
+    \midrule
+    \code{title} & \curie{dcterms:title} & One string (supplements \code{Project.name}) \\
+    \code{acronym} & \curie{mod:acronym} & One untagged string (\code{w3id.org/mod\#acronym}) \\
+    \code{contributor} & \curie{dcterms:contributor} & List of contributor IRIs \\
+    \code{keyword} & \curie{dcat:keyword} & List of strings \\
+    \code{source} & \curie{dcterms:source} & List of source-resource IRIs \\
+    \code{landingPage} & \curie{dcat:landingPage} & One IRI or list of IRIs \\
+    \code{license} & \curie{dcterms:license} & One license-document IRI \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Execution provenance (\ruleid{DK-GEN-10}).}
+Provenance records the conversion activity, software identity and version, UTC completion timestamp, canonically sorted effective configuration YAML, and SHA-256 checksums (\curie{spdx:Checksum} \autocite{std:spdx}) using PROV-O \autocite{std:prov-o}. Input-file SHA-256 digests cover the exact bytes read in both \code{embedded} and \code{sidecar} modes; the concrete output-file entity (filename, serialization format, and SHA-256 digest over final serialized ontology bytes) is recorded \emph{only} in \code{sidecar} mode and excluded from \code{embedded} provenance. Local filesystem paths (\curie{prov:atLocation}) are deliberately omitted. Exact OWL entity declarations emitted by the \code{v1.0.0} provenance module are detailed in \cref{sec:architecture}.
+
+% -----------------------------------------------------------------------------
+\subsection{Classes, Generalizations, Generalization Sets, and Enumerations}\label{subsec:map-cls}
+
+The 11 \ruleid{DK-CLS} rules (\cref{tab:map-dk-cls}) map OntoUML classifiers, class hierarchies, stereotype-derived disjointness, generalization-set constraints, and enumerations.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Summary of normative class-transformation rules (\ruleid{DK-CLS-01}--\ruleid{11}; \textcite{spec:directkg-2026-12-14}, \S6).}
+  \label{tab:map-dk-cls}
+  \small
+  \begin{tabularx}{0.98\textwidth}{@{}p{0.17\textwidth}X@{}}
+    \toprule
+    \textbf{Rule ID} & \textbf{Normative Requirement (Summary)} \\
+    \midrule
+    \ruleid{DK-CLS-01} & Map eligible classifiers (including custom \stereo{datatype} and \stereo{enumeration}) to \curie{owl:Class}; exclude registered primitives and \code{void}. Preserve \code{abstract}/\code{isAbstract} (RD-19) and \code{isExtensional} (RD-21) as comments with INFO diagnostics; recognize and omit \code{restrictedTo} (RD-22). \\
+    \ruleid{DK-CLS-02} & Map each class-to-class OntoUML generalization from specific $B$ to general $A$ to $B$ \curie{rdfs:subClassOf} $A$. \\
+    \ruleid{DK-CLS-03} & Assert pairwise \curie{owl:disjointWith} between distinct generated classes directly carrying stereotypes in the ultimate-sortal set: \code{collective}, \code{kind}, \code{mode}, \code{quality}, \code{quantity}, \code{relator}, \code{type}. \\
+    \ruleid{DK-CLS-04} & Assert pairwise \curie{owl:disjointWith} between classes in different stereotype groups (4 groups, detailed in prose below); never use \curie{owl:AllDisjointClasses}. \\
+    \ruleid{DK-CLS-05} & Preserve \code{Class.order} as an English comment (\code{"*"} $\to$ \code{orderless (*)}; string $S$ $\to$ $S$); reject non-\code{null}, non-string values as structural errors. \\
+    \ruleid{DK-CLS-06} & For a class generalization set with \code{isDisjoint: true}, emit pairwise \curie{owl:disjointWith} among specific classes (no \curie{owl:disjointUnionOf}). \\
+    \ruleid{DK-CLS-07} & For a complete (\code{isComplete: true}) class generalization set with common general $A$ and $\ge 2$ distinct specifics $B_1,\dots,B_k$, emit $A$ \curie{rdfs:subClassOf} $[$\curie{owl:unionOf} $(B_1 \dots B_k)]$. \\
+    \ruleid{DK-CLS-08} & For a fully resolved singleton class set ($B \sqsubseteq A$, \code{isComplete: true}), emit reverse subclass $A$ \curie{rdfs:subClassOf} $B$ (not a one-member union or \curie{owl:equivalentClass}) and INFO \ruleid{DK-DIAG-14}; omit disjointness. \\
+    \ruleid{DK-CLS-09} & Under partial failure, retain surviving pairwise disjointness among resolved specifics; never fabricate singleton completeness merely because one member survived. \\
+    \ruleid{DK-CLS-10} & Represent an \stereo{enumeration} classifier as \curie{owl:Class}; when its nonempty value list transforms completely, close its extension with \curie{owl:oneOf}. \\
+    \ruleid{DK-CLS-11} & Never reinterpret \code{Property} elements as enumeration literals; emit \curie{owl:oneOf} only on complete nonempty lists, and \curie{owl:AllDifferent} whenever $\ge 2$ distinct value individuals are generated. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Stereotype-based disjointness (\ruleid{DK-CLS-03}--\ruleid{04}).}
+Instead of inheriting disjointness from an upper ontology such as gUFO (\cref{fig:bg-directkg-gufo-disjointness}), \directkg{} materializes pairwise \curie{owl:disjointWith} axioms (one directional triple per unordered pair; \curie{owl:AllDisjointClasses} is forbidden) in two cases. First, any two distinct generated classes directly carrying any of the seven \emph{ultimate-sortal} stereotypes (\code{collective}, \code{kind}, \code{mode}, \code{quality}, \code{quantity}, \code{relator}, \code{type}) are pairwise disjoint—including two classes carrying the same stereotype (e.g., two \stereo{kind} classes). Second, two generated classes are pairwise disjoint when their stereotypes fall into different groups among:
+\begin{enumerate}
+  \item \code{abstract}, \code{datatype}, \code{enumeration};
+  \item \code{event};
+  \item \code{situation}; and
+  \item \code{kind}, \code{collective}, \code{quantity}, \code{relator}, \code{mode}, \code{quality}, \code{subkind}, \code{role}, \code{phase}, \code{category}, \code{mixin}, \code{roleMixin}, \code{phaseMixin}, \code{historicalRole}, \code{historicalRoleMixin}, \code{type}.
+\end{enumerate}
+Cross-group disjointness does not itself create intra-group disjointness. Redundant subclass-inherited disjointness assertions need not be emitted.
+
+\paragraph{Enumeration closure matrix (\ruleid{DK-CLS-10}--\ruleid{11}).}
+Enumeration literals transformed via \ruleid{DK-IRI-08}—including those retaining generic ID fallbacks (\ruleid{DK-IRI-04})—count as successfully transformed. Closure (\curie{owl:oneOf}) requires a \emph{complete} nonempty transformation so that partial failure never spuriously closes an enumeration over surviving members, whereas distinctness (\curie{owl:AllDifferent}) applies whenever at least two distinct value individuals survive:
+\begin{itemize}
+  \item \emph{Complete, nonempty list:} \curie{owl:oneOf} emitted; \curie{owl:AllDifferent} emitted when $\ge 2$ distinct values exist.
+  \item \emph{Incomplete, $\ge 2$ survivors:} \curie{owl:oneOf} omitted; \curie{owl:AllDifferent} emitted.
+  \item \emph{Incomplete, $0$ or $1$ survivor:} neither \curie{owl:oneOf} nor \curie{owl:AllDifferent} emitted.
+\end{itemize}
+
+% -----------------------------------------------------------------------------
+\subsection{Higher-Order Classification and OWL 2 Punning}\label{subsec:map-ho}
+
+Four rules (\ruleid{DK-HO-01}--\ruleid{04}, \cref{tab:map-dk-ho}) handle multi-level OntoUML modeling using standard OWL~2 punning \autocite{std:owl2-syntax}, avoiding companion metamodel classes.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Summary of normative higher-order classification rules (\ruleid{DK-HO-01}--\ruleid{04}; \textcite{spec:directkg-2026-12-14}, \S7).}
+  \label{tab:map-dk-ho}
+  \small
+  \begin{tabularx}{0.98\textwidth}{@{}p{0.17\textwidth}X@{}}
+    \toprule
+    \textbf{Rule ID} & \textbf{Normative Requirement (Summary)} \\
+    \midrule
+    \ruleid{DK-HO-01} & Reuse the same IRI for a classifier's \curie{owl:Class} facet and its punned individual facet in \curie{rdf:type} assertions, without creating separate metamodel resources. \\
+    \ruleid{DK-HO-02} & When a class generalization set has a usable categorizer class $C$, emit $S$ \curie{rdf:type} $C$ for each member specific class $S$. \\
+    \ruleid{DK-HO-03} & If categorizer $P$ has \code{isPowertype: true} and the set's generalizations share common general $B$, explicitly materialize \curie{rdf:type} $P$ for $B$ and for every modeled direct or indirect specialization of $B$ (even if absent from the set). \\
+    \ruleid{DK-HO-04} & Perform no reconciliation, precedence ordering, or conflict detection between categorizer-derived classifications and \stereo{instantiation}; \code{restrictedTo} does not alter \ruleid{DK-HO-01}--\ruleid{03}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Because OWL~2~Direct Semantics treats class and individual facets of a punned IRI independently, \curie{rdfs:subClassOf} axioms do not propagate \curie{rdf:type} facts from a superclass to its specializations—motivating the explicit materialization required by \ruleid{DK-HO-03}. \Cref{lst:map-ho-punning} illustrates this pattern.
+
+\begin{lstlisting}[style=turtle, caption={Illustrative (non-normative) OWL~2 punning for a powertype categorizer \code{:BiologicalSpecies} categorizing a specialization hierarchy rooted at \code{:Organism} (\ruleid{DK-HO-01}--\ruleid{03}).}, label={lst:map-ho-punning}]
+:BiologicalSpecies a owl:Class .
+:Organism          a owl:Class , :BiologicalSpecies .
+:Mammal            a owl:Class , :BiologicalSpecies ;
+    rdfs:subClassOf :Organism .
+:Dog               a owl:Class , :BiologicalSpecies ;
+    rdfs:subClassOf :Mammal .
+\end{lstlisting}
+
+% -----------------------------------------------------------------------------
+\subsection{Attributes and Datatypes}\label{subsec:map-att-dat}
+
+Nine rules split across \ruleid{DK-ATT-01}--\ruleid{04} (attributes) and \ruleid{DK-DAT-01}--\ruleid{05} (datatypes) govern classifier-owned properties and datatype resolution (\cref{tab:map-dk-att-dat}).
+
+\begin{table}[tbp]
+  \centering
+  \caption{Summary of normative attribute and datatype rules (\ruleid{DK-ATT-01}--\ruleid{04}, \ruleid{DK-DAT-01}--\ruleid{05}; \textcite{spec:directkg-2026-12-14}, \S8).}
+  \label{tab:map-dk-att-dat}
+  \small
+  \begin{tabularx}{0.98\textwidth}{@{}p{0.17\textwidth}X@{}}
+    \toprule
+    \textbf{Rule ID} & \textbf{Normative Requirement (Summary)} \\
+    \midrule
+    \ruleid{DK-ATT-01} & Map attributes typed by registered primitives, \code{void}, or untyped to \curie{owl:DatatypeProperty}; map attributes typed by local domain classes (incl.\ custom datatypes and enumerations) to \curie{owl:ObjectProperty}. Reject attributes owned by primitives/\code{void} as structural errors. \\
+    \ruleid{DK-ATT-02} & Encode attribute multiplicities as necessary conditions (\curie{rdfs:subClassOf} anonymous restrictions) on the owning class, never as \curie{owl:equivalentClass}. \\
+    \ruleid{DK-ATT-03} & Emit qualified object cardinalities for class-valued attributes, qualified data cardinalities (\curie{owl:onDataRange}) for primitive-typed attributes, and unqualified data cardinalities for untyped or \code{void} attributes; omit restrictions for \code{*}, \code{0..*}, or \code{null}. \\
+    \ruleid{DK-ATT-04} & Do not emit redundant local value-type (\curie{owl:allValuesFrom}) restrictions duplicating an attribute's global \curie{rdfs:range}. \\
+    \ruleid{DK-DAT-01} & Recognize the ten Visual Paradigm built-in names (\code{boolean}, \code{byte}, \code{char}, \code{double}, \code{float}, \code{int}, \code{long}, \code{short}, \code{string}, \code{void}); \code{char} maps to \curie{xsd:string} (losing its single-character constraint). \\
+    \ruleid{DK-DAT-02} & Apply Unicode normalization, trimming, case folding, XSD-prefix recognition, and separator stripping (whitespace, \code{-}, \code{\_}) on \stereo{datatype} names, followed by \emph{exact} lookup in the closed nine-entry primitive registry (no fuzzy matching or semantic aliases). Localized names reuse \ruleid{DK-IRI-10}. \\
+    \ruleid{DK-DAT-03} & Untyped attributes become \curie{owl:DatatypeProperty} without \curie{rdfs:range} (do not invent \curie{rdfs:Literal}). \\
+    \ruleid{DK-DAT-04} & Map attributes typed by Visual Paradigm \code{void} to rangeless \curie{owl:DatatypeProperty} without creating a local class. (Relations targeting \code{void} fail under \ruleid{DK-REL-01}.) \\
+    \ruleid{DK-DAT-05} & Reify any \stereo{datatype} classifier outside the nine-entry registry and \code{void} as a custom local \curie{owl:Class}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The closed nine-entry primitive registry (\ruleid{DK-DAT-02}) contains exactly: \code{boolean} $\to$ \curie{xsd:boolean}, \code{byte} $\to$ \curie{xsd:byte}, \code{char} $\to$ \curie{xsd:string}, \code{double} $\to$ \curie{xsd:double}, \code{float} $\to$ \curie{xsd:float}, \code{int} $\to$ \curie{xsd:int}, \code{long} $\to$ \curie{xsd:long}, \code{short} $\to$ \curie{xsd:short}, and \code{string} $\to$ \curie{xsd:string}. Semantically distinct XSD types remain distinct (e.g., \curie{xsd:int} does not register \code{integer}), and aliases such as \code{bool}, \code{str}, or \code{wholeNumber} are excluded unless explicitly added by a future specification decision.
+
+% -----------------------------------------------------------------------------
+\subsection{Property Identity, Labels, and Descriptions}\label{subsec:map-prop-lbl}
+
+Eight rules (\ruleid{DK-PROP-01}--\ruleid{06} and \ruleid{DK-LBL-01}--\ruleid{02}, \cref{tab:map-dk-prop-lbl}) separate property identity from homonymous reuse, preserve UML property metadata, and govern source-authored labels and descriptions.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Summary of normative property-identity, label, and description rules (\ruleid{DK-PROP-01}--\ruleid{06}, \ruleid{DK-LBL-01}--\ruleid{02}; \textcite{spec:directkg-2026-12-14}, \S9).}
+  \label{tab:map-dk-prop-lbl}
+  \small
+  \begin{tabularx}{0.98\textwidth}{@{}p{0.17\textwidth}X@{}}
+    \toprule
+    \textbf{Rule ID} & \textbf{Normative Requirement (Summary)} \\
+    \midrule
+    \ruleid{DK-PROP-01} & Assign distinct IRIs to distinct source attributes and relations; never merge properties solely because they share a name. \\
+    \ruleid{DK-PROP-02} & Under \code{name} strategy, qualify colliding source-backed property local names by owning class (attributes) or source classifier (relations) as \code{<propertyName>\_<ownerOrSourceName>} (using the \ruleid{DK-IRI-04} fallback candidate when the qualifier has no usable normalized name). \\
+    \ruleid{DK-PROP-03} & Map UML \code{subsettedProperties} and \code{redefinedProperties} inclusions to \curie{rdfs:subPropertyOf}; reject mixed object/datatype inclusions as structural errors (omitting under \code{best-effort}). \\
+    \ruleid{DK-PROP-04} & Preserve \code{isReadOnly} and non-none \code{aggregationKind} metadata as explanatory \curie{rdfs:comment} annotations (RD-24/RD-25) without inventing logical axioms. \\
+    \ruleid{DK-PROP-05} & Preserve \code{isOrdered: true} on attributes and relation ends as comments (RD-23) with INFO reporting (\ruleid{DK-DIAG-18}). \\
+    \ruleid{DK-PROP-06} & Preserve \code{begin}/\code{end} property stereotypes on supported attributes (on the attribute's generated property) and on association ends (on the primary relation property, independently of named-inverse generation) as English \curie{rdfs:comment} annotations (RD-18). \\
+    \ruleid{DK-LBL-01} & Preserve original source names as \curie{rdfs:label} on non-property resources and named properties even when IRIs are disambiguated. Primary-relation label mode \flag{--relation-labels} defaults to \code{source-only}; \code{generated} adds fallback labels when source/target-role names are absent. \\
+    \ruleid{DK-LBL-02} & Map nonempty source descriptions to \curie{dcterms:description} on their corresponding generated resource (\code{Project.description} $\to$ ontology; class/literal/attribute $\to$ resource; relation and target end independently $\to$ primary property; source end $\to$ named inverse only if generated). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Language-tag validation and precondition \code{C1} (\ruleid{DK-LBL-02}).}
+Every nonempty explicit language tag in a \code{languageString} key, \code{Project.languages} entry, or \flag{--language} override must match the simplified lexical pattern \code{\textasciicircum[a-zA-Z]+(?:-[a-zA-Z0-9]+)*\$} (matching RDF~1.1 Turtle \code{LANGTAG} syntax). As emphasized in the specification \autocite{spec:directkg-2026-12-14}, this pattern is \emph{not} a complete BCP~47 validator or IANA subtag registry check (for instance, \code{a} and \code{en-a} pass lexically). Full grammatical well-formedness under RFC~5646 \autocite{std:rfc5646} is therefore an input precondition (\code{C1}) assigned to the data provider or caller, on which RDF~1.1 language-tag conformance \autocite{std:rdf11-concepts} depends. Source-language resolution never automatically tags transformation-generated comments, stereotype names, or fallback labels.
+
+% -----------------------------------------------------------------------------
+\subsection{Primary Relations, Mereology, Derivations, Chains, and Inverses}\label{subsec:map-rel-inv}
+
+Binary relations and their inverses constitute the largest portion of the specification: 20 \ruleid{DK-REL} rules (\S10) and 12 \ruleid{DK-INV} rules (\S11), totaling 32 normative rules.
+
+\subsubsection{Primary Relations, Chains, and Mereological Bridges (\ruleid{DK-REL-01}--\ruleid{20})}\label{subsubsec:map-rel}
+
+\Cref{tab:map-dk-rel} synthesizes all 20 \ruleid{DK-REL} rules grouped by functional concern.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Summary of normative primary-relation rules (\ruleid{DK-REL-01}--\ruleid{20}; \textcite{spec:directkg-2026-12-14}, \S10).}
+  \label{tab:map-dk-rel}
+  \small
+  \begin{tabularx}{0.98\textwidth}{@{}p{0.18\textwidth}X@{}}
+    \toprule
+    \textbf{Rule(s)} & \textbf{Normative Requirement (Summary)} \\
+    \midrule
+    \ruleid{DK-REL-01} & Map eligible ordinary binary relations to \curie{owl:ObjectProperty} (class target) or \curie{owl:DatatypeProperty} (registered primitive target). Reject \code{Class}$\to$\code{void} and primitive/\code{void}-sourced relations. Reject datatype-valued relations carrying the eight object-only stereotypes (\code{componentOf}, \code{memberOf}, \code{subCollectionOf}, \code{subQuantityOf}, \code{characterization}, \code{mediation}, \code{participational}, \code{externalDependence}). Apply RD-17's per-axiom OWL~2~DL gate for \code{mediation}/\code{characterization}/\code{participational} asymmetry, \code{externalDependence} irreflexivity, and \code{characterization}--\code{externalDependence} disjointness; emit nonfatal residual-semantics warnings on partial stereotypes (incl.\ \code{historicalDependence}, \code{participation}, \code{creation}, \code{termination}). \\
+    \ruleid{DK-REL-02}--\ruleid{06} & Forward naming precedence (\code{02}: relation name, then target-end role, then stereotype/fallback); synthesized endpoint name (\code{03}); stereotype-derived names (\code{04}, disabled by \flag{--no-stereotype-relation-naming}, e.g., \code{componentOf} / \code{hasComponent}, \code{externallyDependsOn}); material-relation naming (\code{05}); relation-naming diagnostics (\code{06}, incl.\ warning for \code{comparative}). \\
+    \ruleid{DK-REL-07}--\ruleid{08} & Material-property-chain construction (\code{07}) under \flag{--material-property-chains} (\code{none}, \code{omit-conflicting-constraints}, \code{preserve-conflicting-constraints}); transformation-time recognition of material--relator and material--mode \stereo{derivation} connectors (\code{08}, independent of endpoint order). \\
+    \ruleid{DK-REL-09}--\ruleid{13} & Reverse-side property selection (\code{09}, using named inverse when available, else anonymous \curie{owl:inverseOf} expression); qualified object and qualified data cardinality restriction forms (\code{10}, \cref{lst:map-rel-qualified}); direction and finite numeric bounds (\code{11}); unbounded \code{*}/\code{0..*} omitting restrictions (\code{12}); explicit \code{null} cardinalities distinct from \code{*} (\code{13}). \\
+    \ruleid{DK-REL-14}--\ruleid{16}, \ruleid{20} & Direct relation-to-relation generalization as \curie{rdfs:subPropertyOf} (\code{14}, rejecting mixed kinds); disjointness among sibling specializations and generated inverses (\code{15}); \emph{intentional omission} of completeness for multi-member relation generalization sets because OWL~2 lacks property union (\code{16}); complete singleton relation sets mapped via reverse \curie{rdfs:subPropertyOf}—plus reverse named-inverse \curie{rdfs:subPropertyOf} for \curie{owl:ObjectProperty} relations when both named inverses are generated—and INFO \ruleid{DK-DIAG-14} (\code{20}). \\
+    \ruleid{DK-REL-17}--\ruleid{18} & Other resolved binary relations with relation-valued endpoints are omitted with a nonfatal warning under every policy (\code{17}); recognized comparative--quality \stereo{derivation} connectors transform the \stereo{comparative} relation as an ordinary \curie{owl:ObjectProperty} (rejecting primitive-targeted conflicts) with an unsupported-semantics warning and no derivation axiom (\code{18}). \\
+    \ruleid{DK-REL-19} & Source-specific mereological bridges beneath \dkgm{} plus primary-property \curie{owl:AsymmetricProperty} (\cref{tab:map-mereology-bridges}), independent of \code{aggregationKind} and \dkgm{} delivery mode. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Material property chains (\ruleid{DK-REL-07}).}
+An \code{isDerived} flag alone never produces a property chain. Under the default \code{none} mode, \directkg{} emits no material--relator or material--mode chains and retains all independent cardinality and disjointness axioms. Under \code{omit-conflicting-constraints}, \directkg{} emits eligible unambiguous chains (requiring an \curie{owl:ObjectProperty} conclusion; datatype-valued \stereo{material} targets conflict only when an unambiguous chain is actually activated), computes every property expression rendered non-simple through chain conclusions, inverses, and superproperty propagation (\ruleid{DK-REL-14}, \ruleid{DK-REL-20}, \ruleid{DK-PROP-03}), and omits multiplicity-derived cardinality restrictions and property-disjointness axioms on those non-simple expressions. Under \code{preserve-conflicting-constraints}, chains and conflicting constraints are retained together (which may exit OWL~2~DL). Importantly, \code{preserve-conflicting-constraints} never overrides \ruleid{DK-REL-01}'s per-axiom compatibility gate for the five RD-17 property-characteristic and disjointness additions.
+
+\paragraph{Qualified cardinality restrictions (\ruleid{DK-REL-10}).}
+Every supported object-property multiplicity (both directions of class-to-class relations and class-valued attributes) uses qualified object cardinality (\curie{owl:minQualifiedCardinality}, \curie{owl:maxQualifiedCardinality}, \curie{owl:qualifiedCardinality}) with \curie{owl:onClass}. Every primitive-typed data property (primitive attributes and compatible datatype-valued binary relations) uses qualified data cardinality with \curie{owl:onDataRange} matching its global \curie{rdfs:range}. Only untyped and \code{void} attributes retain unqualified data restrictions (\curie{owl:minCardinality}, \curie{owl:maxCardinality}, \curie{owl:cardinality}). Under OWL~2~Direct Semantics, because \ruleid{DK-GEN-03} retains the global range, the qualified form preserves class extension, consistency, and satisfiability while making the counted class or datatype explicit. \Cref{lst:map-rel-qualified} illustrates this pattern, modeled on the repository's first-party binary-relation control example \autocite{ev:issue27-binary}.
+
+\begin{lstlisting}[style=turtle, caption={Illustrative (non-normative) Turtle fragment showing a binary object relation, its generated named inverse, and qualified object cardinality restrictions (\ruleid{DK-REL-09}--\ruleid{11}, \ruleid{DK-INV-01}--\ruleid{04}), modeled on \textcite{ev:issue27-binary}.}, label={lst:map-rel-qualified}]
+:employee a owl:ObjectProperty ;
+    rdfs:label "employee" ;
+    rdfs:domain :Organization ;
+    rdfs:range :Person ;
+    owl:inverseOf :worksFor .
+
+:worksFor a owl:ObjectProperty ;
+    rdfs:label "worksFor" ;
+    rdfs:domain :Person ;
+    rdfs:range :Organization .
+
+:Organization rdfs:subClassOf [
+    a owl:Restriction ;
+    owl:onProperty :employee ;
+    owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+    owl:onClass :Person
+] .
+
+:Person rdfs:subClassOf [
+    a owl:Restriction ;
+    owl:onProperty :worksFor ;
+    owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+    owl:onClass :Organization
+] .
+\end{lstlisting}
+
+\paragraph{Mereological bridges (\ruleid{DK-REL-19}).}
+For the four recognized mereological stereotypes listed in \cref{tab:map-mereology-bridges}, \directkg{} asserts the primary \curie{owl:ObjectProperty} as an \curie{rdfs:subPropertyOf} the corresponding generic \dkgm{} property and declares the primary property \curie{owl:AsymmetricProperty} (without declaring the generic \dkgm{} properties or generated named inverses asymmetric). Bridges apply in every \dkgm{} delivery mode and never reverse or reinterpret the source relation's primary direction.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Source-specific mereological bridges (\ruleid{DK-REL-19}; \textcite{spec:directkg-2026-12-14}, \S10). Every covered primary property is also declared \curie{owl:AsymmetricProperty}.}
+  \label{tab:map-mereology-bridges}
+  \small
+  \begin{tabularx}{0.92\textwidth}{@{}llX@{}}
+    \toprule
+    \textbf{OntoUML Stereotype} & \textbf{\dkgm{} Superproperty} & \textbf{Generic Chain Participation (\ruleid{DK-GEN-04})} \\
+    \midrule
+    \stereo{memberOf} & \curie{dkgm:memberOf} & Conclusion of \code{memberOf} $\circ$ \code{subCollectionOf} \\
+    \stereo{subCollectionOf} & \curie{dkgm:subCollectionOf} & Transitive via chain; body of \code{memberOf} chain \\
+    \stereo{subQuantityOf} & \curie{dkgm:subQuantityOf} & Transitive via chain \\
+    \stereo{componentOf} & \curie{dkgm:componentOf} & None (no generic transitivity axiom) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsubsection{Generated Inverse Properties (\ruleid{DK-INV-01}--\ruleid{12})}\label{subsubsec:map-inv}
+
+Twelve rules (\cref{tab:map-dk-inv}) govern optional named inverse properties generated for eligible \curie{owl:ObjectProperty} relations. The \flag{--inverse-properties} control selects one of four modes (\cref{tab:map-inv-modes}); even when named inverse generation is restricted or disabled, anonymous \curie{owl:inverseOf} expressions remain permitted wherever required by reverse-side cardinality restrictions (\ruleid{DK-REL-09}), material chains (\ruleid{DK-REL-07}), UML inclusions (\ruleid{DK-PROP-03}), or RD-17 disjointness alignment (\ruleid{DK-REL-01}).
+
+\begin{table}[tbp]
+  \centering
+  \caption{Named inverse generation modes (\ruleid{DK-INV-01}; \textcite{spec:directkg-2026-12-14}, \S11).}
+  \label{tab:map-inv-modes}
+  \small
+  \begin{tabularx}{0.98\textwidth}{@{}p{0.16\textwidth}X@{}}
+    \toprule
+    \textbf{Mode} & \textbf{Named Inverse Eligibility Condition} \\
+    \midrule
+    \code{all} \emph{(default)} & Generate every eligible named inverse property. \\
+    \code{informed} & Generate when the inverse-facing (source) end has a nonempty role name or a non-\code{null} multiplicity (note: explicit \code{*} and \code{0..*} count as non-\code{null}; \code{null} and absent fields do not). \\
+    \code{named} & Generate only when the inverse-facing end has a nonempty role name (any non-whitespace character, even if ASCII normalization fails). \\
+    \code{none} & Generate no named inverse properties (anonymous inverse expressions remain allowed). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[tbp]
+  \centering
+  \caption{Summary of normative inverse-property rules (\ruleid{DK-INV-01}--\ruleid{12}; \textcite{spec:directkg-2026-12-14}, \S11).}
+  \label{tab:map-dk-inv}
+  \small
+  \begin{tabularx}{0.98\textwidth}{@{}p{0.17\textwidth}X@{}}
+    \toprule
+    \textbf{Rule ID} & \textbf{Normative Requirement (Summary)} \\
+    \midrule
+    \ruleid{DK-INV-01} & Define the four \flag{--inverse-properties} modes (\cref{tab:map-inv-modes}) without blocking required anonymous inverses or causing errors on datatype-valued relations. \\
+    \ruleid{DK-INV-02} & Restrict inverse generation to eligible ordinary \curie{owl:ObjectProperty} relations (exclude datatype-valued relations and omitted connectors). \\
+    \ruleid{DK-INV-03} & Swap direction, setting inverse \curie{rdfs:domain} to primary's range and inverse \curie{rdfs:range} to primary's domain. \\
+    \ruleid{DK-INV-04} & Emit explicit \curie{owl:inverseOf} linking the generated named inverse and primary property (one statement suffices semantically). \\
+    \ruleid{DK-INV-05} & Use the source-end role name as the inverse-facing role/label basis (multilingual presence requires any non-whitespace character). \\
+    \ruleid{DK-INV-06} & Provide deterministic structural fallback naming under \code{name} strategy when no usable inverse role name exists. \\
+    \ruleid{DK-INV-07} & Source-backed names retain precedence over generated inverse names; inverse allocation runs only after all source-backed IRIs are fixed. \\
+    \ruleid{DK-INV-08} & Resolve secondary inverse collisions under \code{name} strategy by skipping suffixes already claimed by source-backed or earlier inverse IRIs. \\
+    \ruleid{DK-INV-09} & Under \code{id} strategy, derive the named inverse IRI from the source association-end ID (\ruleid{DK-IRI-06}), never from name-strategy fallbacks. \\
+    \ruleid{DK-INV-10} & Changing inverse mode (or an inverse-facing role name) may alter generated inverse IRIs but never source-backed IRIs. Intentional omission under \code{informed}/\code{named} is silent (no warning, info message, or element-level report entry). Emit no \emph{additional} diagnostic solely for \ruleid{DK-INV-06} fallback, inverse-domain qualification, or \ruleid{DK-INV-08} numeric allocation (preserving independently applicable diagnostics). \\
+    \ruleid{DK-INV-11} & Scope multilingual inverse labels and source-end descriptions consistently with \ruleid{DK-LBL-01}--\ruleid{02} and \ruleid{DK-IRI-10}. \\
+    \ruleid{DK-INV-12} & Preserve explicit relation generalizations between generated named inverses when both primary relations are eligible and generalized (RD-12). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Explicit \stereo{instantiation} Associations}\label{subsec:map-ins}
+
+Three concise rules (\ruleid{DK-INS-01}--\ruleid{03}, \cref{tab:map-dk-ins}) govern explicit \stereo{instantiation} associations, preventing them from polluting the domain graph as ordinary object properties.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Summary of normative \stereo{instantiation} rules (\ruleid{DK-INS-01}--\ruleid{03}; \textcite{spec:directkg-2026-12-14}, \S12).}
+  \label{tab:map-dk-ins}
+  \small
+  \begin{tabularx}{0.98\textwidth}{@{}p{0.17\textwidth}X@{}}
+    \toprule
+    \textbf{Rule ID} & \textbf{Normative Requirement (Summary)} \\
+    \midrule
+    \ruleid{DK-INS-01} & Establish \curie{rdf:type} as the canonical target for concrete instantiation links; never convert an \stereo{instantiation} association into an \curie{owl:ObjectProperty} or mint a property IRI for it. \\
+    \ruleid{DK-INS-02} & Deliberately discard association-level name, role names, identifier/IRI, multiplicities, and other characteristics. Emit one consolidated warning listing \emph{categories} discarded (with source ID as traceability locator) without reproducing discarded values in RDF, provenance, or diagnostic payloads. Malformed non-array \code{properties} or non-\code{Property} entries still trigger a structural ERROR (\ruleid{DK-DIAG-03}). \\
+    \ruleid{DK-INS-03} & Never compare, reconcile, or establish precedence between \stereo{instantiation} associations and categorizer-derived classifications (\ruleid{DK-HO-02}--\ruleid{03}). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{IRI Generation, Collisions, Determinism, and Compatibility}\label{subsec:map-iri-conf}
+
+Fifteen rules—\ruleid{DK-IRI-01}--\ruleid{10} (\S13) and \ruleid{DK-CONF-01}--\ruleid{05} (\S16)—govern resource identity, base-IRI validation, collision handling, determinism, and forward compatibility.
+
+\paragraph{Base IRI derivation and \code{C11} rejection (\ruleid{DK-IRI-01}).}
+If \flag{--base-iri} is omitted, \directkg{} defaults to the placeholder namespace \code{https://example.org/directkg\#} and emits a nonfatal warning (\diag{PLACEHOLDER\_BASE}). Delimiter handling preserves a trailing \code{\#} or \code{/} and otherwise appends \code{\#}. The ontology IRI is derived automatically by removing a trailing \code{\#} (leaving a trailing \code{/} unchanged); there is no independent ontology-IRI flag. Supplied bases are validated syntactically as absolute RDF IRIs \autocite{std:rdf11-concepts,std:rfc3987} without trimming, percent-encoding repair, or network checks. Under exact identity restriction \code{C11} (Alternative~B), any configuration deriving the exact stable \dkgm{} ontology IRI \url{https://w3id.org/directkg/vocab/dkgm} (such as supplying that URI with or without a trailing \code{\#}) is rejected before conversion starts (CLI exit code~2) under every policy and vocabulary mode; by contrast, a slash-delimited base deriving \code{.../dkgm/} is not rejected by \code{C11}.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Summary of normative IRI-generation rules (\ruleid{DK-IRI-01}--\ruleid{10}; \textcite{spec:directkg-2026-12-14}, \S13).}
+  \label{tab:map-dk-iri}
+  \small
+  \begin{tabularx}{0.98\textwidth}{@{}p{0.17\textwidth}X@{}}
+    \toprule
+    \textbf{Rule ID} & \textbf{Normative Requirement (Summary)} \\
+    \midrule
+    \ruleid{DK-IRI-01} & Validate absolute base IRI \autocite{std:rfc3987}, default to placeholder \code{https://example.org/directkg\#} with warning, append \code{\#} if needed, derive ontology IRI automatically, and reject exact derived \dkgm{} ontology IRI (\code{C11}). \\
+    \ruleid{DK-IRI-02} & Support \flag{--iri-strategy name} (default; readable, rename-sensitive) and \code{id} (identity-stable). \\
+    \ruleid{DK-IRI-03} & Normalize names deterministically into safe local-name candidates without conflating name normalization with ID escaping. \\
+    \ruleid{DK-IRI-04} & Fall back to escaped source IDs when elements are unnamed or names cannot produce a usable local name (preserving any source-authored labels). \\
+    \ruleid{DK-IRI-05} & Escape valid opaque source IDs injectively: preserve ASCII letters/digits/case, encode every other UTF-8 byte (incl.\ \code{\_}) as uppercase \code{\_xHH}, and prefix \code{id\_} when an entire escaped-ID local name starts with a digit. \\
+    \ruleid{DK-IRI-06} & Under \code{id} strategy, base a direct relation property on the \emph{target} end ID and its generated named inverse on the \emph{source} end ID (never the association's own ID). \\
+    \ruleid{DK-IRI-07} & Resolve ordinary \code{name}-strategy collision groups of size $N$ by appending \code{\_1} through \code{\_N} to \emph{every} member, iterating rounds until unique. Treat detected collisions between distinct valid escaped source IDs as fatal internal failures (\diag{INTERNAL\_TRANSFORMATION\_FAILURE}). \\
+    \ruleid{DK-IRI-08} & Allocate deterministic IRIs and \curie{rdfs:label} annotations for enumeration value individuals (RD-09). \\
+    \ruleid{DK-IRI-09} & Emit RD-28 \curie{dcterms:identifier} annotations by default \emph{only under \code{name} strategy} on eligible generated resources (classes/datatypes, literals, attributes, primary relations via target-end ID, and generated named inverses via source-end ID); omit by default under \code{id} strategy. \flag{--omit-identifiers} suppresses them under \code{name} and is a no-op under \code{id}. \\
+    \ruleid{DK-IRI-10} & Apply a deterministic selector over eligible localized names to choose one lexical naming candidate (reused by \ruleid{DK-DAT-02}) without discarding other localized \curie{rdfs:label} values. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Determinism, identity preservation, and compatibility (\ruleid{DK-CONF-01}--\ruleid{05}).}
+\Cref{tab:map-dk-conf} summarizes the five conformance and compatibility provisions. In particular, \ruleid{DK-CONF-05} records a non-binding forward-compatibility commitment motivated by Issue~\#68 regarding repeated labels across distinct domain entities: it adds \emph{no} new transformation mapping or configuration control in \code{v1.0.0}, and stipulates that if a future minor release changes the default repeated-label treatment, it must retain the \code{v1.0.0} treatment as an explicitly selectable CLI and Python option while preserving existing entity IRIs, identities, and domain axioms.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Summary of normative conformance and compatibility rules (\ruleid{DK-CONF-01}--\ruleid{05}; \textcite{spec:directkg-2026-12-14}, \S16).}
+  \label{tab:map-dk-conf}
+  \small
+  \begin{tabularx}{0.98\textwidth}{@{}p{0.17\textwidth}X@{}}
+    \toprule
+    \textbf{Rule ID} & \textbf{Normative Requirement (Summary)} \\
+    \midrule
+    \ruleid{DK-CONF-01} & Ensure deterministic IRI generation, collision resolution, and provenance YAML serialization for unchanged input and configuration (without imposing byte-identical Turtle formatting; \cref{subsec:design-output}). \\
+    \ruleid{DK-CONF-02} & Never merge distinct source-backed elements or distinct generated inverses due to candidate collisions; changing inverse mode must not alter source-backed IRIs. \\
+    \ruleid{DK-CONF-03} & Maintain strict strategy separation: never apply name normalization to source IDs, never treat ID escaping as name normalization, and never emit name-strategy inverse fallbacks under \code{id} strategy. \\
+    \ruleid{DK-CONF-04} & Clarify that the specification mandates no standalone test framework, coverage threshold, fixture format, or CI design. \\
+    \ruleid{DK-CONF-05} & Non-binding compatibility note (Issue~\#68): no control added in \code{v1.0.0}; any future minor-release change to default repeated-label treatment must preserve \code{v1.0.0} behavior as an explicit CLI and Python option. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

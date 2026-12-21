@@ -1,0 +1,159 @@
+% Shared preamble for OntoUML DirectKG v1.0.0 Technical Report
+% Engine: pdflatex + biber via latexmk (TeX Live 2023/Debian)
+% Contract: plan-r2 §4.3 (owner decision D-01, D-07)
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.5cm,headheight=14pt]{geometry}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\usepackage{enumitem}
+\usepackage{subcaption}
+\usepackage{seqsplit}
+\usepackage{csquotes}
+\usepackage{xurl}
+\usepackage{fancyhdr}
+
+% Allow slightly more stretchability to prevent overfull boxes on long CURIEs/URLs
+\emergencystretch=2.5em
+
+% Subtle academic color palette (print-safe, grayscale-readable)
+\definecolor{dkgBlue}{HTML}{1B4F72}
+\definecolor{dkgTeal}{HTML}{117864}
+\definecolor{dkgSlate}{HTML}{34495E}
+\definecolor{dkgMuted}{HTML}{5D6D7E}
+\definecolor{dkgCodeBg}{HTML}{F7F9FA}
+\definecolor{dkgRule}{HTML}{D0D7DE}
+\definecolor{dkgComment}{HTML}{6A737D}
+\definecolor{dkgString}{HTML}{0A3069}
+\definecolor{dkgKeyword}{HTML}{1B4F72}
+
+% Running headers and footers (plain on cover/title page)
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{dkgMuted}OntoUML DirectKG \texttt{v1.0.0}}
+\fancyhead[R]{\footnotesize\color{dkgMuted}\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\small\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
+% Slightly tighter vertical spacing inside lists for report readability
+\setlist{topsep=4pt,itemsep=2pt,parsep=1pt}
+
+% Caption styling
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+
+% Custom listings languages (avoids minted/shell-escape dependency)
+\lstdefinelanguage{turtle}{
+  morecomment=[l]{\#},
+  morestring=[b]",
+  morekeywords={@prefix,@base,PREFIX,BASE,a,true,false},
+  alsoletter={:-},
+  sensitive=true
+}
+
+\lstdefinelanguage{json}{
+  morestring=[b]",
+  morekeywords={true,false,null},
+  sensitive=true,
+  literate=
+   *{:}{{{\color{dkgSlate}{:}}}}{1}
+    {,}{{{\color{dkgSlate}{,}}}}{1}
+    {\{}{{{\color{dkgSlate}{\{}}}}{1}
+    {\}}{{{\color{dkgSlate}{\}}}}}{1}
+    {[}{{{\color{dkgSlate}{[}}}}{1}
+    {]}{{{\color{dkgSlate}{]}}}}{1}
+}
+
+% Base listing defaults
+\lstset{
+  basicstyle=\footnotesize\ttfamily,
+  backgroundcolor=\color{dkgCodeBg},
+  frame=single,
+  rulecolor=\color{dkgRule},
+  framerule=0.5pt,
+  framesep=4pt,
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+  breaklines=true,
+  breakatwhitespace=false,
+  postbreak=\mbox{\textcolor{dkgMuted}{$\hookrightarrow$}\space},
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  upquote=false,
+  captionpos=b,
+  commentstyle=\color{dkgComment}\itshape,
+  keywordstyle=\color{dkgKeyword}\bfseries,
+  stringstyle=\color{dkgString},
+  aboveskip=8pt,
+  belowskip=8pt
+}
+
+% Named styles matching plan-r2 §4.3 (and section drafts using style=turtle)
+\lstdefinestyle{turtle}{language=turtle}
+\lstdefinestyle{json}{language=json}
+\lstdefinestyle{bash}{language=bash}
+\lstdefinestyle{python}{language=python}
+
+% Tabularx helper column for ragged-right flexible columns
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+% Bibliography (biblatex + biber per plan-r2 §4.3 / D-01)
+\usepackage[
+  backend=biber,
+  style=numeric-comp,
+  sorting=none,
+  doi=true,
+  url=true,
+  isbn=false
+]{biblatex}
+\addbibresource{references.bib}
+
+% Subtle line breaks in bibliography URLs/DOIs
+\setcounter{biburlnumpenalty}{9000}
+\setcounter{biburlucpenalty}{9000}
+\setcounter{biburllcpenalty}{9000}
+
+% Hyperlinks and cleveref (cleveref MUST be loaded last)
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={OntoUML DirectKG v1.0.0 -- Technical Report},
+  pdfauthor={Pedro Paulo Favato Barcelos},
+  pdfsubject={Technical report on OntoUML DirectKG v1.0.0 transformation specification, DKGM 0.1.5 vocabulary, architecture, and empirical verification},
+  pdfkeywords={OntoUML, UFO, RDF, OWL 2, Knowledge Graph, DirectKG, DKGM, PROV-O, Technical Report}
+}
+\pdfstringdefDisableCommands{%
+  \def\directkg{OntoUML DirectKG}%
+  \def\dkgm{DKGM}%
+  \def\stereo#1{<<#1>>}%
+  \def\ruleid#1{#1}%
+  \def\code#1{#1}%
+  \def\curie#1{#1}%
+  \def\diag#1{#1}%
+  \def\flag#1{#1}%
+  \def\sha#1{#1}%
+}
+
+\usepackage[capitalize,noabbrev]{cleveref}
+\crefname{lstlisting}{Listing}{Listings}
+\Crefname{lstlisting}{Listing}{Listings}

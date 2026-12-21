@@ -1,0 +1,42 @@
+\section{Conclusion and Future Directions}\label{sec:conclusion}
+
+This report documents \directkg{}~\code{v1.0.0} (Apache-2.0) \autocite{sw:directkg-v1.0.0} at commit \sha{2ad9933b9cbd98e1e5c520d62635aa41bdf39bc5}: an independently developed open-source transformer from Visual Paradigm plugin~\code{0.5.3} JSON exports \autocite{std:ontouml-vp-0.5.3} to domain-oriented RDF~1.1 Turtle ontologies \autocite{std:rdf11-turtle}, JSON diagnostics, and optional PROV-O provenance \autocite{std:prov-o}. \directkg{} is \emph{not} an official OntoUML tool or endorsed by the OntoUML maintainers. Throughout, normative requirements \autocite{spec:directkg-2026-12-14}, implementation details \autocite{sw:directkg-v1.0.0}, observed outputs \autocite{ev:issue36-evaluation,ev:pr72-revalidation}, and non-normative interpretations remain strictly separated.
+
+\subsection{Synthesis of Achieved \code{v1.0.0} State}\label{subsec:conc-synthesis}
+
+The consolidated \code{2026-12-14} specification defines 113 contiguous \ruleid{DK-*} rules across 13 families (94 in \cref{sec:transformation-mapping}, 19 \ruleid{DK-DIAG} in \cref{sec:architecture}), with zero unresolved design issues at release \autocite{spec:directkg-odi-2026-11-25}. Mereological bridges reuse the separately versioned, CC~BY~4.0 \dkgm{} ontology (\code{0.1.5}: four object properties, three chains, 14 \curie{owl:AnnotationProperty} declarations; embedded-core reference \code{0.1.1}) \autocite{vocab:dkgm-0.1.5,vocab:dkgm-0.1.1}, independent of gUFO (\cref{sec:dkgm}). The Python~\code{>=3.12} implementation comprises 22 modules (3{,}983 lines; \code{rdflib==7.6.0}, \code{PyYAML==6.0.4}). \Cref{tab:conc-goals} summarizes realization of the six governing goals (\cref{subsec:design-goals}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Alignment of the six governing design goals (\cref{subsec:design-goals}) with \directkg{} \code{v1.0.0}.}
+  \label{tab:conc-goals}
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}p{0.25\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Goal (\cref{subsec:design-goals})} & \textbf{Achieved \code{v1.0.0} Realization} & \textbf{Key Boundary} \\
+    \midrule
+    1. Domain-oriented output & Domain classes, properties, and axioms (\ruleid{DK-GEN-01}). & Packages, diagrams, \code{propertyAssignments} omitted. \\
+    2. Directly usable vocabulary & RDF~1.1 Turtle, IRIs, labels, optional \code{metadata.yaml}. & Single serialization; historical exporters unverified. \\
+    3. Deliberate simplification & \code{ERROR}/\code{WARNING}/\code{INFO}, \curie{rdfs:comment}, JSON reports. & 8 stable codes (\ruleid{DK-DIAG-04}); non-reconciled \stereo{instantiation}. \\
+    4. Stereotypes as guides & Disjointness, mereology, axioms without gUFO classes. & Residual stereotypes warn without OWL enforcement. \\
+    5. Lightweight default & Chains \code{none}; configurable \dkgm{} and provenance. & Mutable stable \curie{owl:imports} unless version-pinned. \\
+    6. No invented mappings & Transforms as stated; rejects mixed kinds/duplicate IDs. & No OntoUML, SHACL, or OWL~2~DL guarantee \autocite{std:owl2-syntax}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Empirical evidence remains bounded (\cref{sec:evaluation}). On \code{v1.0.0}, 9/9 CI jobs passed (10{,}464 passed, 444 skipped, 2 RDFlib \code{XSD} warnings per job), plus 444 release-tooling tests (10{,}908 distinct tests). Across 11 reproducible configurations---two controls and nine runs on four OntoUML/UFO Catalog models \autocite{lit:ontouml-models,ev:issue36-evaluation}---81/131 D05 cases were verified (0 failed, 0 not exercised within the plan, 50 unavailable). Post-release \code{v1.0.0} wheel revalidation (PR~\#72, Issue~\#57 \code{CLOSED} \autocite{ev:pr72-revalidation}) reproduced isomorphic domain graphs and byte-identical JSON diagnostics, reporting 0 OWL~API~\code{4.5.29} \code{OWL2DLProfile} findings per import-enabled closure with \dkgm{}~\code{0.1.5} \autocite{vocab:dkgm-0.1.5} versus 32 annotation-property findings per closure with \code{0.1.4} \autocite{vocab:dkgm-0.1.4}.
+
+\subsection{Takeaways and Non-Normative Future Directions}\label{subsec:conc-future}
+
+Adopters requiring immutable closures should pin a versioned \dkgm{} IRI, configure \flag{--input-policy}, \flag{--stereotype-policy}, \flag{--dkgm-vocabulary}, and \flag{--material-property-chains} deliberately, and validate complete resolved closures externally (\cref{sec:dkgm,sec:limitations}). The following \textbf{non-normative future directions} derive strictly from \cref{sec:limitations} and alter neither the \code{v1.0.0} specification nor implementation:
+\begin{itemize}
+  \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item \textbf{Repeated-label option (\ruleid{DK-CONF-05}, Issue~\#68):} Optional future treatment of shared entity labels while preserving \code{v1.0.0} behavior as an explicit CLI and Python option.
+  \item \textbf{Broader Catalog and exporter validation:} Covering the 50 unavailable D05 cases (e.g., \code{memberOf}, \code{subCollectionOf}, and \code{subQuantityOf} bridges; material chains), additional plugin exporters, and alternative input formats (Issues~\#29--\#32, \#79).
+  \item \textbf{Benchmarks and reasoning checks:} Empirical comparisons against gUFO converters, \code{ontouml-js}, and earlier OntoUML-to-OWL/SWRL tools, plus consistency, entailment, and runtime evaluations beyond \code{OWL2DLProfile} syntax checks.
+  \item \textbf{Maintenance and interoperability:} Addressing IRI-collision edge cases (\#48), overwrite guards (\#49), documentation hygiene (\#75), optional features or alignments (\#55, \#61, \#65, \#80--\#82), and the missing return-type annotation on \code{ConversionResult.deliver}.
+\end{itemize}
+
+Third-party attributions and disclosed AI-assisted workflows appear in \cref{app:provenance-licenses} (\cref{app:subsec-ai-disclosure}).

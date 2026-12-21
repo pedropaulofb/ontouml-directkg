@@ -1,0 +1,136 @@
+\section{Design Goals, Scope, and Semantic Boundaries}\label{sec:design-scope}
+
+This section synthesizes the normative scope, design goals, input/output contracts, profile boundaries, and shared terminology established in Sections~3 and~4 of the consolidated \directkg{} specification \autocite{spec:directkg-2026-12-14}, together with the closed design-issue state recorded in the project ledger \autocite{spec:directkg-odi-2026-11-25}. In keeping with the epistemic separation adopted throughout this report, statements in this section characterize \emph{normative requirements} for intended transformation behavior; implementation details appear in \cref{sec:architecture}, and observed verification outcomes appear in \cref{sec:evaluation}. Conceptual positioning relative to metamodel-preserving and structural-JSON transformations is provided in \cref{sec:background}.
+
+\subsection{Core Design Goals}\label{subsec:design-goals}
+
+Six overarching goals govern all mapping rules and configuration choices in \directkg{} \autocite{spec:directkg-2026-12-14}:
+
+\begin{enumerate}
+  \item \textbf{Domain-oriented output.} \directkg{} must generate a domain-oriented RDF/OWL graph rather than an RDF serialization of OntoUML abstract syntax or the source JSON structure.
+  \item \textbf{Directly usable vocabulary.} Generated classes and properties should serve directly as domain concepts and relations in downstream knowledge graphs and queries.
+  \item \textbf{Deliberate, non-arbitrary simplification.} Simplifying an expressive conceptual model into RDF/OWL is intentional, but it must not produce arbitrary or silent information loss; deliberate omissions and residual semantics are explicitly documented or diagnosed.
+  \item \textbf{Stereotypes as transformation guides.} OntoUML stereotypes and metamodel features may guide the choice of OWL axioms, naming, or diagnostics without themselves becoming resource nodes in the domain output graph.
+  \item \textbf{Lightweight default.} The default transformation output should remain comparatively lightweight; stronger axiomatization (such as material property chains) is enabled only where explicitly requested.
+  \item \textbf{No invented semantic mappings.} \directkg{} must not fabricate semantic mappings that lack support from either the source model or a controlled \directkg{} registry.
+\end{enumerate}
+
+These statements are governing \emph{goals} rather than universal conformance guarantees. They motivate the deliberate omissions documented below—such as excluding OntoUML metamodel resources, package hierarchies, and diagram layouts—while keeping the transformation traceable through diagnostics, comments, and provenance metadata.
+
+\subsection{Input Contract and Bounded Language Enrichment}\label{subsec:design-input}
+
+\paragraph{File-only transformation input.}
+Under decision RD-05 in the specification \autocite{spec:directkg-2026-12-14}, every \directkg{} \code{v1.0.0} transformation requires a concrete OntoUML JSON file identified by a filesystem path. This contract applies identically to both the CLI and the Python library regardless of the selected provenance mode. The Python entry point accepts \code{str | os.PathLike[str]} paths representing string-valued filesystem locations and rejects raw \code{bytes}, bytes-valued path-like objects, pre-parsed JSON objects, and Python dictionaries before conversion begins. Such invalid input representations trigger a pre-conversion configuration/invocation error (producing no transformation outcome, ontology, or diagnostic report), keeping them distinct from read, parse, or root-structure failures on a supplied path, which report \diag{UNPROCESSABLE\_DOCUMENT} (\cref{sec:architecture}).
+
+\paragraph{Visual Paradigm plugin \code{0.5.3} baseline.}
+The supported input baseline is the JSON format produced by the OntoUML Plugin for Visual Paradigm, release \code{0.5.3} \autocite{std:ontouml-vp-0.5.3}, retaining its project/model structure, element variants, identifiers, nesting, and references. The standalone \code{ontouml-schema} specification serves only as an interpretive reference and must not silently broaden the accepted document structure. Exports from earlier or later plugin versions may succeed, but compatibility is not guaranteed and no automatic exporter-version detection or historical compatibility adapter is required.
+
+\paragraph{Bounded language enrichment.}
+Within the supported \code{0.5.3}-style model structure, \directkg{} incorporates a narrowly scoped language-enrichment extension (RD-27/RD-01):
+\begin{itemize}
+  \item Supported textual fields accept either plain strings or \code{languageString} maps (as defined by \code{ontouml-schema} and implemented by \code{ontouml-js} \autocite{lit:ontouml-js}), while preserving permitted absent and \code{null} values.
+  \item Top-level \code{Project.languages} serves as the project-level language carrier, and top-level \code{Project.description} is accepted and mapped to \curie{dcterms:description} (\ruleid{DK-LBL-02}).
+  \item Language resolution follows a strict precedence: (1)~explicit user override (\flag{--language}), (2)~explicit local language key on a \code{languageString} entry (with \code{""} denoting unknown language), (3)~a single applicable declared project language, and (4)~an untagged literal. When multiple project languages are declared and a value lacks both override and local language, it remains untagged and emits a nonfatal warning under \ruleid{DK-DIAG-19}.
+  \item Visual Paradigm \code{propertyAssignments} never participate in language resolution (even when keyed as \code{language}, \code{lang}, or \code{locale}), and the exporter's internal English default never supplies a language tag.
+\end{itemize}
+
+Nonempty explicit language tags undergo a simplified lexical check matching \code{\textasciicircum[a-zA-Z]+(?:-[a-zA-Z0-9]+)*\$} rather than full BCP~47 validation. Grammatical well-formedness under RFC~5646 \autocite{std:rfc5646} remains a precondition (\code{C1}) placed on the source-data provider or caller supplying a language override (\cref{subsec:map-prop-lbl}).
+
+\paragraph{Structural input boundaries.}
+Because the Visual Paradigm association extraction path emits binary association ends, n-ary relations fall outside the current input scope. Any non-\stereo{instantiation} relation whose \code{properties} field is absent, \code{null}, not an array, contains non-\code{Property} entries, or has length other than~2 is rejected as a structural error (\ruleid{DK-DIAG-03}, \ruleid{DK-DIAG-05}). The specification likewise defines bounded structural validation and \code{best-effort} field-level recovery for declaration containers (\code{Package.contents}, \code{Class.properties}, and non-enumeration \code{Class.literals}), misplaced declaration types (\code{Project}, \code{Property}, \code{Literal}), malformed \code{stereotype} values, \code{Class.order}, and the exact Boolean flags defined for each element type (\code{Class}: \code{isAbstract}, \code{isDerived}, \code{isExtensional}, \code{isPowertype}; \code{Relation}: \code{isAbstract}, \code{isDerived}; \code{Property}: \code{isDerived}, \code{isReadOnly}, \code{isOrdered}; \code{GeneralizationSet}: \code{isComplete}, \code{isDisjoint}) \autocite{spec:directkg-2026-12-14}.
+
+\subsection{Output Scope, Serialization, and Presentation Policy}\label{subsec:design-output}
+
+The primary transformation product is an RDF/OWL knowledge graph built from domain resources, standard RDF/OWL/XSD vocabulary terms, and—when required by an explicit rule—terms from the independently versioned DirectKG Mereology Vocabulary (\dkgm{}) \autocite{vocab:dkgm-0.1.5} (see \cref{sec:dkgm}; \ruleid{DK-GEN-04} names \dkgm{}~\code{0.1.1} \autocite{vocab:dkgm-0.1.1} as its embedded-core reference). Higher-order classification uses standard RDF/OWL punning rather than companion metamodel resources. Package hierarchies, diagrams, diagramming layouts (\ruleid{DK-GEN-06}), and custom \code{propertyAssignments} (\ruleid{DK-GEN-07}) are intentionally omitted.
+
+\begin{itemize}
+  \item \textbf{Sole ontology serialization.} Under RD-04 (option~A), RDF~1.1 Turtle \autocite{std:rdf11-turtle} is the sole officially supported serialization for generated ontologies across both CLI and Python interfaces, with no format-selection flag. Execution provenance sidecars also use Turtle (\ruleid{DK-GEN-10}, using PROV-O \autocite{std:prov-o}), while diagnostic reports use JSON (\ruleid{DK-DIAG-04}).
+  \item \textbf{Turtle prefix policy.} Serializers should bind the empty prefix \curie{:} to the effective entity base alongside conventional prefixes such as \curie{rdf:}, \curie{rdfs:}, \curie{owl:}, and \curie{xsd:}. However, exact prefix labels, declaration completeness, and declaration order are not guaranteed; resource identity depends exclusively on expanded IRIs.
+  \item \textbf{Serialized presentation and repeatability.} \directkg{} does not guarantee statement ordering, whitespace formatting, stable blank-node labels, or byte-identical Turtle output across runs. Every serialization must preserve the generated RDF graph (allowing consistent blank-node relabeling) and must preserve the order of elements inside RDF lists such as property-chain sequences. Determinism guarantees govern IRI allocation, collision resolution (\ruleid{DK-CONF-01}), and serialized provenance configuration YAML (\ruleid{DK-GEN-10}), while provenance checksums hash actual emitted file bytes.
+\end{itemize}
+
+\subsection{OWL 2 Profile Boundary and Compatibility Guidance}\label{subsec:design-owl-profile}
+
+\directkg{} makes \emph{no general guarantee} of OWL~2~DL, EL, QL, or RL conformance for arbitrary supported inputs \autocite{spec:directkg-2026-12-14,std:owl2-syntax}. A successful conversion outcome asserts neither profile conformance nor logical consistency, and runtime profile validation is outside the \code{v1.0.0} scope. Profile conformance applies to a specific ontology together with its full axiom closure: in \code{import} mode this includes the vocabulary actually resolved through \curie{owl:imports} (see \cref{sec:evaluation} for observed OWL~2~DL checks against \dkgm{}~\code{0.1.4} and \code{0.1.5}); in \code{embed} mode it includes the embedded core; and in \code{none} mode consumer-supplied axioms enter only when assessing the combined graph.
+
+\Cref{tab:scope-owl-guidance} summarizes the specification's compatibility guidance for reducing known OWL~2~DL incompatibilities. Independently of those settings, incompatibilities can still arise from three sources: (1)~\emph{mixed property kinds} (object vs.\ datatype properties in inclusions, relation generalizations, or disjointness pairs, which \directkg{} rejects as structural errors or omits under \code{best-effort}); (2)~\emph{IRIs, declarations, and auxiliary RDF} (reserved OWL IRIs in prohibited positions, namespace collisions with external vocabularies, or undeclared annotation properties in the resolved import closure); and (3)~\emph{property simplicity and hierarchy regularity} (chains, hierarchy links, or inverses rendering a property non-simple when used in cardinality restrictions, asymmetry, irreflexivity, or disjointness axioms) \autocite{spec:directkg-2026-12-14,std:owl2-syntax}.
+
+\begin{table}[tbp]
+  \centering
+  \caption{OWL~2~DL compatibility guidance for \directkg{} \code{v1.0.0} configuration controls (normative summary from \textcite{spec:directkg-2026-12-14}, \S3.3). None of these settings establishes a general profile guarantee.}
+  \label{tab:scope-owl-guidance}
+  \small
+  \begin{tabularx}{0.98\textwidth}{@{}p{0.34\textwidth}X@{}}
+    \toprule
+    \textbf{Control / Choice} & \textbf{Compatibility Effect and Limitation} \\
+    \midrule
+    \flag{--material-property-chains none} (default) & Disables material--relator and material--mode chains while retaining cardinality and disjointness axioms. \code{omit-conflicting-constraints} removes specified chain-induced simplicity conflicts; \code{preserve-conflicting-constraints} may keep conflicting axioms. \\
+    \flag{--dkgm-vocabulary none} & Omits the \dkgm{} import and generic chains; retains source-specific bridges, primary-property asymmetry, and local declarations for referenced generic targets. Emits a nonfatal warning when bridges target chain-bearing properties. \\
+    \flag{--dkgm-vocabulary embed} or \code{import} & \code{embed} adds the fixed logical core locally (making chain conclusions non-simple without making source subproperties non-simple by itself). \code{import} (default) depends on the vocabulary document resolved from the stable IRI. \\
+    \flag{--base-iri} & Use a dedicated domain namespace distinct from OWL-reserved terms and \dkgm{}. Condition \code{C11} rejects only the exact derived \dkgm{} ontology IRI (\ruleid{DK-IRI-01}). \\
+    \flag{--omit-identifiers}, \flag{--provenance} (\code{none}/\code{sidecar}), omitting \flag{--metadata-file} & Suppresses optional auxiliary annotations or provenance statements inside the ontology graph when not required by downstream consumers. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Semantic-Validation Boundary and Source Identifiers}\label{subsec:design-semantic-boundary}
+
+\directkg{} transforms the source model \emph{as stated}; it is not an OntoUML semantic validator. Under every input and stereotype policy, it must not suppress otherwise applicable output merely because a model appears semantically questionable or yields an inconsistent or unsatisfiable OWL ontology. For example:
+\begin{itemize}
+  \item Relation generalizations (\ruleid{DK-REL-14}), generalization-set disjointness (\ruleid{DK-REL-15}), and UML \code{subsets}/\code{redefines} inclusions (\ruleid{DK-PROP-03}) are mapped without semantic owner, endpoint, domain, or range compatibility checks.
+  \item Mereological bridges (\ruleid{DK-REL-19}) follow the recognized stereotype and the relation's existing primary direction without checking or repairing intended part-whole orientation.
+  \item Contradictory numeric multiplicity bounds where lower bound $l$ exceeds upper bound $u$ (e.g., \code{5..2}) are explicitly transformable (RD-11): \directkg{} emits both the minimum-$l$ and maximum-$u$ restrictions without swapping, clamping, discarding, or warning solely due to the contradiction (subject only to \ruleid{DK-REL-07}'s chain-conflict omission rule).
+\end{itemize}
+
+A narrowly scoped exception permits \emph{targeted transformation-compatibility checks} (\ruleid{DK-ATT-01}, \ruleid{DK-PROP-03}, \ruleid{DK-REL-01}, \ruleid{DK-REL-14}--\ruleid{15}, \ruleid{DK-REL-20}, and \ruleid{DK-REL-01}'s per-axiom OWL~2~DL gate for RD-17 additions) solely to verify that OWL representations can coexist—for example, rejecting mixed \curie{owl:ObjectProperty}/\curie{owl:DatatypeProperty} inclusions or required missing local \curie{owl:Class} endpoints—without judging OntoUML semantic correctness.
+
+\paragraph{Minimal opaque source identifiers and duplicates.}
+Identifiers are treated as opaque identity keys (RD-02, Alternative~A) within the scope of declarations participating in accepted mappings and required reference resolution. An identifier is \emph{missing} if the \code{id} field is absent, and \emph{invalid} if its value is \code{null}, not a JSON string, empty, or not UTF-8 encodable. Every other string—including whitespace-only strings—must be accepted unchanged without trimming, normalization, case folding, coercion, or replacement. Separate declarations within that scope must not share an identical decoded JSON ID string (RD-02, option~A). Duplicate declaration IDs trigger a fatal error (\diag{DUPLICATE\_SOURCE\_ID}) and abort conversion under \emph{every} input policy, including \code{best-effort}. Repeated reference objects pointing to the same single declaration are not duplicates; duplicate membership entries inside a generalization set follow \ruleid{DK-GEN-12}.
+
+\subsection{Shared Terminology and Configuration Vocabulary}\label{subsec:design-terminology}
+
+To maintain consistency across the mapping overview (\cref{sec:transformation-mapping}), \dkgm{} description (\cref{sec:dkgm}), and architecture specification (\cref{sec:architecture}), \cref{tab:scope-terms} summarizes the core specification terms (from specification \S4) and \cref{tab:scope-enums} lists the canonical policy, mode, outcome, and severity enumerations.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Core specification terminology synthesized from \textcite{spec:directkg-2026-12-14} (\S4).}
+  \label{tab:scope-terms}
+  \small
+  \begin{tabularx}{0.98\textwidth}{@{}p{0.31\textwidth}X@{}}
+    \toprule
+    \textbf{Term} & \textbf{Normative Definition} \\
+    \midrule
+    Source-backed resource & Generated resource corresponding directly to a source-model element (classes, enumeration individuals, classifier-owned properties, and primary relation properties). \\
+    Generated auxiliary resource & Generated resource without a separate source-model element (e.g., a generated inverse property). \\
+    Domain class & OntoUML class mapped to \curie{owl:Class}; excludes supported primitive datatypes and Visual Paradigm \code{void}, while including custom \stereo{datatype} classifiers. \\
+    Generated property & An \curie{owl:ObjectProperty} or \curie{owl:DatatypeProperty} produced from an attribute, relation, or inverse-generation rule. \\
+    Generic mereological property & One of the four \curie{owl:ObjectProperty} terms defined in \dkgm{} (\ruleid{DK-GEN-04}), distinct from source-specific relation properties. \\
+    Supported primitive datatype & A \stereo{datatype} classifier whose normalized name resolves via exact lookup in the nine-entry primitive registry (\ruleid{DK-DAT-02}) to an XSD datatype. \\
+    Custom OntoUML datatype & A \stereo{datatype} classifier that is neither a registered primitive nor Visual Paradigm \code{void}; reified as a local \curie{owl:Class}. \\
+    Usable name & Non-\code{null} source text producing a nonempty normalized local name (selected via \ruleid{DK-IRI-10} when localized); for inverse-role presence, any non-whitespace character suffices. \\
+    Source / target association ends & For a primary relation $A \to B$, the source end has \code{propertyType} $A$ (direct domain) and the target end has \code{propertyType} $B$ (direct range). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[tbp]
+  \centering
+  \caption{Canonical outcomes, policies, modes, and diagnostic severity levels in \directkg{} \code{v1.0.0} \autocite{spec:directkg-2026-12-14}. Defaults are marked with \emph{(default)}.}
+  \label{tab:scope-enums}
+  \small
+  \begin{tabularx}{0.98\textwidth}{@{}p{0.28\textwidth}X@{}}
+    \toprule
+    \textbf{Category} & \textbf{Canonical Values} \\
+    \midrule
+    Transformation outcomes & \code{completed}, \code{completed-with-errors}, \code{aborted} \\
+    Input policies & \code{strict}, \code{tolerant} \emph{(default)}, \code{best-effort} \\
+    Stereotype policies & \code{require-known}, \code{allow-missing}, \code{allow-custom} \emph{(default)} \\
+    \dkgm{} delivery modes & \code{import} \emph{(default)}, \code{embed}, \code{none} \\
+    Material-chain modes & \code{none} \emph{(default)}, \code{omit-conflicting-constraints}, \code{preserve-conflicting-constraints} \\
+    Inverse-property modes & \code{all} \emph{(default)}, \code{informed}, \code{named}, \code{none} \\
+    Primary-relation label modes & \code{source-only} \emph{(default)}, \code{generated} \\
+    Provenance modes & \code{embedded} \emph{(default)}, \code{sidecar}, \code{none} \\
+    Diagnostic severities & \code{ERROR}, \code{WARNING}, \code{INFO} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
