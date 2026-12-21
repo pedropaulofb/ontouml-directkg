@@ -1,0 +1,394 @@
+% Verified BibTeX bibliography for OntoUML DirectKG v1.0.0 Technical Report
+% Revision: ev-r2 (TR-v1.0.0-P2-EVIDENCE; external scholarly/standards verification integrated)
+% Key prefixes per plan-r2 Section 4.3: sw:, spec:, vocab:, model:, data:, std:, ev:, lit:
+% Rule: ZERO fabricated fields. All fields verified from repository/GitHub metadata
+% or authoritative primary sources (W3C, RFC Editor, DCMI, SPDX, CEUR-WS, Springer/UT Research,
+% Ghent Biblio, SWAT4HCLS 2026, arXiv, PubMed/Scientific Data).
+
+% =============================================================================
+% SOFTWARE, SPECIFICATION, AND VOCABULARY (SEPARATE CITATION FOR DKGM!)
+% =============================================================================
+
+@software{sw:directkg-v1.0.0,
+  author  = {Barcelos, Pedro Paulo Favato},
+  title   = {{OntoUML DirectKG}},
+  version = {1.0.0},
+  year    = {2026},
+  date    = {2026-12-15},
+  license = {Apache-2.0},
+  url     = {https://w3id.org/directkg/releases/v1.0.0},
+  doi     = {10.5281/zenodo.25256683},
+  note    = {Source commit 2ad9933b9cbd98e1e5c520d62635aa41bdf39bc5; repository \url{https://github.com/pedropaulofb/ontouml-directkg}; PyPI \url{https://pypi.org/project/ontouml-directkg/1.0.0/}; Concept DOI 10.5281/zenodo.25256682.}
+}
+% Note: Zenodo landing pages not indexed in external web search during Phase 2; DOIs cited per repository README.md / Issue #17 / PR #70.
+
+@techreport{spec:directkg-2026-12-14,
+  author      = {Barcelos, Pedro Paulo Favato},
+  title       = {{OntoUML DirectKG Current Specification}},
+  institution = {OntoUML DirectKG Project},
+  year        = {2026},
+  date        = {2026-12-14},
+  url         = {https://github.com/pedropaulofb/ontouml-directkg/blob/2ad9933b9cbd98e1e5c520d62635aa41bdf39bc5/documentation/specification/transformation-specification.md},
+  note        = {Consolidated normative baseline, Git blob 1525dcb45bb5582733a3a5791cb5a170d570949c, SHA-256 b08947826fcfda3048ccf8a735589758d1f7e3d097cee59714fdf7978bc47b58.}
+}
+
+@techreport{spec:directkg-odi-2026-11-25,
+  author      = {Barcelos, Pedro Paulo Favato},
+  title       = {{OntoUML DirectKG --- Open Design Issues}},
+  institution = {OntoUML DirectKG Project},
+  year        = {2026},
+  date        = {2026-11-25},
+  url         = {https://github.com/pedropaulofb/ontouml-directkg/blob/2ad9933b9cbd98e1e5c520d62635aa41bdf39bc5/documentation/specification/open-design-issues.md},
+  note        = {Non-normative state ledger (no open design issues), Git blob 146678e026ff1414562817ce7aa002c75735cc17.}
+}
+
+@techreport{spec:directkg-docstruct,
+  author      = {Barcelos, Pedro Paulo Favato},
+  title       = {{OntoUML DirectKG --- Documentation Structure and Location Specification}},
+  version     = {2.0},
+  institution = {OntoUML DirectKG Project},
+  year        = {2026},
+  date        = {2026-10-21},
+  url         = {https://github.com/pedropaulofb/ontouml-directkg/blob/2ad9933b9cbd98e1e5c520d62635aa41bdf39bc5/documentation/specification/documentation-structure.md},
+  note        = {At tag v1.0.0 references 2026-12-08 spec baseline; updated post-release in PR \#74 (Issue \#56).}
+}
+
+@online{vocab:dkgm-0.1.5,
+  author  = {Barcelos, Pedro Paulo Favato},
+  title   = {{DirectKG Mereology Vocabulary}},
+  version = {0.1.5},
+  year    = {2026},
+  date    = {2026-12-15},
+  license = {CC-BY-4.0},
+  url     = {https://w3id.org/directkg/vocab/dkgm/0.1.5},
+  note    = {Independently versioned OWL ontology (CC BY 4.0); Git blob c28be2480f9728c5f1e1df500282f9c0e9f9b07c, SHA-256 56510626ce6946e30918ebf503d2967df17542257654be1a203dffacb6fbfb3c. Cite separately from the DirectKG software.}
+}
+
+@online{vocab:dkgm-0.1.1,
+  author  = {Barcelos, Pedro Paulo Favato},
+  title   = {{DirectKG Mereology Vocabulary}},
+  version = {0.1.1},
+  year    = {2026},
+  date    = {2026-10-23},
+  license = {CC-BY-4.0},
+  url     = {https://w3id.org/directkg/vocab/dkgm/0.1.1},
+  note    = {Reference logical-core artifact for DK-GEN-04 embed mode; Git blob b8f66ab08a1d33b77efcfa8b0f5b0bd0b274e87c, SHA-256 83876e698f5b66144cd7589b3fc1f5b3d4b5288c094310733711ccb137f05b48.}
+}
+
+@online{vocab:dkgm-0.1.4,
+  author  = {Barcelos, Pedro Paulo Favato},
+  title   = {{DirectKG Mereology Vocabulary}},
+  version = {0.1.4},
+  year    = {2026},
+  date    = {2026-11-30},
+  license = {CC-BY-4.0},
+  url     = {https://w3id.org/directkg/vocab/dkgm/0.1.4},
+  note    = {Historical pre-release profile-comparison baseline; Git blob 6663d8366390dc400acf06d3441154820e8f3e30, SHA-256 9b9f090980adbbea23f348f0036f58121cb5ce2841061e51d6dac05b5088ec8b.}
+}
+
+% =============================================================================
+% THIRD-PARTY EVALUATION MODELS & DATASETS
+% =============================================================================
+
+@inproceedings{model:barcelos2024resiliont,
+  author    = {Barcelos, Pedro Paulo F. and Calhau, Rodrigo F. and Oliveira, {\'I}talo and Sales, Tiago Prince and Gailly, Frederik and Poels, Geert and Guizzardi, Giancarlo},
+  title     = {Ontological Foundations of Resilience},
+  booktitle = {Conceptual Modeling ({ER} 2024)},
+  editor    = {Maass, Wolfgang and Han, Hyoil and Yasar, Hasan and Multari, Nick},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {15238},
+  pages     = {396--416},
+  publisher = {Springer},
+  address   = {Cham},
+  year      = {2024},
+  doi       = {10.1007/978-3-031-75872-0_21},
+  url       = {https://w3id.org/resiliont/git},
+  note      = {Pittsburgh, PA, USA; OntoUML/UFO Catalog entry \texttt{barcelos2024resiliont} (Apache-2.0).}
+}
+
+@inproceedings{model:oliveira2022rose,
+  author    = {Oliveira, {\'I}talo and Sales, Tiago Prince and Baratella, Riccardo and Fumagalli, Mattia and Guizzardi, Giancarlo},
+  title     = {An Ontology of Security from a Risk Treatment Perspective},
+  booktitle = {Conceptual Modeling: 41st International Conference, {ER} 2022, Hyderabad, India, October 17--20, 2022, Proceedings},
+  editor    = {Ralyt{\'e}, Jolita and Chakravarthy, Sharma and Mohania, Mukesh and Jeusfeld, Manfred A. and Karlapalem, Kamalakar},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {13607},
+  pages     = {365--379},
+  publisher = {Springer},
+  address   = {Cham},
+  year      = {2022},
+  doi       = {10.1007/978-3-031-17995-2_26},
+  url       = {https://github.com/unibz-core/security-ontology},
+  note      = {OntoUML/UFO Catalog entry \texttt{oliveira2022rose} (MIT License, Copyright (c) 2022 CORE).}
+}
+
+@inproceedings{model:barcelos2026hrio-person-birth,
+  author    = {Barcelos, Pedro Paulo F. and van Ulzen, Niek and Groeneveld, Reinier and Konrad, Ana and Khalid, Qasim and Zhang, Shuxin and Trompert, Annemarie and Vos, Janet},
+  title     = {Enabling Semantic Traceability in Health Data: The {Health-RI} Semantic Interoperability Initiative},
+  booktitle = {17th International Conference on Semantic Web Applications and Tools for Health Care and Life Sciences ({SWAT4HCLS} 2026)},
+  year      = {2026},
+  url       = {https://github.com/OntoUML/ontouml-models/tree/master/models/barcelos2026person-birth},
+  note      = {Accepted submission, Amsterdam; proceedings volume/pages not yet indexed. OntoUML/UFO Catalog extract of HRIO v2.0.0 Person Birth package (CC BY 4.0).}
+}
+
+@inproceedings{model:barcelos2026hrio-sex-gender,
+  author    = {Barcelos, Pedro Paulo F. and van Ulzen, Niek and Groeneveld, Reinier and Konrad, Ana and Khalid, Qasim and Zhang, Shuxin and Trompert, Annemarie and Vos, Janet},
+  title     = {Enabling Semantic Traceability in Health Data: The {Health-RI} Semantic Interoperability Initiative},
+  booktitle = {17th International Conference on Semantic Web Applications and Tools for Health Care and Life Sciences ({SWAT4HCLS} 2026)},
+  year      = {2026},
+  url       = {https://github.com/OntoUML/ontouml-models/tree/master/models/barcelos2026sex-and-gender},
+  note      = {Accepted submission, Amsterdam; proceedings volume/pages not yet indexed. OntoUML/UFO Catalog extract of HRIO v2.1.0 Sex and Gender package with pre-existing adaptations (CC BY 4.0).}
+}
+
+@dataset{data:hrio-zenodo,
+  author  = {{Health-RI Semantic Interoperability Initiative}},
+  title   = {{Health-RI Ontology (HRIO)}},
+  year    = {2026},
+  doi     = {10.5281/zenodo.20219613},
+  license = {CC-BY-4.0},
+  url     = {https://w3id.org/health-ri/semantic-interoperability},
+  note    = {Parent ontology archive for HRIO v2.0.0 and v2.1.0 extracts.}
+}
+% Note: Zenodo record metadata not indexed in external web search during Phase 2; cited per examples/*/README.md.
+
+% =============================================================================
+% VERIFICATION & REVALIDATION RECORDS (INTERNAL GITHUB EVIDENCE)
+% =============================================================================
+
+@misc{ev:pr72-revalidation,
+  author = {Barcelos, Pedro Paulo Favato},
+  title  = {Revalidate public examples with {OntoUML DirectKG} v1.0.0 ({PR} \#72 / {Issue} \#57)},
+  year   = {2026},
+  date   = {2026-12-17},
+  url    = {https://github.com/pedropaulofb/ontouml-directkg/tree/a2b08d3753dfb975792687c2c454fd69f3bd4075/documentation/verification/v1.0.0-example-revalidation},
+  note   = {Post-release revalidation of unchanged v1.0.0 published wheel; reviewed at d925831b14a18a66c71374f3b2026728517c4407, merged at a2b08d3753dfb975792687c2c454fd69f3bd4075, Issue \#57 closed.}
+}
+
+@misc{ev:issue36-evaluation,
+  author = {Barcelos, Pedro Paulo Favato},
+  title  = {Evaluate and document transformations of real-world {OntoUML} models ({Issue} \#36)},
+  year   = {2026},
+  date   = {2026-12-09},
+  url    = {https://github.com/pedropaulofb/ontouml-directkg/blob/2ad9933b9cbd98e1e5c520d62635aa41bdf39bc5/documentation/verification/real-world-examples/evaluation-record.md},
+  note   = {D05 real-world 4-model, 9-run evaluation record (0.0.0.dev1, post-\#54 revision 5469810e73f31ea7406cf3d97f11df5ef6685c9a).}
+}
+
+@misc{ev:issue27-binary,
+  author = {Barcelos, Pedro Paulo Favato},
+  title  = {Verified binary-relation conversion example ({Issue} \#27)},
+  year   = {2026},
+  date   = {2026-12-07},
+  url    = {https://github.com/pedropaulofb/ontouml-directkg/tree/2ad9933b9cbd98e1e5c520d62635aa41bdf39bc5/documentation/verification/binary-relation-example},
+  note   = {First-party binary-relation control example and verification record.}
+}
+
+% =============================================================================
+% STANDARDS & EXTERNAL SPECIFICATIONS (VERIFIED)
+% =============================================================================
+
+@techreport{std:owl2-syntax,
+  editor      = {Motik, Boris and Patel-Schneider, Peter F. and Parsia, Bijan},
+  title       = {{OWL 2 Web Ontology Language: Structural Specification and Functional-Style Syntax (Second Edition)}},
+  institution = {W3C},
+  type        = {W3C Recommendation},
+  year        = {2012},
+  date        = {2012-12-11},
+  url         = {https://www.w3.org/TR/2012/REC-owl2-syntax-20121211/}
+}
+
+@techreport{std:rdf11-turtle,
+  editor      = {Prud'hommeaux, Eric and Carothers, Gavin},
+  title       = {{RDF 1.1 Turtle: Terse RDF Triple Language}},
+  institution = {W3C},
+  type        = {W3C Recommendation},
+  year        = {2014},
+  date        = {2014-02-25},
+  url         = {https://www.w3.org/TR/2014/REC-turtle-20140225/}
+}
+
+@techreport{std:rdf11-concepts,
+  editor      = {Cyganiak, Richard and Wood, David and Lanthaler, Markus},
+  title       = {{RDF 1.1 Concepts and Abstract Syntax}},
+  institution = {W3C},
+  type        = {W3C Recommendation},
+  year        = {2014},
+  date        = {2014-02-25},
+  url         = {https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/}
+}
+
+@techreport{std:prov-o,
+  editor      = {Lebo, Timothy and Sahoo, Satya and McGuinness, Deborah},
+  title       = {{PROV-O: The PROV Ontology}},
+  institution = {W3C},
+  type        = {W3C Recommendation},
+  year        = {2013},
+  date        = {2013-04-30},
+  url         = {https://www.w3.org/TR/2013/REC-prov-o-20130430/}
+}
+
+@online{std:dcmi-terms,
+  author = {{DCMI Usage Board}},
+  title  = {{DCMI Metadata Terms}},
+  year   = {2020},
+  date   = {2020-01-20},
+  url    = {https://www.dublincore.org/specifications/dublin-core/dcmi-terms/2020-01-20/},
+  note   = {DCMI Recommendation.}
+}
+
+@online{std:spdx,
+  author  = {{SPDX Workgroup}},
+  title   = {{SPDX 2.3 RDF Terms}},
+  version = {2.3},
+  url     = {https://spdx.org/rdf/terms/},
+  note    = {Ontology version IRI: \url{http://spdx.org/rdf/terms/2.3}.}
+}
+
+@software{std:ontouml-vp-0.5.3,
+  author  = {{OntoUML Organization}},
+  title   = {OntoUML Plugin for Visual Paradigm},
+  version = {0.5.3},
+  year    = {2021},
+  date    = {2021-12-13},
+  url     = {https://github.com/OntoUML/ontouml-vp-plugin/releases/tag/0.5.3}
+}
+
+@techreport{std:rfc5646,
+  editor      = {Phillips, Addison and Davis, Mark},
+  title       = {{Tags for Identifying Languages}},
+  series      = {BCP 47 / RFC 5646},
+  institution = {IETF},
+  year        = {2009},
+  month       = sep,
+  doi         = {10.17487/RFC5646},
+  url         = {https://www.rfc-editor.org/info/rfc5646}
+}
+
+@techreport{std:rfc3987,
+  author      = {Duerst, Martin and Suignard, Michel},
+  title       = {{Internationalized Resource Identifiers (IRIs)}},
+  series      = {RFC 3987},
+  institution = {IETF},
+  year        = {2005},
+  month       = jan,
+  doi         = {10.17487/RFC3987},
+  url         = {https://www.rfc-editor.org/info/rfc3987}
+}
+
+@techreport{std:dwbp,
+  editor      = {L{\'o}scio, Bernadette Farias and Burle, Caroline and Calegari, Newton},
+  title       = {{Data on the Web Best Practices}},
+  institution = {W3C},
+  type        = {W3C Recommendation},
+  year        = {2017},
+  date        = {2017-01-31},
+  url         = {https://www.w3.org/TR/2017/REC-dwbp-20170131/}
+}
+
+% =============================================================================
+% SCHOLARLY LITERATURE (VERIFIED)
+% =============================================================================
+
+@inproceedings{lit:barcelos2013ontouml2owl,
+  author    = {Barcelos, Pedro Paulo F. and dos Santos, Victor Amorim and Silva, Freddy Brasileiro and Monteiro, Maxwell E. and Garcia, Anilton Salles},
+  title     = {An Automated Transformation from {OntoUML} to {OWL} and {SWRL}},
+  booktitle = {Proceedings of the 6th Seminar on Ontology Research in Brazil ({ONTOBRAS} 2013)},
+  editor    = {Bax, Marcello P. and Almeida, Maur{\'i}cio B. and Wassermann, Renata},
+  series    = {CEUR Workshop Proceedings},
+  volume    = {1041},
+  pages     = {130--141},
+  year      = {2013},
+  url       = {https://ceur-ws.org/Vol-1041/ontobras-2013_paper44.pdf},
+  note      = {Belo Horizonte, Brazil, September 23, 2013.}
+}
+
+@online{lit:gufo,
+  author = {Almeida, Jo{\~a}o Paulo A. and Guizzardi, Giancarlo and Sales, Tiago Prince and Falbo, Ricardo A.},
+  title  = {{gUFO}: A Lightweight Implementation of the {Unified Foundational Ontology} ({UFO})},
+  year   = {2019},
+  url    = {http://purl.org/nemo/doc/gufo},
+  note   = {Namespace \url{http://purl.org/nemo/gufo\#}; CC BY 4.0.}
+}
+
+@online{lit:almeida2026gufo,
+  author        = {Almeida, Jo{\~a}o Paulo A. and Guizzardi, Giancarlo and Sales, Tiago Prince and Fonseca, Claudenir M.},
+  title         = {{gUFO}: A Gentle Foundational Ontology for {Semantic Web} Knowledge Graphs},
+  eprint        = {2603.20948},
+  archivePrefix = {arXiv},
+  year          = {2026},
+  url           = {https://arxiv.org/abs/2603.20948}
+}
+
+@misc{lit:ontouml-js,
+  title = {{ontouml-js}: JavaScript representation and transformations of {OntoUML}},
+  url   = {https://github.com/OntoUML/ontouml-js},
+  note  = {Repository entry; \texttt{ontouml-js} versions 0.4.1/0.5.0 cited in \texttt{documentation/site/directkg-and-gufo.md}. The related \texttt{ontouml2gufo} service is noted in Fonseca et al. (PMC8442656).}
+}
+
+@misc{lit:ontouml-models,
+  title = {{OntoUML/UFO Catalog} (\texttt{ontouml-models})},
+  url   = {https://github.com/OntoUML/ontouml-models},
+  note  = {Repository companion to the catalog paper \cite{lit:barcelos2022catalog}.}
+}
+
+@inproceedings{lit:barcelos2022catalog,
+  author    = {Barcelos, Pedro Paulo F. and Sales, Tiago Prince and Fumagalli, Mattia and Fonseca, Claudenir M. and Sousa, Isadora Valle and Romanenko, Elena and Kritz, Joshua and Guizzardi, Giancarlo},
+  title     = {A {FAIR} Model Catalog for Ontology-Driven Conceptual Modeling Research},
+  booktitle = {Conceptual Modeling: 41st International Conference, {ER} 2022, Hyderabad, India, October 17--20, 2022, Proceedings},
+  editor    = {Ralyt{\'e}, Jolita and Chakravarthy, Sharma and Mohania, Mukesh and Jeusfeld, Manfred A. and Karlapalem, Kamalakar},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {13607},
+  pages     = {3--17},
+  publisher = {Springer},
+  address   = {Cham},
+  year      = {2022},
+  doi       = {10.1007/978-3-031-17995-2_1}
+}
+
+@phdthesis{lit:guizzardi2005ufo,
+  author  = {Guizzardi, Giancarlo},
+  title   = {Ontological Foundations for Structural Conceptual Models},
+  school  = {University of Twente},
+  address = {Enschede, The Netherlands},
+  series  = {Telematica Instituut Fundamental Research Series},
+  year    = {2005},
+  isbn    = {90-75176-81-3},
+  url     = {https://ris.utwente.nl/ws/files/6042428/thesis_Guizzardi.pdf}
+}
+
+@inproceedings{lit:sales2018cover,
+  author    = {Sales, Tiago Prince and Bai{\~a}o, Fernanda and Guizzardi, Giancarlo and Almeida, Jo{\~a}o Paulo A. and Guarino, Nicola and Mylopoulos, John},
+  title     = {The Common Ontology of Value and Risk},
+  booktitle = {Conceptual Modeling: 37th International Conference, {ER} 2018, Proceedings},
+  editor    = {Trujillo, Juan and Davis, Karen C. and Du, Xiaoyong and Li, Zhanhuai and Ling, Tok Wang and Li, Guoliang and Lee, Mong Li},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {11157},
+  pages     = {121--135},
+  publisher = {Springer},
+  address   = {Cham},
+  year      = {2018},
+  doi       = {10.1007/978-3-030-00847-5_11}
+}
+
+@inproceedings{lit:calhau2023capabilities,
+  author    = {Calhau, Rodrigo F. and Sales, Tiago Prince and Oliveira, {\'I}talo and Kokkula, Satyanarayana and Ferreira Pires, Lu{\'i}s and Cameron, David and Guizzardi, Giancarlo and Almeida, Jo{\~a}o Paulo A.},
+  title     = {A System Core Ontology for Capability Emergence Modeling},
+  booktitle = {Enterprise Design, Operations, and Computing: 27th International Conference, {EDOC} 2023, Groningen, The Netherlands, October 30 -- November 3, 2023, Proceedings},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {14367},
+  pages     = {3--20},
+  publisher = {Springer},
+  address   = {Cham},
+  year      = {2023},
+  doi       = {10.1007/978-3-031-46587-1_1}
+}
+
+@article{lit:fair2016,
+  author  = {Wilkinson, Mark D. and Dumontier, Michel and Aalbersberg, IJsbrand Jan and others},
+  title   = {The {FAIR} Guiding Principles for scientific data management and stewardship},
+  journal = {Scientific Data},
+  volume  = {3},
+  number  = {1},
+  pages   = {160018},
+  year    = {2016},
+  doi     = {10.1038/sdata.2016.18}
+}

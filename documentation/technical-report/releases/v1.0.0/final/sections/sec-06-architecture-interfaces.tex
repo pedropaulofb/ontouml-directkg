@@ -1,0 +1,238 @@
+\section{Software Architecture, Interfaces, and Diagnostics}\label{sec:architecture}
+
+This section provides an \textbf{informative} architectural overview of the \directkg{} \code{v1.0.0} Python implementation (\sha{2ad9933b9cbd98e1e5c520d62635aa41bdf39bc5}) \autocite{sw:directkg-v1.0.0}. Whereas normative transformation requirements reside strictly in the pinned specification \autocite{spec:directkg-2026-12-14} (summarized in \cref{sec:transformation-mapping}), this section documents how the reference package realizes those requirements through modular code, public Python and CLI interfaces, structured diagnostics, PROV-O execution provenance, explicit artifact delivery, packaging, and supporting publication/CI infrastructure. Implementation choices described here do not establish additional normative guarantees.
+
+\subsection{Package Organization and Conversion Pipeline}\label{subsec:arch-modules}
+
+The \code{ontouml\_directkg} package under \code{src/ontouml\_directkg/} comprises \textbf{22 Python modules totaling 3{,}983 lines of source code} (verified at tag \code{v1.0.0}). Both public entry points---the Python API (\code{\_\_init\_\_.py}) and the command-line interface (\code{cli.py} and \code{\_\_main\_\_.py})---delegate conversion to the central orchestrator \code{convert()} in \code{conversion.py}. \Cref{fig:arch-pipeline} illustrates the sequential pipeline and the explicit boundary between in-memory conversion and filesystem delivery.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    box/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, inner sep=4pt, minimum height=1.15cm},
+    store/.style={draw, dashed, rounded corners=2pt, align=center, font=\scriptsize, inner sep=4pt, minimum height=0.9cm},
+    arr/.style={->, thick}
+  ]
+    % Row 1: Ingestion -> Policy & Index -> Mapping & Axioms -> Graph Assembly
+    \node[box, text width=2.45cm] (in) at (0,0) {\textbf{1. Inputs \& Config}\\VP-plugin \code{0.5.3} JSON\\opt.\ \code{metadata.yaml}\\CLI / API options};
+    \node[box, text width=2.55cm] (pol) at (3.25,0) {\textbf{2. Parse \& Gate}\\\code{source.py}\\\code{input\_policy}\\\code{stereotype\_policy}};
+    \node[box, text width=2.65cm] (map) at (6.6,0) {\textbf{3. Identity \& Map}\\IRIs, classes, enums\\attributes, relations\\inverses, chains};
+    \node[box, text width=2.65cm] (asm) at (9.95,0) {\textbf{4. Graph \& Prov.}\\RDF/OWL (\code{rdflib})\\\dkgm{} mode, metadata\\PROV-O record};
+
+    % Row 2: In-memory result -> Explicit delivery boundary -> Outputs
+    \node[box, text width=3.2cm, fill=black!5] (res) at (3.6,-2.55) {\textbf{5. \code{ConversionResult}}\\ontology (\code{Graph|None})\\provenance (\code{Graph|None})\\outcome \& diagnostics};
+    \node[box, text width=3.1cm] (del) at (8.2,-2.55) {\textbf{6. Explicit Delivery}\\\code{deliver()} / atomic write\\\code{export\_diagnostics()}\\CLI exit codes \code{0}--\code{7}};
+
+    % Arrows
+    \draw[arr] (in) -- (pol);
+    \draw[arr] (pol) -- (map);
+    \draw[arr] (map) -- (asm);
+    \draw[arr] (asm.south) -- ++(0,-0.32) -| (res.north);
+    \draw[arr] (res) -- node[above, font=\tiny, fill=white, inner sep=1pt] {separate call} (del);
+
+    % Delivery boundary dashed line
+    \draw[dashed, thick] (5.9,-1.65) -- (5.9,-3.48);
+    \node[font=\tiny\itshape, anchor=north] at (5.9,-3.50) {no files written by \code{convert()}};
+  \end{tikzpicture}
+  \caption{Informative architecture and dataflow of \directkg{} \code{v1.0.0} (\code{conversion.py}, \code{delivery.py}, and \code{cli.py}). Transformation completes entirely in memory; filesystem output occurs only through explicit delivery or diagnostic export.}
+  \label{fig:arch-pipeline}
+\end{figure}
+
+Within \code{convert()}, processing proceeds deterministically across staged calls: configuration validation (raising \code{ConfigurationError} before opening the source file); project reading and indexing (\code{read\_project}, \code{index\_project}); stereotype and identifier policy checks (\code{check\_stereotypes}, \code{apply\_identifier\_policy}, \code{validate\_containers}); element collection (classes, enumerations, relations, attributes) and textual-carrier validation; naming and collision-resolved IRI allocation (\code{relation\_names}, \code{property\_candidates}, \code{allocate\_resources}, \code{allocate\_inverses}); RDF emission (\code{emit\_classes}, \code{emit\_stereotype\_disjointness}, \code{emit\_enumerations}, \code{emit\_generalizations}, \code{emit\_attributes}, \code{emit\_relations}, \code{emit\_relation\_generalizations}, \code{emit\_property\_references}, \code{emit\_material\_chains}, \code{emit\_dkgm}, \code{emit\_relation\_axioms}); optional \code{metadata.yaml} loading and emission; non-built-in annotation-property declarations; optional PROV-O execution provenance construction; and final \code{ConversionResult} assembly. Unhandled exceptions after conversion begins are caught and converted into an \code{aborted} outcome with \diag{INTERNAL\_TRANSFORMATION\_FAILURE}. \Cref{tab:arch-modules} inventories all 22 modules.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Complete module inventory of \code{src/ontouml\_directkg/} at tag \code{v1.0.0} (22 modules, 3{,}983 total lines). Listing a module does not designate it as public API.}
+  \label{tab:arch-modules}
+  \footnotesize
+  \begin{tabularx}{0.98\textwidth}{@{}l r >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Module & Lines & Informative Responsibility \\
+    \midrule
+    \code{\_\_init\_\_.py} & 17 & Public Python API and \code{\_\_all\_\_} exports (9 symbols incl.\ \code{\_\_version\_\_}). \\
+    \code{\_\_main\_\_.py} & 5 & Module entry point (\code{python -m ontouml\_directkg}). \\
+    \code{annotations.py} & 139 & Source-authored textual annotations and language-tag handling. \\
+    \code{chains.py} & 192 & Material grounding chains and conflicting-constraint handling. \\
+    \code{classifiers.py} & 199 & Class identity allocation, declarations, annotations, and stereotype disjointness. \\
+    \code{cli.py} & 234 & Argument parsing, alias checks, console filtering, and exit codes \code{0}--\code{7}. \\
+    \code{conversion.py} & 316 & Conversion orchestration and \code{ConversionResult} construction. \\
+    \code{datatypes.py} & 38 & Primitive datatype recognition and registry lookup (\ruleid{DK-DAT-01--02/04--05}). \\
+    \code{delivery.py} & 110 & Explicit atomic artifact delivery, \code{DeliveryFailure}, and \code{DeliveryResult}. \\
+    \code{diagnostics.py} & 87 & Diagnostic collection, outcomes, and shared JSON export (\ruleid{DK-DIAG-04}). \\
+    \code{dkgm.py} & 43 & \dkgm{} delivery modes (\code{import}/\code{embed}/\code{none}, \ruleid{DK-GEN-04}). \\
+    \code{enumerations.py} & 96 & Enumeration literals, closure, and inequality (\ruleid{DK-CLS-10--11}). \\
+    \code{generalizations.py} & 444 & Class/relation generalizations, set constraints, and categorizer punning. \\
+    \code{identity.py} & 191 & IRI validation, normalization, ID escaping, and \code{ConfigurationError}. \\
+    \code{inverses.py} & 79 & Generated named inverse properties and identity handling (\ruleid{DK-INV}). \\
+    \code{metadata.py} & 84 & Explicit \code{metadata.yaml} parsing restricted to \ruleid{DK-GEN-09}'s 7 fields. \\
+    \code{multiplicity.py} & 133 & Attribute/end multiplicity parsing and cardinality restrictions. \\
+    \code{properties.py} & 340 & Classifier-owned attributes and property-inclusion references (\ruleid{DK-PROP-03}). \\
+    \code{provenance.py} & 118 & PROV-O execution provenance, 17 entity declarations, and SHA-256 digests. \\
+    \code{relation\_axioms.py} & 67 & Additional relation-specific axioms gated after constraint policies. \\
+    \code{relations.py} & 552 & Ordinary binary relations and transformation-time connector recognition. \\
+    \code{source.py} & 499 & Bounded VP-plugin \code{0.5.3} JSON ingestion, declaration identity, and lookup. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Python Public API}\label{subsec:arch-python-api}
+
+The public Python interface in \code{src/ontouml\_directkg/\_\_init\_\_.py} exports exactly \textbf{nine symbols} via \code{\_\_all\_\_}: \code{convert}, \code{ConversionResult}, \code{Diagnostic}, \code{DiagnosticsExportError}, \code{SourceLocation}, \code{ConfigurationError}, \code{DeliveryFailure}, \code{DeliveryResult}, and \code{\_\_version\_\_} (aliased to \code{provenance.SOFTWARE\_VERSION}, value \code{"1.0.0"}). All other modules and helper symbols remain internal. \Cref{lst:arch-convert-sig} shows the exact signature of \code{convert()} in \code{conversion.py}, enforcing keyword-only configuration options and a text-valued file-path contract (\code{str | os.PathLike[str]}; raw \code{bytes} are rejected with \code{ConfigurationError}).
+
+\begin{lstlisting}[language=python, caption={Public \code{convert()} signature in \code{src/ontouml\_directkg/conversion.py} (tag \code{v1.0.0}).}, label={lst:arch-convert-sig}, basicstyle=\ttfamily\scriptsize, frame=single, breaklines=true]
+def convert(
+    source: str | os.PathLike[str], *,
+    base_iri: str | None = None,
+    iri_strategy: str = "name",
+    input_policy: str = "tolerant",
+    stereotype_policy: str = "allow-custom",
+    language: str | None = None,
+    omit_identifiers: bool = False,
+    inverse_properties: str = "all",
+    no_stereotype_relation_naming: bool = False,
+    relation_labels: str = "source-only",
+    material_property_chains: str = "none",
+    provenance: str = "embedded",
+    metadata_file: str | os.PathLike[str] | None = None,
+    ontology_version_iri: str | None = None,
+    dkgm_vocabulary: str = "import",
+) -> ConversionResult: ...
+\end{lstlisting}
+
+\code{ConversionResult} is a dataclass carrying \code{ontology: Graph | None} (always \code{None} when \code{outcome == "aborted"}), \code{outcome: Outcome}, \code{diagnostics: tuple[Diagnostic, ...]}, \code{provenance: Graph | None}, and \code{provenance\_mode: str}. It provides four public methods: \code{to\_turtle() -> str}, \code{to\_provenance\_turtle() -> str}, \code{export\_diagnostics(destination) -> Path} (raising \code{DiagnosticsExportError} on I/O failure without mutating the result), and \code{deliver(destination)}. In \code{v1.0.0}, \code{ConversionResult.deliver(self, destination: str | os.PathLike)} omits an explicit return-type annotation in \code{conversion.py} (line~59), while returning a \code{DeliveryResult} instance at runtime via \code{delivery.deliver()}. Users inspecting static type stubs should note this missing annotation.
+
+The remaining exported types are lightweight immutable records and exceptions: \code{SourceLocation(path, identifier, element\_type)}, \code{Diagnostic(severity, code, message, effect, sources, generated\_iri)}, \code{DeliveryFailure(kind, destination, cause, old\_file\_not\_updated)} (with property \code{reason}), \code{DeliveryResult(conversion, ontology\_path, provenance\_path, failures)} (with property \code{successful}), \code{ConfigurationError} (raised before reading the source file for invalid options, bad IRIs, non-\code{metadata.yaml} metadata paths, or \code{C11} collisions with the \dkgm{} ontology IRI), and \code{DiagnosticsExportError} (subclass of \code{OSError}).
+
+\subsection{Command-Line Interface, Policies, and Exit Codes}\label{subsec:arch-cli}
+
+The console entry point \code{ontouml-directkg} (\code{cli.py}, invoking \code{build\_parser()} with \code{prog="ontouml-directkg"} and \code{allow\_abbrev=False}) wraps \code{convert()}, \code{deliver()}, and \code{export\_diagnostics()}. Excluding \flag{-h}/\flag{--help}, it accepts \textbf{1 positional argument} (\code{input}) and \textbf{18 optional flags}: 16 conversion/delivery flags (including required \flag{-o}/\flag{--output}), \flag{--version}, and the CLI-only presentation flag \flag{--console-level} (\code{info} default, \code{warning}, \code{error}). Complete flag-to-parameter parity mapping appears in \cref{app:quick-reference}.
+
+Two orthogonal policy controls govern fault handling (\ruleid{DK-DIAG-05}, \ruleid{DK-DIAG-06}):
+\begin{itemize}
+  \item \textbf{Input policy (\flag{--input-policy}):} \code{strict} aborts on unrecognized non-stereotype input information or structural errors; \code{tolerant} (default) warns on unrecognized information while aborting on structural errors; \code{best-effort} additionally attempts safe structural recovery (omitting only unrecoverable constructs). Fatal \diag{DUPLICATE\_SOURCE\_ID} errors abort under all three policies.
+  \item \textbf{Stereotype policy (\flag{--stereotype-policy}):} \code{require-known} requires recognized class/relation stereotypes; \code{allow-missing} permits absent stereotypes; \code{allow-custom} (default) additionally accepts unrecognized nonempty stereotype strings with a warning. Missing attribute/end stereotypes are always accepted. Policy rejection aborts independently of \flag{--input-policy}, whereas malformed stereotype values follow \flag{--input-policy}.
+\end{itemize}
+
+When \flag{--diagnostics-file} is requested, \code{cli.py} performs alias protection both at invocation time (walking symlinks and comparing resolved directory entries, including Windows extended-length paths) and immediately prior to report export (checking \code{samefile()} and resolved paths against the ontology and active sidecar), preventing the diagnostics report from overwriting delivered RDF artifacts. \Cref{tab:arch-exit-codes} documents all eight exit codes and their exact precedence.
+
+\begin{table}[htbp]
+  \centering
+  \caption{CLI exit codes and precedence rules implemented in \code{src/ontouml\_directkg/cli.py} (spec \S15 \autocite{spec:directkg-2026-12-14}).}
+  \label{tab:arch-exit-codes}
+  \footnotesize
+  \begin{tabularx}{0.98\textwidth}{@{}c >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Code & Meaning / Trigger Condition & Precedence Notes \\
+    \midrule
+    \code{0} & Outcome \code{completed}; requested delivery succeeds. & \code{INFO}/\code{WARNING} events alone never trigger nonzero exit. \\
+    \code{1} & Outcome \code{completed-with-errors}; requested delivery succeeds. & Eligible ontology output is still delivered. \\
+    \code{2} & Invalid CLI invocation or pre-conversion \code{ConfigurationError} (e.g., bad IRI, \code{C11}, metadata basename $\neq$ \code{metadata.yaml}, invocation-time report alias). & No conversion starts; no outcome or diagnostics report is produced. \\
+    \code{3} & Outcome \code{aborted} (policy abort, \diag{DUPLICATE\_SOURCE\_ID}, \diag{REQUIRED\_PROVENANCE}, or internal failure). & Overridden by \code{4} if \flag{--diagnostics-file} export fails. \\
+    \code{4} & Failure to serialize, create, or write requested \flag{--diagnostics-file} (incl.\ export-time aliasing). & Highest delivery precedence over \code{0}, \code{1}, \code{3}, \code{5}, \code{6}. Console-only errors never trigger \code{4}. \\
+    \code{5} & Provenance-sidecar delivery failure after main ontology write succeeded. & Overridden by \code{4} and \code{6}; supersedes \code{0} and \code{1}. \\
+    \code{6} & Main ontology delivery failure before main write completed. & Overridden by \code{4}; supersedes \code{0}, \code{1}, and \code{5}. \\
+    \code{7} & Residual fallback exclusively for reportable unexpected runtime failures unclassifiable under \code{0}--\code{6}. & Excludes console-only failures; introduces no fourth outcome. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Diagnostic Model and Shared JSON Contract}\label{subsec:arch-diagnostics}
+
+Every conversion yields exactly one outcome---\code{completed}, \code{completed-with-errors}, or \code{aborted}---and an ordered tuple of diagnostic events, each carrying severity \code{INFO}, \code{WARNING}, or \code{ERROR}. Console threshold filtering (\flag{--console-level}) affects \code{stderr} display only; collected diagnostics and exported JSON reports always retain every produced event. Normatively, the \ruleid{DK-DIAG-01}--\ruleid{DK-DIAG-19} family (19 rules in \cref{sec:transformation-mapping,app:quick-reference}) covers established errors, questionable inputs, failed relations, diagnostic format/delivery, input and stereotype policies, material-chain notices and omissions, cardinality normalization and partial recovery, empty generalization sets, enumeration handling, \code{INFO} annotations for singleton completeness/abstractness/derivedness/extensionality/ordering, and unresolved language assignments \autocite{spec:directkg-2026-12-14}.
+
+Under \ruleid{DK-DIAG-04}, both CLI \flag{--diagnostics-file} and Python \code{ConversionResult.export\_diagnostics()} delegate to \code{diagnostics.export\_report()}, emitting a UTF-8 JSON object with \code{outcome} and \code{diagnostics}. Each diagnostic entry requires six members: \code{severity}, \code{code} (nonempty string), \code{message}, \code{effect}, \code{sources} (array, \code{[]} if absent), and \code{generated\_iri} (string or \code{null}). Each source-location object requires \code{path}, \code{identifier} (string or \code{null}), and \code{element\_type} (string or \code{null}). No \code{schema\_version} member is required. Only the \textbf{eight identifier strings} listed in \cref{tab:arch-diag-core} carry a normative \code{v1.0.0} stability guarantee; all other diagnostic codes remain implementation-defined.
+
+\begin{table}[htbp]
+  \centering
+  \caption{The eight-code stable first-release diagnostic core defined by \ruleid{DK-DIAG-04} \autocite{spec:directkg-2026-12-14}.}
+  \label{tab:arch-diag-core}
+  \footnotesize
+  \begin{tabularx}{0.98\textwidth}{@{}l >{\raggedright\arraybackslash}X l@{}}
+    \toprule
+    Stable Code & Condition Meaning & Primary Rule(s) \\
+    \midrule
+    \diag{PLACEHOLDER\_BASE} & No base IRI supplied; placeholder \code{https://example.org/directkg\#} used. & \ruleid{DK-IRI-01} \\
+    \diag{UNPROCESSABLE\_DOCUMENT} & Cannot read/parse source JSON or unsupported root structure. & \S3.2, \ruleid{DK-DIAG-05} \\
+    \diag{DUPLICATE\_SOURCE\_ID} & Distinct declarations share an ID within \S3.4 scope (always fatal). & \S3.4, \ruleid{DK-DIAG-05} \\
+    \diag{UNKNOWN\_INFORMATION} & Unrecognized non-stereotype input information (excl.\ intentional omissions). & \ruleid{DK-DIAG-05} \\
+    \diag{REQUIRED\_PROVENANCE} & Cannot construct required transformation provenance (aborts delivery). & \ruleid{DK-GEN-10} \\
+    \diag{INTERNAL\_TRANSFORMATION\_FAILURE} & Reportable unexpected internal error from conversion start to result build. & \ruleid{DK-DIAG-05} \\
+    \diag{ONTOLOGY\_DELIVERY} & Post-conversion main-ontology delivery failure before write completes. & \ruleid{DK-DIAG-04} \\
+    \diag{SIDECAR\_DELIVERY} & Post-ontology provenance-sidecar delivery failure after main write succeeds. & \ruleid{DK-GEN-10} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{PROV-O Execution Provenance and Delivery Boundary}\label{subsec:arch-provenance}
+
+Execution provenance (\ruleid{DK-GEN-10}, \code{src/ontouml\_directkg/provenance.py}) is distinct from descriptive ontology metadata loaded from an explicit \code{metadata.yaml} file (\ruleid{DK-GEN-09}, \code{metadata.py}), which is restricted to exactly seven fields: \curie{dcterms:title}, \curie{mod:acronym}, \curie{dcterms:contributor}, \curie{dcat:keyword}, \curie{dcterms:source}, \curie{dcat:landingPage}, and \curie{dcterms:license}. Provenance supports three modes via \flag{--provenance}: \code{embedded} (default; triples added to the generated ontology), \code{sidecar} (separate \code{<output-stem>.provenance.ttl} graph linked to the serialized ontology), and \code{none}.
+
+Using PROV-O \autocite{std:prov-o}, SPDX~2.3 \autocite{std:spdx}, DCMI Terms \autocite{std:dcmi-terms}, and Schema.org IRIs, \code{provenance.py} records a fresh activity IRI (\code{urn:uuid:<uuid4>}), software agent \url{https://github.com/pedropaulofb/ontouml-directkg} (\curie{schema:name} \code{"OntoUML DirectKG"}, \curie{schema:softwareVersion} \code{"1.0.0"}), UTC \curie{prov:endedAtTime} (\curie{xsd:dateTime}), a sorted YAML snapshot of effective conversion settings (\code{yaml.safe\_dump(..., sort\_keys=True)}), and exact-byte SHA-256 checksums (\curie{spdx:Checksum}, \curie{spdx:algorithm} \curie{spdx:checksumAlgorithm\_sha256}, \curie{spdx:checksumValue} typed \curie{xsd:hexBinary}) for the input JSON, optional \code{metadata.yaml}, and (in sidecar mode) the serialized ontology bytes. Crucially, \textbf{\curie{prov:atLocation} is never emitted} (implementing Issue~\#54 so local filesystem paths do not leak into published provenance graphs), and only the bare output filename (\code{destination.name}) is recorded via \curie{schema:name} in sidecar mode.
+
+To support clean OWL~2~DL closure without undeclared-entity warnings, \code{\_declare\_used\_entities()} emits explicit OWL declarations for every registered provenance vocabulary term actually used (unless incompatible typing already exists in the receiving graph). Notably, \code{provenance.py} emits \textbf{zero \curie{owl:AnnotationProperty} declarations}. Instead, in \code{sidecar} mode it emits exactly \textbf{17 OWL entity declarations} (5 \curie{owl:Class} + 6 \curie{owl:ObjectProperty} + 6 \curie{owl:DatatypeProperty}), as enumerated in \cref{tab:arch-prov-decls}. In \code{embedded} mode, \curie{dcterms:isFormatOf} is not emitted by \code{construct\_provenance()} itself, yielding 16 declarations unless that predicate is otherwise present in the ontology graph.
+
+\begin{table}[htbp]
+  \centering
+  \caption{The 17 OWL entity declarations emitted by \code{provenance.py} in \code{sidecar} mode (zero \curie{owl:AnnotationProperty} declarations). In \code{embedded} mode, \curie{dcterms:isFormatOf} is omitted unless otherwise used (16 declarations).}
+  \label{tab:arch-prov-decls}
+  \footnotesize
+  \begin{tabularx}{0.98\textwidth}{@{}l c >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    OWL Declaration Type & Count & Declared Terms \\
+    \midrule
+    \curie{owl:Class} & 5 & \curie{prov:Activity}, \curie{prov:Entity}, \curie{prov:SoftwareAgent}, \curie{schema:SoftwareApplication}, \curie{spdx:Checksum} \\
+    \curie{owl:ObjectProperty} & 6 & \curie{prov:used}, \curie{prov:wasAssociatedWith}, \curie{prov:wasGeneratedBy}, \curie{spdx:checksum}, \curie{spdx:algorithm}, \curie{dcterms:isFormatOf} \\
+    \curie{owl:DatatypeProperty} & 6 & \curie{prov:endedAtTime}, \curie{prov:value}, \curie{schema:name}, \curie{schema:softwareVersion}, \curie{dcterms:format}, \curie{spdx:checksumValue} \\
+    \midrule
+    \textbf{Total (\code{sidecar})} & \textbf{17} & \textit{0 \curie{owl:AnnotationProperty}; 0 \curie{prov:atLocation}} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Explicit atomic delivery boundary.}
+Artifact writing in \code{delivery.py} is strictly decoupled from \code{convert()}. First, \code{deliver()} serializes the ontology to UTF-8 Turtle bytes in memory; in \code{sidecar} mode it then invokes \code{output\_provenance()} over those exact bytes to compute the output SHA-256 digest (if sidecar provenance construction fails here, the result is converted to \code{aborted} with \diag{REQUIRED\_PROVENANCE} before any file is touched). Writes occur through \code{\_write\_artifact()}, which creates a temporary file (\code{.directkg-*}) in the destination directory, writes the complete byte payload, and swaps it into place via \code{os.replace()}, cleaning up the temporary file on error. A main-ontology delivery failure emits \diag{ONTOLOGY\_DELIVERY} without writing the sidecar; a post-ontology sidecar failure emits \diag{SIDECAR\_DELIVERY} without reverting the already-written ontology or altering the transformation outcome.
+
+\subsection{Packaging, Documentation, W3ID Redirects, and CI Infrastructure}\label{subsec:arch-infra}
+
+\paragraph{Packaging and dependencies.}
+\code{pyproject.toml} defines distribution \code{ontouml-directkg} \code{1.0.0} (Apache-2.0, build backend \code{setuptools>=77}, classifier \code{Development Status :: 5 - Production/Stable}), requiring \code{Python >=3.12} (classified for 3.12, 3.13, and 3.14) and exactly two pinned runtime dependencies: \code{rdflib==7.6.0} and \code{PyYAML==6.0.4}. It exposes the console script \code{ontouml-directkg = "ontouml\_directkg.cli:main"}. Release \code{v1.0.0} was published on GitHub Releases and PyPI on 2026-12-15 (wheel \code{ontouml\_directkg-1.0.0-py3-none-any.whl}, 70{,}420 bytes; sdist \code{ontouml\_directkg-1.0.0.tar.gz}, 63{,}053 bytes; exact SHA-256 digests and Zenodo DOIs in \cref{app:provenance-licenses}).
+
+\paragraph{Documentation site and publication structure.}
+Public documentation is configured by \code{zensical.toml} using \textbf{Zensical} with \code{mkdocstrings} (Python handler pointing to \code{paths = ["src"]}, \code{show\_signature\_annotations = true}) and automated link/anchor validation. Both the documentation pages and \dkgm{}'s \code{vocabulary/latest/} and \code{vocabulary/versioned/} artifacts are staged together into a single GitHub Pages artifact, preventing independent publishers from overwriting one another. Note that at tag \code{v1.0.0}, \code{documentation-structure.md} \autocite{spec:directkg-docstruct} still referenced the 2026-12-08 specification baseline rather than 2026-12-14; this minor documentation drift was reconciled post-release in PR~\#74 (Issue~\#56).
+
+\paragraph{W3ID persistent-identifier redirect families.}
+\Cref{tab:arch-w3id} summarizes the \textbf{15 W3ID redirect-rule families} documented in \code{documentation/site/reference/persistent-identifiers.md} (mirroring external authority \code{perma-id/w3id.org/ids/directkg/.htaccess}). These describe \emph{configured} HTTP redirect rules only; live HTTP resolution was not executed during this report's evidence audit.
+
+\begin{table}[htbp]
+  \centering
+  \caption{The 15 configured W3ID redirect-rule families under \url{https://w3id.org/directkg} (\code{SITE} = \url{https://pedropaulofb.github.io/ontouml-directkg}, \code{REPO} = \url{https://github.com/pedropaulofb/ontouml-directkg}).}
+  \label{tab:arch-w3id}
+  \scriptsize
+  \begin{tabularx}{0.98\textwidth}{@{}l >{\raggedright\arraybackslash}X c >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    PID Path / Pattern & Configured Target & HTTP & Qualification \\
+    \midrule
+    \multicolumn{4}{@{}l}{\textit{Project and distribution (7 families)}} \\
+    \code{/} & \code{SITE/} & 302 & Project PID (matches \code{CITATION.cff}) \\
+    \code{/docs} & \code{SITE/} & 302 & Documentation site entry point \\
+    \code{/git} & \code{REPO} & 302 & Source repository \\
+    \code{/issues} & \code{REPO/issues} & 302 & Issue tracker \\
+    \code{/pypi} & \url{https://pypi.org/project/ontouml-directkg/} & 302 & PyPI package page \\
+    \code{/releases/latest} & \code{REPO/releases/latest} & 302 & Mutable latest GitHub release \\
+    \code{/releases/vX.Y.Z} & \code{REPO/releases/tag/vX.Y.Z} & 302 & Version-specific tag (\code{v} prefix) \\
+    \addlinespace
+    \multicolumn{4}{@{}l}{\textit{Vocabulary and representation (8 families; no \code{v} prefix on \code{X.Y.Z})}} \\
+    \code{/vocab/dkgm} & \code{SITE/vocabulary/latest/\{index.html,dkgm-vocabulary.ttl\}} & 303 & Substring match on \code{text/turtle} \\
+    \code{/vocab/dkgm/ttl} & \code{SITE/vocabulary/latest/dkgm-vocabulary.ttl} & 302 & Explicit current Turtle route \\
+    \code{/vocab/dkgm/docs} & \code{SITE/vocabulary/latest/index.html} & 302 & Explicit current HTML route \\
+    \code{/vocab/dkgm/spec} & \code{SITE/vocabulary/latest/index.html} & 302 & HTML documentation alias \\
+    \code{/vocab/dkgm/X.Y.Z} & \code{SITE/vocabulary/versioned/dkgm-vocabulary-vX.Y.Z.\{html,ttl\}} & 303 & Substring match on \code{text/turtle} \\
+    \code{/vocab/dkgm/X.Y.Z/ttl} & \code{SITE/vocabulary/versioned/dkgm-vocabulary-vX.Y.Z.ttl} & 302 & Versioned Turtle route \\
+    \code{/vocab/dkgm/X.Y.Z/docs} & \code{SITE/vocabulary/versioned/dkgm-vocabulary-vX.Y.Z.html} & 302 & Versioned HTML route \\
+    \code{/vocab/dkgm/X.Y.Z/spec} & \code{SITE/vocabulary/versioned/dkgm-vocabulary-vX.Y.Z.html} & 302 & Versioned HTML alias \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Release and CI infrastructure.}
+Automated GitHub Actions workflows at \code{v1.0.0} cover five areas: (i) the cross-platform Python compatibility matrix (\code{ubuntu-24.04}, \code{windows-2025}, and \code{macos-15} ARM64 across Python~3.12--3.14), (ii) isolated release-tooling tests (\code{test\_release\_metadata.py}, \code{test\_release\_publish.py}, and \code{test\_release\_verify.py}), (iii) \dkgm{} vocabulary validation and combined GitHub Pages publication, (iv) coordinated PyPI and GitHub Release publishing, and (v) CodeQL static analysis. Verified \code{v1.0.0} execution outcomes and test totals are presented in \cref{sec:evaluation}. Post-release, PR~\#78 (Issue~\#76, merged 2026-12-19) refined the Python compatibility workflow triggers without altering the \code{v1.0.0} software or baseline tests.

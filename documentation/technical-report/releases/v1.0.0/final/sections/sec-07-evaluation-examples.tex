@@ -1,0 +1,306 @@
+\section{Verification, Worked Examples, and Empirical Evaluation}\label{sec:evaluation}
+
+Evaluating a conceptual-model-to-ontology transformer requires separating what the software suite checks internally, what representative real-world models exercise empirically, and what remains outside the evidence base. Accordingly, this section organizes existing evidence for \directkg{} \code{v1.0.0} (source commit \sha{2ad9933b9cbd98e1e5c520d62635aa41bdf39bc5} \autocite{sw:directkg-v1.0.0}) into three distinct tiers:
+\begin{enumerate}
+  \item \textbf{Descriptive software verification} (\cref{subsec:eval-ci,subsec:eval-worked}): automated unit/integration and release-tooling tests, the GitHub Actions cross-platform compatibility matrix, and two first-party worked examples.
+  \item \textbf{Bounded real-world empirical evaluation} (\cref{subsec:eval-realworld,subsec:eval-revalidation}): the D05 four-model, nine-run OntoUML/UFO Catalog case study \autocite{ev:issue36-evaluation,lit:ontouml-models,lit:barcelos2022catalog}, post-release revalidation using the unmodified published PyPI \code{1.0.0} wheel \autocite{ev:pr72-revalidation}, and OWL API 4.5.29 \code{OWL2DLProfile} checks over \dkgm{} \code{0.1.4} and \code{0.1.5} \autocite{vocab:dkgm-0.1.4,vocab:dkgm-0.1.5}.
+  \item \textbf{Out-of-scope comparative benchmarks:} no new head-to-head empirical benchmarks against gUFO \autocite{lit:gufo}, \code{ontouml-js}, or earlier OntoUML-to-OWL/SWRL tools were executed. Conceptual positioning is confined to \cref{sec:background}.
+\end{enumerate}
+
+Throughout this section, we maintain a strict provenance boundary between artifacts captured at the pinned \code{v1.0.0} Git tag—where checked-in \code{examples/} still reflected pre-release \code{0.0.0.dev1} runs and \dkgm{} \code{0.1.4} \autocite{vocab:dkgm-0.1.4}—and post-release revalidation artifacts generated after the tag under PR~\#72 (commit \sha{a2b08d3753dfb975792687c2c454fd69f3bd4075}, Issue~\#57) using the unchanged published \code{1.0.0} wheel and \dkgm{} \code{0.1.5} \autocite{vocab:dkgm-0.1.5,ev:pr72-revalidation}. Inspection of \code{git diff --stat v1.0.0..4b4efe11} confirms zero modifications to \code{src/}, \code{vocabulary/}, \code{CITATION.cff}, \code{pyproject.toml}, \code{LICENSE}, \code{transformation-specification.md}, or \code{open-design-issues.md} between the tag and the post-release documentation head. All findings are derived from archived logs, JSON inventories, CSV matrices, and repository records; no independent re-execution of the test suite, converter wheel, or profile checker was performed for this report.
+
+\subsection{Software Test Suite and \code{v1.0.0} CI Compatibility Matrix}\label{subsec:eval-ci}
+
+Automated verification of the \code{v1.0.0} source tree executed in GitHub Actions against commit \sha{2ad9933b9cbd98e1e5c520d62635aa41bdf39bc5} \autocite{sw:directkg-v1.0.0}. The primary compatibility workflow (run \code{49650392950}) exercised the installed package (\code{ontouml-directkg 1.0.0}, \code{rdflib 7.6.0}, \code{PyYAML 6.0.4}, \code{pytest 9.1.1}) using \code{python -m pytest --rootdir=. -q tests --tb=short} across nine runner-and-interpreter combinations: three operating systems (Ubuntu~24.04 x64, Windows~Server~2025 x64, and macOS~15 ARM64) crossed with Python~3.12, 3.13, and 3.14.
+
+\Cref{tab:eval-ci-matrix} summarizes all nine matrix jobs. Every job completed successfully with identical counts: \textbf{10,464 passed, 444 skipped, and 2 warnings} (94,176 passing test executions across the matrix). The 444 skipped items are the intentionally isolated release-tooling tests executed in a separate workflow. Across all nine jobs, the two warnings were identical \code{UserWarning} messages originating from RDFlib's \code{XSD} namespace lookup in \code{tests/transformation/test\_attributes\_datatypes.py:216} (reporting that \code{anySimpleType} and \code{anyAtomicType} are not defined in RDFlib's \code{XSD} module). Two macOS jobs (Python~3.13 and 3.14) started later (\code{21:43:54Z}) following a targeted retry after runner-availability cancellation.
+
+\begin{table}[tbp]
+\centering
+\caption{GitHub Actions Python compatibility matrix (run \code{49650392950}) for \directkg{} \code{v1.0.0} (\sha{2ad9933b}). Every job executed \code{10,464} passed, \code{444} skipped, and \code{2} RDFlib \code{XSD} warnings. Evidence: GitHub Actions logs retrieved \code{2026-12-20}.}
+\label{tab:eval-ci-matrix}
+\footnotesize
+\begin{tabular}{@{}llccrr@{}}
+\toprule
+Runner / OS & Python & Status & Start--End (UTC, 2026-12-15) & Duration (s) & Result \\
+\midrule
+\code{ubuntu-24.04} (x64) & 3.12 & Pass & 21:21:22--21:29:08 & 448.81 & 10,464 / 444 / 2 \\
+\code{ubuntu-24.04} (x64) & 3.13 & Pass & 21:21:22--21:27:38 & 362.79 & 10,464 / 444 / 2 \\
+\code{ubuntu-24.04} (x64) & 3.14 & Pass & 21:21:22--21:28:01 & 379.62 & 10,464 / 444 / 2 \\
+\code{windows-2025} (x64) & 3.12 & Pass & 21:21:22--21:43:33 & 1,296.38 & 10,464 / 444 / 2 \\
+\code{windows-2025} (x64) & 3.13 & Pass & 21:21:22--21:32:36 & 641.09 & 10,464 / 444 / 2 \\
+\code{windows-2025} (x64) & 3.14 & Pass & 21:21:22--21:34:12 & 732.60 & 10,464 / 444 / 2 \\
+\code{macos-15} (ARM64)   & 3.12 & Pass & 21:21:23--21:31:31 & 590.79 & 10,464 / 444 / 2 \\
+\code{macos-15} (ARM64)   & 3.13 & Pass & 21:43:54--21:50:06 & 354.70 & 10,464 / 444 / 2 \\
+\code{macos-15} (ARM64)   & 3.14 & Pass & 21:43:54--21:49:40 & 329.71 & 10,464 / 444 / 2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Separately, the \emph{Release tooling tests} workflow (run \code{49650392979}) passed all \textbf{444} isolated tests with zero failures, errors, or skips (\code{test\_release\_metadata.py}: 111; \code{test\_release\_publish.py}: 196; \code{test\_release\_verify.py -k 'not e2e'}: 136; \code{test\_release\_verify.py -k 'e2e'}: 1). Combining the disjoint converter/CLI and release-tooling suites yields exactly \textbf{10,908 distinct tests} at \code{v1.0.0}. This reconciles earlier chronological snapshots preserved in \code{tests/coverage.md}, which list \code{10,727} tests at the Issue~\#54 baseline and \code{10,897} tests (\code{10,464} converter/CLI plus \code{433} release-tooling) at Issue~\#67; the addition of 11 release-metadata tests during Issue~\#16 (\code{100} to \code{111}) accounts for the exact difference to \code{10,908}.
+
+Four additional release-gate workflows succeeded on the \code{v1.0.0} commit: \emph{Validate and publish DirectKG vocabulary} (run \code{49650392980}, 5/5 jobs), \emph{Publish software release} (run \code{49656329543}, 4/4 applicable jobs, with \code{stage-recovery-bundle} skipped as unneeded), \emph{CodeQL} static analysis (run \code{49650390411}), and prerequisite publication/PID verification of \dkgm{} \code{0.1.5} (run \code{49526700398}) \autocite{vocab:dkgm-0.1.5}. Pre-tag candidate runs \code{49549166140} (9/9 matrix jobs) and \code{49549176320} (444 release-tooling tests) also succeeded. As descriptive software verification, these CI results confirm regression stability and cross-platform execution for tested scenarios only; they do not establish general semantic validity or OWL profile conformance for arbitrary models.
+
+\subsection{First-Party Worked Examples}\label{subsec:eval-worked}
+
+Two compact, first-party Apache-2.0 fixtures serve as runnable controls alongside the real-world evaluation (Runs~1 and~2 in \cref{tab:eval-11runs}).
+
+\paragraph{Introductory classes-and-attributes control.}
+The getting-started fixture (\code{classes-and-attributes.json}, 2,781~bytes) is executed with \flag{--iri-strategy id}, \flag{--language pt-BR}, and \flag{--provenance none} against base IRI \code{https://example.org/directkg-example\#}. It exits with code~\code{0} (\code{completed}), producing a \textbf{20-triple} Turtle ontology containing two \curie{owl:Class} declarations (Portuguese labels \emph{Opera\c{c}\~{a}o} and \emph{Recibo}) linked by pairwise \curie{owl:disjointWith}, two \curie{owl:DatatypeProperty} attributes sharing the label \emph{valor} with distinct owner-based IRIs, an \curie{owl:imports} declaration for \dkgm{}, and \code{0/0/2} (\code{ERROR}/\code{WARNING}/\code{INFO}) diagnostics. An independent Python API execution produced an RDF-isomorphic 20-triple graph and identical diagnostic events \autocite{ev:pr72-revalidation}. All 10 illustration triples shown in the documentation excerpt appear in the full ontology.
+
+\paragraph{Ordinary binary-relation control (Issue~\#27).}
+The binary-relation fixture (\code{documentation/verification/binary-relation-example/input.json}, 2,636~bytes) exercises default name-based IRIs, named inverse generation, and qualified object cardinalities with \flag{--provenance none} \autocite{ev:issue27-binary}. It exits with code~\code{0} (\code{completed}), emitting a \textbf{39-triple} ontology with two qualified object restrictions (\curie{owl:minQualifiedCardinality} and \curie{owl:maxQualifiedCardinality}), a local \curie{dcterms:identifier} annotation-property declaration, and three \code{INFO} diagnostics (\diag{ABSTRACTNESS\_ANNOTATION}). \Cref{lst:eval-binary-ttl,lst:eval-binary-diag} reproduce the complete verified Turtle output and an excerpt of its JSON diagnostic report. Compared against the original Issue~\#27 capture (36~triples, commit \sha{91685790}), reversing the two object-cardinality qualifiers and removing the local \curie{dcterms:identifier} declaration recovers an isomorphic graph with identical diagnostics \autocite{ev:pr72-revalidation}.
+
+\begin{lstlisting}[language=turtle,basicstyle=\scriptsize\ttfamily,breaklines=true,frame=single,caption={Complete verified RDF 1.1 Turtle output (39 triples) for the first-party binary-relation control example (Apache-2.0, post-release v1.0.0 wheel).},label={lst:eval-binary-ttl}]
+@prefix : <https://example.org/employment#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+dcterms:identifier a owl:AnnotationProperty .
+
+<https://example.org/employment> a owl:Ontology ;
+    rdfs:label "Employment Model" ;
+    owl:imports <https://w3id.org/directkg/vocab/dkgm> .
+
+:employee a owl:ObjectProperty ;
+    rdfs:label "employee" ; dcterms:identifier "end_employee" ;
+    rdfs:domain :Organization ; rdfs:range :Person ;
+    owl:inverseOf :worksFor .
+
+:worksFor a owl:ObjectProperty ;
+    rdfs:label "worksFor" ; dcterms:identifier "end_employer" ;
+    rdfs:comment "OntoUML relation isAbstract: false."@en,
+        "OntoUML relation isDerived: false."@en,
+        "OntoUML source association end isDerived: false."@en,
+        "OntoUML target association end isDerived: false."@en ;
+    rdfs:domain :Person ; rdfs:range :Organization .
+
+:Organization a owl:Class ;
+    rdfs:label "Organization" ; dcterms:identifier "cls_organization" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Person ; owl:onProperty :employee ] .
+
+:Person a owl:Class ;
+    rdfs:label "Person" ; dcterms:identifier "cls_person" ;
+    rdfs:comment "OntoUML class isAbstract: false."@en,
+        "OntoUML class isDerived: false."@en ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass :Organization ; owl:onProperty :worksFor ] .
+\end{lstlisting}
+
+\begin{lstlisting}[language=json,basicstyle=\scriptsize\ttfamily,breaklines=true,frame=single,caption={First event of the verified JSON diagnostics report (3 INFO events total) for the binary-relation control (lines 1--18 of diagnostics.json).},label={lst:eval-binary-diag}]
+{
+  "outcome": "completed",
+  "diagnostics": [
+    {
+      "severity": "INFO",
+      "code": "ABSTRACTNESS_ANNOTATION",
+      "message": "Explicit isAbstract=false is preserved as an annotation; its meaning is not additionally enforced through OWL logical constraints.",
+      "effect": "Class and annotation retained.",
+      "sources": [
+        { "path": "$.model.contents[0]", "identifier": "cls_person",
+          "element_type": "Class" }
+      ],
+      "generated_iri": null
+    }
+  ]
+}
+\end{lstlisting}
+
+\subsection{Bounded Real-World Four-Model Case Study}\label{subsec:eval-realworld}
+
+The real-world empirical evaluation originates in Issue~\#36 (methodology \code{D05} \autocite{ev:issue36-evaluation}) and addresses five bounded evaluation questions: \textbf{EQ1} (coverage across 131 D05 specification/diagnostic cases), \textbf{EQ2} (policy-driven abort and recovery on naturally occurring defects), \textbf{EQ3} (fidelity of graphs, qualified/unqualified cardinality restrictions, \curie{dcterms:description} migrations, and PROV-O sidecars), \textbf{EQ4} (OWL~2~DL profile behavior across \dkgm{} versions), and \textbf{EQ5} (repeatability across independent executions).
+
+\paragraph{Historical capture lineage.}
+Prior to \code{v1.0.0}, the same model suite underwent four documented development captures before the post-release \code{v1.0.0} wheel run:
+\begin{itemize}
+  \item \emph{Pre-\#54 capture} (\sha{031ad878}, \code{0.0.0.dev1}, \code{2026-12-08}): detected \textbf{11 \curie{prov:atLocation} triples} across five provenance sidecars (two on each of four runs, three on ROSE), motivating Issue~\#54 to suppress local filesystem paths. Those sidecars were never published.
+  \item \emph{Post-\#54 baseline at \code{v1.0.0} tag} (\sha{5469810e} / \sha{f29af98b}, \code{0.0.0.dev1}): eliminated all 11 \curie{prov:atLocation} triples; emitted domain graphs of 2,097, 2,868, 972, 4,342, and 4,342 triples; resolved \dkgm{} to \code{0.1.4}.
+  \item \emph{Pre-\#67 and post-\#67 refreshes} (\sha{b7e298e4} / \sha{4567ccd6}, \code{0.0.0.dev1}, \code{2026-12-14}): incorporated qualified object cardinalities (\#59), \curie{dcterms:description} (\#60), local annotation and 17 provenance declarations (\#58), and qualified data cardinalities (\#67), yielding 2,181, 2,973, 1,005$\to$1,031, 4,493$\to$4,497, and 4,493$\to$4,497 triples while still referencing \dkgm{} \code{0.1.4}.
+  \item \emph{Post-release \code{v1.0.0} wheel revalidation} (PR~\#72, \sha{a2b08d37}, \code{2026-12-17}): reproduced RDF-isomorphic domain graphs and byte-identical JSON diagnostics relative to post-\#67 across all 11 runs using the published PyPI \code{1.0.0} wheel, resolving \dkgm{} to \code{0.1.5} \autocite{ev:pr72-revalidation}.
+\end{itemize}
+
+\paragraph{D05 model selection methodology and corpus.}
+In \code{evaluation-record.md} \autocite{ev:issue36-evaluation}, a minimum-set optimizer evaluated three candidate pools against 131 D05 transformation and diagnostic cases:
+\begin{itemize}
+  \item \emph{Initial baseline (\code{confirmed}, superseded):} 6 eligible models yielded 64/131 static potential cases across 5 selected models (10 runs).
+  \item \emph{Approved final plan (\code{including\_both\_health\_ri\_extracts}):} 8 eligible models yielded \textbf{81/131 static potential cases} (+17 gain) using \textbf{4 selected models and 9 runs} (4 baseline plus 5 supplementary). Four dominated eligible models (\code{duarte2023dblp}, \code{jochumsson2026hazard}, \code{oliveira2026mortgage}, and \code{silva2026affective-learning}) contributed zero additional unique cases beyond the selected four.
+  \item \emph{Counterfactual pool (\code{including\_all\_five\_targets}, excluded):} 11 models reached 96/131 static potential (+32 gain; 7 selected, 14 runs), but three candidates—\code{lindeberg2022simple-ontorights}, \code{pinheiro2024api}, and \code{cheng2026rojm}—carried unresolved licensing or completeness holds and were strictly excluded.
+\end{itemize}
+
+\Cref{tab:eval-corpus} profiles the four selected OntoUML/UFO Catalog models. Author-overlap and pre-existing extract adaptation threats are analyzed in \cref{sec:limitations}, and complete license notices appear in \cref{app:provenance-licenses}.
+
+\begin{table}[tbp]
+\centering
+\caption{Selected OntoUML/UFO Catalog models in the D05 evaluation (\code{ev:issue36-evaluation}), source sizes from \code{examples/*/README.md}, and licenses.}
+\label{tab:eval-corpus}
+\small
+\begin{tabularx}{\textwidth}{@{}lXcl@{}}
+\toprule
+Model (Citation) & Key Source Dimensions (Classes / Rel. / Prop. / Gen. / GS / Pkg. / Diag.) & Runs & License \\
+\midrule
+ResiliOnt \autocite{model:barcelos2024resiliont} & 56 / 80 / 160 / 81 / 18 / 10 / 32; 1 \code{null} gen-set, 10 \stereo{formal} rels. & 3 & Apache-2.0 \\
+ROSE \autocite{model:oliveira2022rose} & 63 / 86 / 172 / 23 / 8 / 4 / 7; \code{2...*} end, missing stereotypes, \code{metadata.yaml}. & 3 & MIT \\
+Person Birth \autocite{model:barcelos2026hrio-person-birth} & 20 (incl.\ \code{int}, \code{string}) / 12 / 59 / 9 / 3 / 5 / 6; 12-literal \code{Month} enum \autocite{data:hrio-zenodo}. & 1 & CC BY 4.0 \\
+Sex \& Gender \autocite{model:barcelos2026hrio-sex-gender} & 151 (149 \curie{owl:Class}) / 85 / 178 / 293 / 81 / 14 / 45; 47 punned classes, 7 \stereo{instantiation} \autocite{data:hrio-zenodo}. & 2 & CC BY 4.0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Aggregate execution metrics (all 11 runs).}
+\Cref{tab:eval-11runs} consolidates the verified post-release \code{v1.0.0} wheel metrics across the 2 controls and 9 real-world configurations (\code{artifact-inventory.json} \autocite{ev:pr72-revalidation}). Across all 11 configurations:
+\begin{itemize}
+  \item \textbf{Outcomes and exit codes:} 5 \code{completed} (exit~\code{0}), 2 \code{completed-with-errors} (exit~\code{1}), and 4 \code{aborted} (exit~\code{3}, delivering JSON diagnostics only and no ontology or sidecar).
+  \item \textbf{Cardinality witnesses (\code{cardinality-witnesses.csv}, 552 rows):} \textbf{512} qualified object restrictions (\curie{owl:onClass}), \textbf{34} qualified data restrictions (\curie{owl:onDataRange}: 26 in Person Birth, 4 in each Sex and Gender graph), and \textbf{6} unqualified data restrictions (\curie{owl:cardinality} on 3 \code{propertyType: null} attributes appearing in both Sex and Gender runs: \code{8KBbHJmAUygeKymZ}, \code{GyDpKTmGAqAEHBv.}, and \code{NOglWTmAUygefi9q}). By predicate: 227 \curie{owl:minQualifiedCardinality}, 49 \curie{owl:maxQualifiedCardinality}, 270 \curie{owl:qualifiedCardinality}, and 6 \curie{owl:cardinality}. By numeric bound: 545 bound~\code{1}, 3 bound~\code{2}, and 4 bound~\code{3}.
+  \item \textbf{Source descriptions:} Exactly \textbf{316} \curie{dcterms:description} triples matching source text (18 in Person Birth and 149 in each Sex and Gender run).
+  \item \textbf{Provenance sidecars (5 delivered files):} Every sidecar contains exactly \textbf{17 OWL entity declarations} (5 \curie{owl:Class}, 6 \curie{owl:ObjectProperty}, 6 \curie{owl:DatatypeProperty}), \curie{schema:softwareVersion} \code{"1.0.0"}, and \textbf{0 \curie{prov:atLocation} triples}, verifying \textbf{11 exact-byte SHA-256 assertions} (5 input JSONs, ROSE \code{metadata.yaml}, and 5 delivered \code{ontology.ttl} files; excerpt in \cref{lst:eval-prov-excerpt} \autocite{model:barcelos2026hrio-person-birth,ev:pr72-revalidation}).
+\end{itemize}
+
+\begin{table}[tbp]
+\centering
+\caption{Programmatically verified post-release \code{v1.0.0} wheel revalidation metrics across all 11 configurations (2 controls + 9 real-world runs; \code{artifact-inventory.json} \autocite{ev:pr72-revalidation}). Key non-default flags omit common \flag{--base-iri}, \flag{--output}, and \flag{--diagnostics-file}. Abbreviations: E/W/I = \code{ERROR}/\code{WARNING}/\code{INFO}; Desc.\ = \curie{dcterms:description}; QO/QD/UD = qualified object / qualified data / unqualified data restrictions; Prov.\ = sidecar triples (all emit 17 declarations and 0 \curie{prov:atLocation}). Pre-\#67 triple counts appear in parentheses.}
+\label{tab:eval-11runs}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}r>{\raggedright\arraybackslash}Xcrrcrcr@{}}
+\toprule
+\# & Model / Configuration (Key Flags) & Exit & Outcome & E / W / I & Ont.\ Triples & Desc. & QO/QD/UD & Prov. \\
+\midrule
+1 & Introductory / \code{getting-started} (\flag{id}, \flag{pt-BR}, \flag{prov:none}) & 0 & \code{completed} & 0/0/2 & 20 (20) & 0 & 0/0/0 & --- \\
+2 & Binary rel.\ / \code{primary} (\flag{prov:none}) & 0 & \code{completed} & 0/0/3 & 39 (39) & 0 & 2/0/0 & --- \\
+3 & ResiliOnt / \code{baseline} (\flag{sidecar}) & 3 & \code{aborted} & 1/16/56 & --- & --- & --- & --- \\
+4 & ResiliOnt / \code{best-effort-named-inv.} (\flag{best-effort}, \flag{named}) & 1 & \code{comp.-w-err.} & 1/73/156 & 2,181 (2,181) & 0 & 83/0/0 & 45 \\
+5 & ResiliOnt / \code{allow-missing} (\flag{allow-missing}) & 3 & \code{aborted} & 1/0/0 & --- & --- & --- & --- \\
+6 & ROSE / \code{baseline} (\flag{sidecar}) & 3 & \code{aborted} & 1/29/66 & --- & --- & --- & --- \\
+7 & ROSE / \code{best-effort-inf.-id-meta.} (\flag{best-effort}, \flag{informed}, \flag{id}, \flag{metadata.yaml}, \flag{generated}) & 1 & \code{comp.-w-err.} & 1/88/144 & 2,973 (2,973) & 0 & 98/0/0 & 52 \\
+8 & ROSE / \code{require-known} (\flag{require-known}) & 3 & \code{aborted} & 1/0/0 & --- & --- & --- & --- \\
+9 & Person Birth / \code{baseline} (\flag{sidecar}) & 0 & \code{completed} & 0/10/44 & 1,031 (1,005) & 18 & 31/26/0 & 45 \\
+10 & Sex \& Gender / \code{baseline} (\flag{sidecar}) & 0 & \code{completed} & 0/136/243 & 4,497 (4,493) & 149 & 149/4/3 & 45 \\
+11 & Sex \& Gender / \code{no-dkgm-no-stereo.} (\flag{dkgm:none}, \flag{--no-stereotype-relation-naming}) & 0 & \code{completed} & 0/148/243 & 4,497 (4,493) & 149 & 149/4/3 & 45 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Representative policy, recovery, and modeling observations.}
+\begin{itemize}
+  \item \emph{Abort versus \code{best-effort} recovery (EQ2):} On ResiliOnt, generalization set \code{8hEeYPGGAqAECCpY} has an explicit \code{null} \code{generalizations} list, triggering \code{ERROR:UNUSABLE\_GENERALIZATION\_SET\_MEMBERSHIP}. The tolerant baseline aborts (exit~\code{3}), while \code{best-effort} retains the error, omits only the unusable set, and delivers 2,181 triples (exit~\code{1}). Custom stereotype \stereo{formal} on relation \code{SSNcuYmGAqAECBtq} (one of ten \stereo{formal} relations) passes with warnings under default \code{allow-custom} and aborts under \code{allow-missing}. On ROSE, association end \code{CHvhne6GAqAC6goV} carries malformed cardinality \code{2...*} (three dots), causing \code{ERROR:INVALID\_CARDINALITY} (abort at baseline; retained without guessed bounds under \code{best-effort}). Missing relation stereotype \code{MN6.ne6GAqAC6glL} aborts immediately under \code{require-known}.
+  \item \emph{Named-inverse gating and anonymous inverses:} Under \flag{--inverse-properties named} on ResiliOnt, zero source ends provide role names; accordingly, DirectKG emits 0 named inverse properties and represents all 34 reverse-side restrictions with anonymous \curie{owl:inverseOf} expressions (\cref{lst:eval-resiliont-inv}). Under \flag{--inverse-properties informed} on ROSE, 78 named inverses are emitted (omitting e.g.\ \code{bBgwQgGAUB2yOB0Q} where cardinality is explicit \code{null}).
+  \item \emph{External metadata filtering and ID strategy:} ROSE Run~7 applies \flag{--iri-strategy id} (e.g.\ \code{.3A.ne6GAqAC6ghi} $\to$ \code{:\_x2E3A\_x2Ene6GAqAC6ghi}, 0 \curie{dcterms:identifier} triples) and ingests only the seven whitelisted \ruleid{DK-GEN-09} fields from \code{metadata.yaml}, ignoring non-whitelisted fields (\code{issued}, \code{theme}, \code{editorialNote}, \code{language}, etc.) while keeping project name \code{"COSS"} as \curie{rdfs:label}.
+  \item \emph{Enumerations, singleton completeness, and higher-order punning:} Person Birth emits \code{:Month} with 12 \curie{owl:NamedIndividual} literals, \curie{owl:AllDifferent}, and \curie{owl:oneOf}, plus a complete singleton relation generalization set (\code{rO1FeTmGAqAEHBVa}) yielding symmetric \curie{rdfs:subPropertyOf}. Sex and Gender emits 47 punned \curie{owl:NamedIndividual} classes, 2 complete singleton class sets (\code{8MzSJDmAUygefiCM}), and 7 discarded \stereo{instantiation} warnings. Controlled ablation runs confirmed case \code{H05} (\ruleid{DK-INS-01}--\code{03}): removing declaration \code{MwLMwjmGAqAEHDlg} dropped its warning while preserving graph isomorphism, whereas clearing the categorizer on set \code{KNiBg.mGAqAEHA.y} removed \code{:Sex rdf:type :Sex\_Axis} while retaining the warning \autocite{ev:pr72-revalidation}.
+  \item \emph{\dkgm{} delivery and stereotype naming contrast:} Switching Sex and Gender from \code{import} to \code{none} removes \curie{owl:imports} and emits a local \curie{dkgm:componentOf} declaration (156 $\to$ 157 \curie{owl:ObjectProperty} declarations) while preserving the \curie{rdfs:subPropertyOf} bridge. Adding \flag{--no-stereotype-relation-naming} shifts unnamed stereotyped relations to endpoint synthesis (e.g.\ \code{j7vxuemGAqAEHBpO}: \code{:componentOf\_Person} $\to$ \code{:person\_visual\_Sex\_Characteristic}), increasing \code{WARNING:RELATION\_NAMING} from 45 to 57 (+12).
+\end{itemize}
+
+\begin{lstlisting}[language=turtle,basicstyle=\scriptsize\ttfamily,breaklines=true,frame=single,caption={Short verified excerpt illustrating an anonymous inverse restriction in ResiliOnt Run~4 (Apache-2.0).},label={lst:eval-resiliont-inv}]
+:Resilience_Producer_Threat_Object rdfs:subClassOf [
+    a owl:Restriction ;
+    owl:onProperty [ owl:inverseOf
+        :inheres_in_Resilience_Producer_Threat_Capability ] ;
+    owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+    owl:onClass :Resilience_Producer_Threat_Capability
+] .
+\end{lstlisting}
+
+\begin{lstlisting}[language=turtle,basicstyle=\scriptsize\ttfamily,breaklines=true,frame=single,caption={Representative excerpt of the verified Person Birth provenance sidecar (selected lines 37--40, 46--52, and 75--82, CC BY 4.0 transformed output), omitting the 17 declarations and YAML block for brevity.},label={lst:eval-prov-excerpt}]
+<https://github.com/pedropaulofb/ontouml-directkg> a prov:SoftwareAgent,
+        schema:SoftwareApplication ;
+    schema:name "OntoUML DirectKG" ;
+    schema:softwareVersion "1.0.0" .
+
+<urn:uuid:50fb9bf7-a059-4357-b9f1-b85f4f72c33b> a prov:Activity ;
+    prov:endedAtTime "2026-12-17T15:46:38.730508+00:00"^^xsd:dateTime ;
+    prov:used [ a prov:Entity ;
+            dcterms:format "application/json" ;
+            spdx:checksum [ a spdx:Checksum ;
+                    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+                    spdx:checksumValue "5f79ef4212672d38a8de890355879bda771bb60fcc92965efe4748b956218a08"^^xsd:hexBinary ] ], ... .
+
+[] a prov:Entity ;
+    dcterms:format "text/turtle" ;
+    dcterms:isFormatOf <https://example.org/directkg/examples/barcelos2026person-birth> ;
+    spdx:checksum [ a spdx:Checksum ;
+            spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+            spdx:checksumValue "fa4f4c45388ee0135d7da0a10a5a87fba8bfb2a6023f646d894af7cd7a114288"^^xsd:hexBinary ] ;
+    prov:wasGeneratedBy <urn:uuid:50fb9bf7-a059-4357-b9f1-b85f4f72c33b> ;
+    schema:name "ontology.ttl" .
+\end{lstlisting}
+
+\paragraph{D05 empirical coverage (EQ1).}
+Against the 131 D05 case identifiers in \code{coverage-matrix.csv} (SHA-256 \sha{a3f4f920\ldots}), the post-release \code{v1.0.0} wheel evaluation achieves:
+\begin{itemize}
+  \item \textbf{Verified: 81 (61.8\%)} — comprising \textbf{60} baseline witnesses and \textbf{21} supplementary witnesses, each linked to a fresh graph or diagnostic artifact.
+  \item \textbf{Failed: 0 (0.0\%)} and \textbf{Not exercised (within selected plan): 0 (0.0\%)}.
+  \item \textbf{Unavailable: 50 (38.2\%)} — partitioned across three Adviser gap categories:
+    \begin{enumerate}
+      \item \code{no\_positive\_witness\_from\_screen}: \textbf{23} cases absent from screened Catalog exports (e.g.\ \code{C10}, \code{A06}, \code{A12}, \code{A15}, \code{R12}, \code{N06}, \code{X03}, \code{X17.fatal-id});
+      \item \code{no\_direct\_source\_prerequisite\_in\_screened\_exports}: \textbf{3} cases (\code{G07.description}, \code{L04.project}, \code{L06.unresolved});
+      \item \code{only\_supported\_on\_unresolved\_candidates}: \textbf{24} cases appearing only on the three excluded candidate models (e.g.\ \code{C05.extensional}, \code{H02}, \code{A11}, \code{S13}--\code{S15}, \code{X01}--\code{X06}).
+    \end{enumerate}
+\end{itemize}
+Note that the 81 verified cases include expected omissions, error recoveries, and policy rejections where observed behavior matches the specification; they apply strictly to the sampled four-model pool and nine configurations.
+
+\subsection{Post-Release \code{v1.0.0} Wheel Revalidation and OWL~2~DL Profile Checks}\label{subsec:eval-revalidation}
+
+\paragraph{Issue~\#57 and PR~\#72 governance reconciliation.}
+An inspection discrepancy appeared between the \code{README.md} inside \code{documentation/verification/v1.0.0-example-revalidation/} (line~73, stating \emph{``Independent Documentation Reviewer acceptance is pending''}) and the PR~\#72 merge commit message (\sha{a2b08d37}, stating the record was \emph{``independently reviewed and owner-accepted''}). Direct audit of GitHub Issue~\#57 resolves this conclusively:
+\begin{enumerate}
+  \item Candidate commit \sha{d925831b14a18a66c71374f3b2026728517c4407} contained the pre-acceptance \emph{``pending''} sentence and was intentionally left unaltered after review so as not to invalidate the reviewed commit SHA.
+  \item On \code{2026-12-17T18:22:55Z} (comment \code{7816319716}), the Project Owner accepted the owner-forwarded independent Documentation Reviewer \code{OK} for \sha{d925831b} (both prior findings resolved) and authorized merge subject to CI.
+  \item PR~\#72 passed CI runs \code{50123434146} (9/9 matrix), \code{50123434189} (vocabulary), and \code{50123434207} (release tooling), merging at \sha{a2b08d3753dfb975792687c2c454fd69f3bd4075}. Following main publication runs \code{50130731340} (5/5) and \code{50130731336}, Issue~\#57 was \textbf{CLOSED} on \code{2026-12-17T18:54:14Z}.
+\end{enumerate}
+Because the independent reviewer verdict is owner-forwarded, that forwarding boundary is noted explicitly alongside the static line~73 snapshot.
+
+\paragraph{Tag \code{v1.0.0} versus post-release PR~\#72 comparison.}
+At the pinned \code{v1.0.0} tag, checked-in \code{examples/} still reflected \code{0.0.0.dev1} pre-release runs, and \code{examples/barcelos2026sex-and-gender/README.md} (line~67) attributed import findings to \dkgm{} \code{0.1.4} \autocite{vocab:dkgm-0.1.4}. Post-release PR~\#72 regenerated all seven ontologies, five sidecars, and eleven diagnostic reports using the published PyPI \code{ontouml\_directkg-1.0.0-py3-none-any.whl} (70,420~bytes, SHA-256 \sha{4b286e8fe3729c71\ldots}; sdist 63,053~bytes, SHA-256 \sha{c5a7721fca015cc3\ldots}) in a clean Linux~x86\_64 Python~3.12.16 environment (\code{rdflib 7.6.0}, \code{PyYAML 6.0.4}, \code{pyparsing 3.3.4}, \code{pip 26.3.1}). All seven domain graphs remained RDF-isomorphic to post-\#67, and all 11 JSON diagnostic files remained byte-identical; only the five real-world Turtle files differed in serialization (paired with sidecars recording exact published-wheel byte digests).
+
+\paragraph{OWL~2~DL profile checks (EQ4).}
+OWL API \code{4.5.29} \code{OWL2DLProfile} (via ROBOT~1.9.7 JAR, SHA-256 \sha{91890c2e\ldots}, OpenJDK \code{21.0.13.1}) executed \textbf{26 checks} covering OWL~2~DL \emph{syntax and global restrictions only} \autocite{std:owl2-syntax,ev:pr72-revalidation}. Resolving \url{https://w3id.org/directkg/vocab/dkgm} with \code{Accept: text/turtle} returned \dkgm{} \code{0.1.5} (SHA-256 \sha{56510626\ldots}), matching the versioned repository file byte-for-byte. \Cref{tab:eval-owl-profile} reports all 26 checks.
+
+\begin{table}[tbp]
+\centering
+\caption{Summary of all 26 OWL API \code{4.5.29} \code{OWL2DLProfile} checks (\code{profile-results.json} \autocite{ev:pr72-revalidation}). Closure size is \code{1} for asserted-only graphs and \code{2} for import-resolved closures.}
+\label{tab:eval-owl-profile}
+\small
+\begin{tabularx}{\textwidth}{@{}Lccl@{}}
+\toprule
+Target Artifact(s) & Mode / Import & Checks & Findings (Per Graph) \\
+\midrule
+\dkgm{} \code{0.1.5} \autocite{vocab:dkgm-0.1.5} & Asserted (1) & 1 & \textbf{0} \\
+\dkgm{} \code{0.1.4} \autocite{vocab:dkgm-0.1.4} & Asserted (1) & 1 & 32 \code{root|UseOfUndeclaredAnnotationProperty} \\
+6 import-enabled example ontologies & \dkgm{} \code{0.1.5} (2) & 6 & \textbf{0} (6/6 clean) \\
+6 import-enabled example ontologies & \dkgm{} \code{0.1.4} (2) & 6 & 32 \code{import|UseOfUndeclaredAnnotationProperty} \\
+5 import-enabled examples (excl.\ Sex \& Gender) & Asserted (1) & 5 & \textbf{0} (5/5 clean) \\
+Sex \& Gender baseline ontology & Asserted (1) & 1 & 8 \code{root|UseOfUndeclaredObjectProperty} \\
+Sex \& Gender (\code{no-dkgm-no-stereotype-naming}) & Asserted (1) & 1 & \textbf{0} \\
+5 provenance sidecars (\code{ontology.provenance.ttl}) & Asserted (1) & 5 & \textbf{0} (5/5 clean) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Crucially, the 32 findings observed with \dkgm{} \code{0.1.4} \autocite{vocab:dkgm-0.1.4} originated solely from missing \curie{owl:AnnotationProperty} declarations in that vocabulary version; adding the 14 declarations in \dkgm{} \code{0.1.5} \autocite{vocab:dkgm-0.1.5} reduced every import-enabled closure to \textbf{zero findings} without altering any domain graph or converter code (\cref{sec:dkgm}). The 8 findings in the \emph{asserted-only} Sex and Gender baseline arise from unresolved references to \curie{dkgm:componentOf} when the \curie{owl:imports} target is withheld; they vanish when \dkgm{} \code{0.1.5} is resolved or when \flag{--dkgm-vocabulary none} emits a local declaration.
+
+\subsection{Reproducibility Package and Normalization Rules}\label{subsec:eval-repro}
+
+Every artifact digest, wheel hash, command array, and repetition timestamp is recorded in \code{artifact-inventory.json} (SHA-256 \sha{869938ee\ldots}) \autocite{ev:pr72-revalidation}; canonical SHA-256 digests appear in \cref{app:provenance-licenses}. To reproduce the post-release runs:
+\begin{enumerate}
+  \item Create a fresh Python~3.12+ virtual environment, download and verify \code{ontouml\_directkg-1.0.0-py3-none-any.whl} (SHA-256 \sha{4b286e8fe3729c71\ldots}), install via \code{python -m pip --isolated install --index-url https://pypi.org/simple <verified-wheel>}, and verify \code{python -m pip check} and \code{ontouml-directkg --version} (expect \code{1.0.0}).
+  \item Copy each \code{canonical\_source} (and \code{canonical\_metadata} for ROSE) into an isolated working directory outside the repository checkout, create \code{out/}, and execute the recorded CLI invocation (\cref{lst:eval-repro-cmd}). Run repetitions in a second clean directory.
+  \item \textbf{Normalization rules (EQ5):} Compare domain graphs using RDF graph isomorphism (invariant to blank-node relabeling and Turtle serialization order); compare diagnostics by full event equality (severity, code, message, effect, source references, generated IRI); and compare provenance sidecars \emph{after} verifying actual values and then normalizing nondeterministic execution UUIDs (\code{urn:uuid:\ldots}), UTC \curie{prov:endedAtTime} timestamps, \curie{schema:softwareVersion} (for cross-version baselines), and exact output-byte \curie{spdx:checksumValue} digests.
+\end{enumerate}
+
+\begin{lstlisting}[language=bash,basicstyle=\scriptsize\ttfamily,breaklines=true,frame=single,caption={Representative reproducible CLI invocation (ROSE Run~7, completed-with-errors, exit code 1).},label={lst:eval-repro-cmd}]
+ontouml-directkg examples/oliveira2022rose/input/ontology.json \
+  --base-iri https://example.org/directkg/examples/oliveira2022rose# \
+  --provenance sidecar --input-policy best-effort \
+  --inverse-properties informed --iri-strategy id \
+  --metadata-file examples/oliveira2022rose/input/metadata.yaml \
+  --relation-labels generated \
+  --output out/ontology.ttl --diagnostics-file out/ontology-diagnostics.json
+\end{lstlisting}
+
+Both repetitions of all 11 runs on \code{2026-12-17T15:46Z} matched under these normalization rules (exact exit codes, outcomes, diagnostic events, isomorphic domain graphs, and normalized sidecars). Nevertheless, these bounded findings apply solely to the tested inputs and configurations; they \textbf{do not} generalize to all 200+ OntoUML/UFO Catalog models \autocite{lit:ontouml-models,lit:barcelos2022catalog}, nor do they constitute a general OWL~2~DL conformance guarantee.

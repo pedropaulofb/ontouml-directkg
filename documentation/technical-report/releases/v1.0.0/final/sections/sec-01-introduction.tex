@@ -1,0 +1,62 @@
+\section{Introduction and Motivation}\label{sec:introduction}
+
+Conceptual modeling languages grounded in foundational ontologies enable domain experts and ontology engineers to capture subtle distinctions about what exists in a domain, how entities change over time, and how relationships depend on one another. OntoUML~\autocite{lit:guizzardi2005ufo}, a UML profile rooted in the Unified Foundational Ontology (UFO), exemplifies this paradigm through stereotyped classifiers and relations---such as \stereo{kind}, \stereo{role}, \stereo{phase}, \stereo{relator}, \stereo{material}, and \stereo{mediation}---that express ontological commitments with high precision. However, conceptual models authored in graphical modeling environments cannot be consumed directly by Semantic Web reasoners, SPARQL endpoints, or knowledge graph pipelines. Bridging conceptual modeling and Semantic Web engineering requires an explicit, repeatable transformation into RDF and OWL~\autocite{std:rdf11-concepts,std:owl2-syntax}.
+
+In applied ontology engineering and data-integration settings, practitioners frequently face a practical gap between a conceptual OntoUML model and a directly usable, domain-oriented RDF/OWL knowledge graph~\autocite{spec:directkg-2026-12-14}. Two common alternatives serve important yet distinct purposes. Foundational-ontology encodings such as gUFO~\autocite{lit:gufo,lit:almeida2026gufo} preserve rich UFO distinctions explicitly by typing and specializing domain elements under foundational classes and properties, which is valuable when downstream systems must inspect or reason over those distinctions. Structural JSON-to-graph exports, such as the structural representation mode in the \code{ontouml-js} ecosystem~\autocite{lit:ontouml-js}, mirror the export format's containment hierarchy and internal identifiers, which is valuable for model-tooling interoperability. Neither representation is aimed primarily at yielding a compact, standalone graph organized directly around the domain classes, hierarchies, properties, and selected logical constraints that teams already recognize from the OntoUML diagram.
+
+The motivation for \directkg{} traces back more than a decade to an automated OntoUML-to-OWL and SWRL transformation~\autocite{lit:barcelos2013ontouml2owl} originally distributed with the Ontology Lightweight Editor (OLED). Continued community use of that earlier transformation long after OLED ceased active maintenance motivated a fresh, independently engineered transformation that revisits the same core ambition---turning conceptual models into recognizable domain-level RDF/OWL artifacts---under an explicit, consolidated normative specification~\autocite{spec:directkg-2026-12-14}.
+
+\subsection{Overview of OntoUML DirectKG \code{v1.0.0}}\label{subsec:intro-overview}
+
+\directkg{}~\autocite{sw:directkg-v1.0.0} is an open-source Python library (package \code{ontouml-directkg}, import \code{ontouml\_directkg}) and command-line interface (\code{ontouml-directkg}) released under the Apache License~2.0. It transforms supported OntoUML conceptual models exported in the Visual Paradigm plugin~\code{0.5.3} JSON format~\autocite{std:ontouml-vp-0.5.3}---extended with bounded \code{languageString} and project-language support~\autocite{spec:directkg-2026-12-14}---into domain-oriented RDF~1.1 Turtle~\autocite{std:rdf11-turtle} ontologies accompanied by structured JSON diagnostic reports and optional PROV-O execution provenance~\autocite{std:prov-o}.
+
+Rather than encoding the OntoUML metamodel or JSON serialization objects as output resources, \directkg{} follows a \emph{semantics-guided transformation} strategy: OntoUML stereotypes guide class disjointness, property characteristics, mereological handling, and diagnostic reporting without necessarily appearing as explicit vocabulary terms in the generated ontology. Where generic mereological properties are needed, \directkg{} relies on the independently versioned, CC~BY~4.0 \emph{DirectKG Mereology Vocabulary} (\dkgm{})~\autocite{vocab:dkgm-0.1.5}, which is licensed, governed, and cited separately from the \directkg{} converter software~\autocite{sw:directkg-v1.0.0} and the normative specification~\autocite{spec:directkg-2026-12-14}. Generated ontologies import \dkgm{} by default, with configurable options to embed its logical core locally or omit both the import and its generic property chains.
+
+This technical report documents release tag \code{v1.0.0}, which resolves to full Git commit \sha{2ad9933b9cbd98e1e5c520d62635aa41bdf39bc5} and corresponds to the consolidated normative specification dated 2026-12-14~\autocite{spec:directkg-2026-12-14} and bundled \dkgm{} version~\code{0.1.5}~\autocite{vocab:dkgm-0.1.5}. Release~\code{v1.0.0} was published on December~15,~2026 via GitHub Releases and PyPI (\code{ontouml-directkg==1.0.0}), with version-specific persistent identifier \url{https://w3id.org/directkg/releases/v1.0.0}, recorded version DOI \code{10.5281/zenodo.25256683}, and recorded concept DOI \code{10.5281/zenodo.25256682}.\footnote{The Zenodo DOIs are reported as recorded in repository release metadata (GitHub Issue~\#17 and post-release PR~\#70); external HTTP resolution of Zenodo landing pages and W3ID redirects was not independently probed during evidence compilation for this report.} Post-release revalidation of the unchanged published \code{v1.0.0} wheel on the repository's example suite (PR~\#72, Issue~\#57)~\autocite{ev:pr72-revalidation} is clearly distinguished from the \code{v1.0.0}-tagged pre-release example captures and examined separately in \cref{sec:evaluation}.
+
+\subsection{Authorship, Independence, and AI-Assistance Disclosure}\label{subsec:intro-independence}
+
+\directkg{} is created, authored, and maintained by Pedro Paulo Favato Barcelos (ORCID: \url{https://orcid.org/0000-0003-2736-7817}; website: \url{https://w3id.org/pedropaulofb}) as an individual open-source contribution. It is \emph{not} an official OntoUML project, tool, or implementation, and it is not sponsored, endorsed, or certified by the OntoUML maintainers. No institutional affiliation is declared for this work.
+
+In keeping with transparent scholarly and engineering practice, both the software/documentation and this report involve disclosed AI-assisted workflows. As documented in the project repository \code{README.md} at \code{v1.0.0}, the software implementation and technical documentation were created with substantial assistance from OpenAI Codex (through ChatGPT) and Google Antigravity under the author's direction, supervision, design ownership, and review. This technical report was likewise produced through the repository's documented multi-agent workflow orchestrated via Google Antigravity under Project Owner supervision and mandatory approval gates. A complete disclosure statement appears in the front matter.
+
+\subsection{Report Contributions and Scope Boundaries}\label{subsec:intro-contributions}
+
+This report is designed for ontology engineers, OntoUML/UFO conceptual modelers, Semantic Web practitioners, and tool developers evaluating or integrating \directkg{}. Rather than reproducing the 3,869-line normative specification verbatim or duplicating CLI tutorials (available at \url{https://w3id.org/directkg/docs}), it provides five traceable contributions:
+
+\begin{enumerate}
+  \item \textbf{Design rationale and semantic boundaries:} A self-contained synthesis of \directkg{}'s goals, input/output contracts, open-world OWL semantics, and conceptual positioning relative to gUFO, \code{ontouml-js}, and the 2013 OntoUML-to-OWL/SWRL transformation (\cref{sec:background,sec:design-scope}).
+  \item \textbf{Structured specification synthesis:} A concise, rule-indexed overview of all 113 contiguously numbered normative rules (\ruleid{DK-*} across 13 families) alongside the independently versioned \dkgm{} ontology, strictly separating normative requirements from illustrative examples and implementation details (\cref{sec:transformation-mapping,sec:dkgm,sec:architecture}).
+  \item \textbf{Architecture and provenance overview:} An informative description of the \code{v1.0.0} Python implementation (22 modules), public API, CLI parity, diagnostic model, PROV-O provenance sidecar/embedded modes, packaging, and W3ID identifier design (\cref{sec:architecture}).
+  \item \textbf{Traceable verification and bounded evaluation:} A layered presentation of software compatibility CI results, first-party worked examples, a bounded four-model OntoUML/UFO Catalog case study, OWL~2~DL profile observations, and post-release \code{v1.0.0} wheel revalidation, with exact SHA-256 digests and reproducibility notes (\cref{sec:evaluation}).
+  \item \textbf{Explicit limitations and threats to validity:} A candid accounting of deliberate semantic omissions, operational boundaries, closed design-issue context, and empirical limitations, including finite sample size, unavailable D05 coverage cases, author overlap, and unverified historical exporter versions (\cref{sec:limitations}).
+\end{enumerate}
+
+The report explicitly excludes claims of official OntoUML endorsement, OntoUML semantic validation, closed-world SHACL validation, exhaustive OntoUML/UFO Catalog compatibility, or an input-independent OWL~2~DL conformance guarantee. No new head-to-head empirical benchmarks against gUFO, \code{ontouml-js}, or OntoUML-to-OWL/SWRL are conducted; the comparison in \cref{sec:background} is strictly conceptual.
+
+\subsection{Reading Guide}\label{subsec:intro-roadmap}
+
+Throughout the report, we enforce a strict epistemic separation between (a)~\emph{normative specification requirements}~\autocite{spec:directkg-2026-12-14}, (b)~\emph{\code{v1.0.0} implementation details}~\autocite{sw:directkg-v1.0.0}, (c)~\emph{observed verification and empirical outputs} (distinguishing pre-release captures from post-release revalidation), and (d)~\emph{interpretations and future directions}. \Cref{tab:intro-roadmap} summarizes the structure of the remainder of the document.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Organization of the \directkg{} \code{v1.0.0} technical report.}
+  \label{tab:intro-roadmap}
+  \small
+  \begin{tabularx}{\textwidth}{@{}p{2.3cm} p{4.6cm} X@{}}
+    \toprule
+    \textbf{Section} & \textbf{Title} & \textbf{Primary Focus} \\
+    \midrule
+    \cref{sec:background} & Background and Related Work & OntoUML/UFO, VP-plugin~\code{0.5.3} exports, Semantic Web/FAIR standards, and conceptual comparison with gUFO, \code{ontouml-js}, and OntoUML-to-OWL/SWRL. \\
+    \cref{sec:design-scope} & Design Goals, Scope, and Semantic Boundaries & Core goals, file-only input contract, Turtle output scope, semantic-validation boundary, and key terminology. \\
+    \cref{sec:transformation-mapping} & Transformation Mapping Specification Overview & Indexes all 113 normative rules (13 families) and synthesizes 94 mapping, IRI, and compatibility rules (\ruleid{DK-DIAG-01}--\ruleid{19} are detailed in \cref{sec:architecture}). \\
+    \cref{sec:dkgm} & The DirectKG Mereology Vocabulary (\dkgm{}) & Independent CC~BY~4.0 vocabulary, 4 properties, 3 chains, version history (\code{0.1.0}--\code{0.1.5}), delivery modes, and \code{0.1.1} core reference. \\
+    \cref{sec:architecture} & Software Architecture, Interfaces, and Diagnostics & 22-module architecture, Python API and CLI parity, exit codes, diagnostics core, PROV-O provenance, packaging, and W3ID redirects. \\
+    \cref{sec:evaluation} & Verification, Worked Examples, and Evaluation & CI compatibility matrix, worked controls, 4-model Catalog case study (81/131 cases), OWL~2~DL checks, and post-release wheel revalidation. \\
+    \cref{sec:limitations} & Limitations, Open Boundaries, and Validity & Semantic omissions, operational limits, closed design-issue context, post-release tracker items, and threats to validity. \\
+    \cref{sec:conclusion} & Conclusion and Future Directions & Final synthesis of achieved \code{v1.0.0} state and clearly marked non-normative future directions. \\
+    \cref{app:provenance-licenses} & Artifact Provenance, Checksums, and Licenses & Pinned SHAs, release digests, \dkgm{} hashes, and third-party model attributions and licenses. \\
+    \cref{app:quick-reference} & Mapping and CLI Quick-Reference Summary & Lookup tables linking \ruleid{DK-*} families to modules and CLI flags to Python API parameters. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
