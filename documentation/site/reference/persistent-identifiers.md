@@ -2,7 +2,7 @@
 
 ## Overview
 
-OntoUML DirectKG registers persistent URLs (PIDs) with [W3ID](https://w3id.org/) under the namespace `https://w3id.org/directkg/`. These URLs identify project resources and the DirectKG Mereology Vocabulary (DKGM). A **persistent identifier** is the URL to reference; a **redirect destination** is the current place an HTTP request is sent. Hosting locations can change while the PID remains stable. Prefer W3ID URLs when linking to the registered resources or using their RDF identities.
+OntoUML DirectKG registers persistent URLs (PIDs) with [W3ID](https://w3id.org/) under the namespace `https://w3id.org/directkg/`. These URLs identify project resources, technical reports and the DirectKG Mereology Vocabulary (DKGM). A **persistent identifier** is the URL to reference; a **redirect destination** is the current place an HTTP request is sent. Hosting locations can change while the PID remains stable. Prefer W3ID URLs when linking to the registered resources or using their RDF identities.
 
 Use the `/vocab/dkgm` paths for the DKGM Vocabulary. The former generic DKGM paths have no compatibility aliases.
 
@@ -19,11 +19,15 @@ W3ID provides HTTP redirects, not the hosted documents or ontology content. Regi
 | PyPI distribution page (when available) | `https://w3id.org/directkg/pypi` |
 | Latest GitHub release (when available) | `https://w3id.org/directkg/releases/latest` |
 | Specific GitHub release (when available) | `https://w3id.org/directkg/releases/vX.Y.Z` |
+| Technical report collection | `https://w3id.org/directkg/reports/` |
+| Reports documenting a software release (when available) | `https://w3id.org/directkg/reports/vX.Y.Z` |
+| Specific report manuscript's final package (when available) | `https://w3id.org/directkg/reports/vX.Y.Z/report-vN` |
+| Specific report manuscript's PDF (when available) | `https://w3id.org/directkg/reports/vX.Y.Z/report-vN/pdf` |
 | Current DKGM ontology identity | `https://w3id.org/directkg/vocab/dkgm` |
 | Explicit current Turtle document | `https://w3id.org/directkg/vocab/dkgm/ttl` |
 | Version 0.1.0 DKGM ontology identity | `https://w3id.org/directkg/vocab/dkgm/0.1.0` |
 
-These are **project and vocabulary PIDs**. They are different from the ontology and entity IRIs DirectKG generates for a particular OntoUML model. For the latter, consult [Identifiers and naming](identifiers.md#base-and-ontology-iris).
+These are **project, report and vocabulary PIDs**. They are different from the ontology and entity IRIs DirectKG generates for a particular OntoUML model. For the latter, consult [Identifiers and naming](identifiers.md#base-and-ontology-iris).
 
 ### Software project and release identifiers
 
@@ -35,16 +39,28 @@ The registered software PIDs serve three distinct roles:
 
 These software PIDs are distinct from the independently versioned DKGM Vocabulary PIDs (`https://w3id.org/directkg/vocab/dkgm` for the current ontology identity and `https://w3id.org/directkg/vocab/dkgm/X.Y.Z`, without a `v` prefix, for a specific vocabulary release). See [Citing OntoUML DirectKG](../index.md#citing-ontouml-directkg) for software citation guidance and [Mereology and DKGM](../mapping/mereology.md#canonical-vocabulary-and-import) for independent DKGM Vocabulary citation guidance.
 
+### Technical report identifiers
+
+- **Report collection PID (`https://w3id.org/directkg/reports/`):** Browse available software-baseline registries in the repository's technical-report releases folder, independently of the current software version.
+- **Software-baseline report PID pattern (`https://w3id.org/directkg/reports/vX.Y.Z`):** Browse the registry for reports documenting the specified software release, if one exists.
+- **Manuscript-specific PID pattern (`https://w3id.org/directkg/reports/vX.Y.Z/report-vN`):** Access the exact manuscript edition's final package, if available. The software tag identifies the documented baseline; `N` is a positive manuscript version number, independent of software versioning.
+- **Direct PDF PID pattern (`https://w3id.org/directkg/reports/vX.Y.Z/report-vN/pdf`):** Access the manuscript PDF file directly, without navigating the final package folder. The browser may display or download the file.
+
+Technical reports are optional. A software release may have zero, one or multiple manuscript editions. A report may be prepared or published after a later software release, and not every approved manuscript is deposited on Zenodo. The route patterns do not create or approve reports, and a matching request may lead to a nonexistent destination.
+
+For scholarly citation, use the specific report edition's Zenodo version DOI if published there, or its manuscript-specific W3ID PID otherwise. The [report concept DOI](https://doi.org/10.5281/zenodo.25495705) identifies the evolving report independently of the software's DOI family. It resolves to the latest deposited report edition, which need not describe the latest software release. See [Citing OntoUML DirectKG](../index.md#citing-ontouml-directkg).
+
 ## Registered identifiers
 
-The inventory covers the 15 redirect-rule families in the [registered W3ID configuration](https://github.com/perma-id/w3id.org/blob/master/ids/directkg/.htaccess). Actual HTTP responses depend on deployment and destination availability.
+The inventory covers the redirect rules in the [registered W3ID configuration](https://github.com/perma-id/w3id.org/blob/master/ids/directkg/.htaccess). Actual HTTP responses depend on deployment and destination availability.
 
 PID paths in these tables are relative to `https://w3id.org/directkg`. Destination abbreviations expand to:
 
 - **SITE**: `https://pedropaulofb.github.io/ontouml-directkg`
 - **REPO**: `https://github.com/pedropaulofb/ontouml-directkg`
+- **RAW**: `https://raw.githubusercontent.com/pedropaulofb/ontouml-directkg/main`
 
-`X.Y.Z` describes a numeric version **pattern**, not a literal published identifier. The expansions below represent the full absolute destinations in the rewrite rules.
+`X.Y.Z` describes a numeric version **pattern**, and `N` a positive manuscript version **pattern**, not literal published identifiers. The expansions below represent the full absolute destinations in the rewrite rules.
 
 ### Project and distribution identifiers
 
@@ -57,6 +73,16 @@ PID paths in these tables are relative to `https://w3id.org/directkg`. Destinati
 | `/pypi` | Python distribution page | `https://pypi.org/project/ontouml-directkg/` | 302 | Package availability not guaranteed |
 | `/releases/latest` | Latest GitHub release | `REPO/releases/latest` | 302 | Mutable target; requires a published release |
 | `/releases/vX.Y.Z` | Specific GitHub release | `REPO/releases/tag/vX.Y.Z` | 302 | Version-specific pattern; matching tag may not exist |
+
+### Technical report redirect rules
+
+| PID path / pattern | Resource or purpose | Configured redirect destination | HTTP | Qualification |
+| --- | --- | --- | --- | --- |
+| `/reports/` | Technical report collection | `REPO/tree/main/documentation/technical-report/releases` | 302 | Browse available registries |
+| `/reports/vX.Y.Z` | Software-baseline report registry | `REPO/tree/main/documentation/technical-report/releases/vX.Y.Z` | 302 | Matching software release may have no reports |
+| `/reports/vX.Y.Z/report-vN` | Manuscript final package | `REPO/tree/main/documentation/technical-report/releases/vX.Y.Z/versions/report-vN/final` | 302 | Matching manuscript or final package may not exist |
+| `/reports/vX.Y.Z/report-vN/pdf` | Manuscript PDF | `RAW/documentation/technical-report/releases/vX.Y.Z/versions/report-vN/final/ontouml-directkg-vX.Y.Z-technical-report-vN.pdf` | 302 | Matching PDF may not exist |
+
 
 ### Vocabulary and representation identifiers
 
@@ -71,7 +97,7 @@ PID paths in these tables are relative to `https://w3id.org/directkg`. Destinati
 | `/vocab/dkgm/X.Y.Z/docs` | Version-specific HTML documentation | `SITE/vocabulary/versioned/dkgm-vocabulary-vX.Y.Z.html` | 302 | Versioned document |
 | `/vocab/dkgm/X.Y.Z/spec` | Alternative version-specific HTML alias | `SITE/vocabulary/versioned/dkgm-vocabulary-vX.Y.Z.html` | 302 | Same document as `/docs` |
 
-The registered paths for GitHub releases include `vX.Y.Z`; vocabulary version paths use `X.Y.Z` **without** the `v`. See the [vocabulary version IRIs](#vocabulary-ontology-and-term-iris) for the current and earlier published DKGM releases.
+The registered paths for GitHub releases and technical-report software baselines include `vX.Y.Z`; vocabulary version paths use `X.Y.Z` **without** the `v`. See the [vocabulary version IRIs](#vocabulary-ontology-and-term-iris) for the current and earlier published DKGM releases.
 
 ## Vocabulary ontology and term IRIs
 
@@ -103,7 +129,7 @@ The default `import` mode uses the stable vocabulary IRI `U = https://w3id.org/d
 
 The W3ID service applies Apache rewrite rules in order; the documented migration rules retain that behavior. Matching rules marked `[L]` stop further processing for that pass.
 
-- **302 Found** is used for project navigation and direct representation redirects (such as `/vocab/dkgm/ttl`).
+- **302 Found** is used for project and report navigation and direct document and representation redirects (such as report `/pdf` and `/vocab/dkgm/ttl`).
 - **303 See Other** is used for ontology IRIs, pointing the requester to an HTML or Turtle document while leaving the ontology's identity distinct from the document URL.
 
 For the current ontology IRI, the configured resolution is:
@@ -138,17 +164,23 @@ The actual condition checks whether the `Accept` header **contains `text/turtle`
 
 ## URL patterns and edge cases
 
-- **Numeric versions:** The patterns accept three dot-separated nonnegative integer components, without leading zeroes in multi-digit components. They do not cover prerelease labels or extra components.
+- **Numeric versions:** The patterns accept three dot-separated nonnegative integer components, without leading zeroes in multi-digit components. They do not cover prerelease labels or extra components. Manuscript versions use `report-vN`, where `N` is a positive integer without leading zeroes.
 - **Trailing slash:** Named paths accept one optional terminal `/`. The namespace root rule matches `/`; a slashless namespace directory request may undergo separate server-level directory normalization.
 - **Paths and subpaths:** Rules are anchored to their defined paths, with no catch-all for arbitrary suffixes (such as `/vocab/dkgm/0.1.0/other`).
 - **Query strings:** No DirectKG rule examines query parameters. Apache would normally carry an incoming query string into these destinations because no substitution specifies a new query string. This is a configuration interpretation, not a verified runtime claim.
 - **Fragments:** HTTP requests do not transmit fragments such as `#memberOf`; the redirect rules cannot match them. A corresponding HTML anchor is not guaranteed by the URL rule.
 - **Unusual `Accept` values:** The substring match also selects Turtle for `text/turtle;q=0` and mixed headers containing `text/turtle`, regardless of preference weights.
-- **Publication:** Registered routes may point to unpublished package distributions, GitHub releases, or vocabulary versions. A matching rule does not establish destination availability.
+- **Publication:** Registered routes may point to unpublished package distributions, GitHub releases, report registries, final packages or PDFs, or vocabulary versions. A matching rule does not establish destination availability.
 
 ## Practical examples
 
 These commands illustrate how to **inspect or follow** the documented routes. They do not represent tested responses; actual `Location`, `Content-Type`, and final status depend on the running services.
+
+Browse the report collection:
+
+```bash
+curl -L https://w3id.org/directkg/reports/
+```
 
 Inspect the configured current Turtle negotiation:
 
@@ -189,4 +221,4 @@ The registered rules are maintained in [`perma-id/w3id.org/ids/directkg/.htacces
 
 The external `.htaccess` is the **technical authority** for mappings, conditions, status codes, and destination URLs; this page is their user-facing explanation. Destination URLs can change without changing the registered PIDs. Recheck the upstream file when updating the table, and distinguish registered behavior from verified live HTTP availability.
 
-The [vocabulary publication process](https://github.com/pedropaulofb/ontouml-directkg/blob/main/vocabulary/README.md) governs creation of versioned Turtle and HTML artifacts. Pattern-based redirects do not publish those artifacts by themselves.
+The [vocabulary publication process](https://github.com/pedropaulofb/ontouml-directkg/blob/main/vocabulary/README.md) governs creation of versioned Turtle and HTML artifacts. Pattern-based redirects do not publish those artifacts or technical reports by themselves.

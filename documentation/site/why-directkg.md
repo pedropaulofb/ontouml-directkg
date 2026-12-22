@@ -18,6 +18,8 @@ Think of a model with a person, an organization, and a relation that says the pe
 
 That balance between simplicity and preservation is a design choice for DirectKG's intended uses. Some source details carry over only in part or as annotations, and some are intentionally omitted. See [Semantics and limitations](concepts/semantics.md) for what carries over and how to interpret it.
 
+For a more detailed account of the design rationale, transformation rules, evaluation and limitations of selected software releases, consult the available [technical reports](https://w3id.org/directkg/reports/).
+
 ## Designed for different needs
 
 Some applications use ontologies to organize and connect knowledge. Others also rely on automated inference. You can tailor the domain representation to these needs by choosing, for example, whether to generate named inverse properties or eligible material property chains. The [transformation controls](reference/controls.md) describe how these choices affect the available properties and axioms.

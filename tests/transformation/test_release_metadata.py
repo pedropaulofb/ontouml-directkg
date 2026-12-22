@@ -607,7 +607,7 @@ def _assert_run_fails_without_mutation(
 
 
 def test_fixture_contract_release_metadata_w3id_routes():
-    """Verify the stored W3ID .htaccess fixture passes all 1,048 static route checks.
+    """Verify the stored W3ID .htaccess fixture passes all 1,672 static route checks.
 
     Rules: WP04 (PID compatibility), WP06 G07, REL-02 (#16).
     """
@@ -620,7 +620,67 @@ def test_fixture_contract_release_metadata_w3id_routes():
         encoding="utf-8",
     )
     assert proc.returncode == 0, proc.stderr
-    assert "PASS: 1048 static route cases; all 15 rules exercised" in proc.stdout
+    assert "PASS: 1672 static route cases; all 19 rules exercised" in proc.stdout
+
+
+def test_w3id_report_routes_preserve_previous_configuration(tmp_path):
+    """The report family is additive and must not block existing software routes."""
+    checker = REPO_ROOT / "vocabulary" / "scripts" / "tests" / "check_w3id_routes.py"
+    routes = _routes_path()
+    lines = routes.read_text(encoding="utf-8").splitlines(keepends=True)
+    without_reports = tmp_path / "previous.htaccess"
+    without_reports.write_text(
+        "".join(line for line in lines if not line.startswith("RewriteRule ^reports")),
+        encoding="utf-8",
+    )
+    without_pdfs = tmp_path / "package-only.htaccess"
+    without_pdfs.write_text(
+        "".join(line for line in lines if not (
+            line.startswith("RewriteRule ^reports") and "/pdf/?$" in line
+        )),
+        encoding="utf-8",
+    )
+    for args, expected in (
+        ([str(without_reports)], "all 15 rules exercised"),
+        ([str(without_pdfs)], "all 18 rules exercised"),
+        ([str(routes), "--baseline", str(without_reports)], "all 19 rules exercised"),
+        ([str(routes), "--baseline", str(without_pdfs)], "all 19 rules exercised"),
+    ):
+        proc = subprocess.run(
+            [sys.executable, "-B", str(checker), *args],
+            capture_output=True, text=True, encoding="utf-8",
+        )
+        assert proc.returncode == 0, proc.stderr
+        assert expected in proc.stdout
+
+    partial = tmp_path / "partial.htaccess"
+    partial.write_text(
+        "".join(line for line in lines if not line.startswith("RewriteRule ^reports/?$")),
+        encoding="utf-8",
+    )
+    proc = subprocess.run(
+        [sys.executable, "-B", str(checker), str(partial)],
+        capture_output=True, text=True, encoding="utf-8",
+    )
+    assert proc.returncode != 0
+    assert "AssertionError" in proc.stderr
+
+    malformed_pdf = tmp_path / "malformed-pdf.htaccess"
+    malformed_pdf.write_text(
+        "".join(
+            line.replace("/pdf/?$", "/pdf-broken/?$")
+            if line.startswith("RewriteRule ^reports") and "/pdf/?$" in line
+            else line
+            for line in lines
+        ),
+        encoding="utf-8",
+    )
+    proc = subprocess.run(
+        [sys.executable, "-B", str(checker), str(malformed_pdf)],
+        capture_output=True, text=True, encoding="utf-8",
+    )
+    assert proc.returncode != 0
+    assert "AssertionError" in proc.stderr
 
 
 def test_release_metadata_development_state_cli_validate_is_read_only(tmp_path):
