@@ -6,6 +6,9 @@ verification of already-completed publications, PyPI-before-GitHub ordering,
 fail-closed handling of missing/inconsistent/corrupted/uncertain state,
 protection against unauthorized mutation or duplication of published artifacts,
 and static workflow contract invariants for .github/workflows/publish-release.yml.
+Also covers Issue #89 WP2 / D89-01 workflow cache-access restrictions, early
+executable-source provenance guards, and downstream single-producer identity
+verification contracts (including isolated local Git fixture execution).
 
 All tests execute against deterministic disposable repositories, synthetic
 artifacts, and controlled local loopback HTTP simulations. They never mutate
@@ -33,6 +36,7 @@ import os
 from pathlib import Path
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import threading
@@ -3275,13 +3279,20 @@ def test_publish_release_workflow_jobs_ordering_permissions_oidc_and_artifact_re
     ]
     assert pypi_order == sorted(pypi_order)
 
-    # Downstream jobs pin exact commit_sha checkout, verify HEAD, and reuse downloaded bundle without rebuilding.
+    # Downstream jobs use triggering-event checkout (no output-derived ref), preserve isolation/credentials,
+    # verify HEAD, and reuse downloaded bundle without rebuilding (D89-01 / #89).
     for job_name, job in (("publish-pypi", pypi), ("publish-github-release", gh_rel), ("verify-published-release", verify_pub)):
         checkouts = [s for s in job["steps"] if str(s.get("uses", "")).startswith("actions/checkout@")]
         assert len(checkouts) == 1, job_name
-        assert "outputs.commit_sha" in checkouts[0]["with"]["ref"], job_name
+        checkout_with = checkouts[0].get("with", {})
+        assert "ref" not in checkout_with, job_name
+        assert checkout_with.get("persist-credentials") is False, job_name
+        if job_name == "publish-pypi":
+            assert checkout_with.get("path") == "_source", job_name
+        else:
+            assert "path" not in checkout_with, job_name
         job_runs = "\n".join(s.get("run", "") for s in job["steps"])
-        assert "rev-parse HEAD" in job_runs, job_name
+        assert "rev-parse" in job_runs and "HEAD" in job_runs, job_name
         assert "release_verify.py" not in job_runs, job_name
         downloads = [s for s in job["steps"] if str(s.get("uses", "")).startswith("actions/download-artifact@")]
         assert len(downloads) == 1, job_name
@@ -3380,3 +3391,1531 @@ def test_publish_release_workflow_pinned_actions_and_cli_integration_contract() 
     assert rp.REQUIRED_G03_JOBS == expected_jobs
     compat_step_names = {s["name"] for s in compat_job["steps"] if "name" in s}
     assert rp.REQUIRED_G03_STEPS.issubset(compat_step_names)
+
+
+# ===========================================================================
+# 13. D89-01 release workflow security & provenance regressions (WP2 / #89)
+# ===========================================================================
+_D89_INITIAL_JOBS = ("prepare-and-verify", "stage-recovery-bundle")
+_D89_DOWNSTREAM_JOBS = ("publish-pypi", "publish-github-release", "verify-published-release")
+_D89_PRODUCER_OUTPUT_FIELDS = ("tag", "version", "commit_sha", "artifact_name")
+_D89_CANONICAL_REPO = "pedropaulofb/ontouml-directkg"
+_D89_DEFAULT_TAG = "v1.0.0"
+_D89_DEFAULT_VERSION = "1.0.0"
+
+
+def _gha_str(value: Any) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, float):
+        if value != value:
+            return "NaN"
+        if value.is_integer():
+            return str(int(value))
+    return str(value)
+
+
+def _gha_to_number(value: Any) -> float:
+    if value is None or value is False:
+        return 0.0
+    if value is True:
+        return 1.0
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        stripped = value.strip()
+        if not stripped:
+            return 0.0
+        try:
+            return float(stripped)
+        except ValueError:
+            return float("nan")
+    return float("nan")
+
+
+def _gha_truthy(value: Any) -> bool:
+    if value is None or value is False:
+        return False
+    if isinstance(value, (int, float)):
+        return value != 0 and value == value
+    if isinstance(value, str):
+        return value != ""
+    return True
+
+
+def _gha_eq(left: Any, right: Any) -> bool:
+    if left is None and right is None:
+        return True
+    if isinstance(left, bool) and isinstance(right, bool):
+        return left == right
+    if isinstance(left, str) and isinstance(right, str):
+        return left.lower() == right.lower()
+    if (left is None and isinstance(right, str)) or (right is None and isinstance(left, str)):
+        return _gha_str(left).lower() == _gha_str(right).lower()
+    if type(left) is type(right):
+        return left == right
+    ln = _gha_to_number(left)
+    rn = _gha_to_number(right)
+    if ln != ln or rn != rn:
+        return False
+    return ln == rn
+
+
+def _gha_cmp(left: Any, right: Any, op: str) -> bool:
+    if op == "==":
+        return _gha_eq(left, right)
+    if op == "!=":
+        return not _gha_eq(left, right)
+    ln = _gha_to_number(left)
+    rn = _gha_to_number(right)
+    if ln != ln or rn != rn:
+        return False
+    if op == "<":
+        return ln < rn
+    if op == "<=":
+        return ln <= rn
+    if op == ">":
+        return ln > rn
+    if op == ">=":
+        return ln >= rn
+    raise AssertionError(f"Unsupported GHA comparison operator: {op!r}")
+
+
+def _gha_ci_get(container: Any, key: Any) -> Any:
+    if isinstance(container, dict):
+        target = _gha_str(key).lower()
+        for k, v in container.items():
+            if str(k).lower() == target:
+                return v
+        return None
+    if isinstance(container, list):
+        try:
+            idx = int(_gha_to_number(key))
+        except (ValueError, TypeError):
+            return None
+        if 0 <= idx < len(container):
+            return container[idx]
+    return None
+
+
+def _gha_tokenize(expr: str) -> list[tuple[str, Any]]:
+    tokens: list[tuple[str, Any]] = []
+    i = 0
+    n = len(expr)
+    while i < n:
+        ch = expr[i]
+        if ch.isspace():
+            i += 1
+            continue
+        two = expr[i : i + 2]
+        if two in {"&&", "||", "==", "!=", "<=", ">="}:
+            tokens.append(("OP", two))
+            i += 2
+            continue
+        if ch in {"(", ")", "[", "]", ".", ",", "!", "<", ">"}:
+            tokens.append(("SYM", ch))
+            i += 1
+            continue
+        if ch == "'":
+            i += 1
+            chars: list[str] = []
+            while i < n:
+                if expr[i] == "'":
+                    if i + 1 < n and expr[i + 1] == "'":
+                        chars.append("'")
+                        i += 2
+                        continue
+                    i += 1
+                    break
+                chars.append(expr[i])
+                i += 1
+            else:
+                raise AssertionError(f"Unterminated string literal in GHA expression: {expr!r}")
+            tokens.append(("STR", "".join(chars)))
+            continue
+        if ch.isdigit() or (ch == "-" and i + 1 < n and expr[i + 1].isdigit()):
+            start = i
+            if ch == "-":
+                i += 1
+            while i < n and expr[i].isdigit():
+                i += 1
+            if i < n and expr[i] == ".":
+                i += 1
+                while i < n and expr[i].isdigit():
+                    i += 1
+                tokens.append(("NUM", float(expr[start:i])))
+            else:
+                tokens.append(("NUM", int(expr[start:i])))
+            continue
+        if ch.isalpha() or ch == "_":
+            start = i
+            while i < n and (expr[i].isalnum() or expr[i] in {"_", "-"}):
+                i += 1
+            word = expr[start:i]
+            lower = word.lower()
+            if lower == "true":
+                tokens.append(("BOOL", True))
+            elif lower == "false":
+                tokens.append(("BOOL", False))
+            elif lower == "null":
+                tokens.append(("NULL", None))
+            else:
+                tokens.append(("IDENT", word))
+            continue
+        raise AssertionError(f"Unexpected character {ch!r} in GHA expression: {expr!r}")
+    return tokens
+
+
+class _GhaExprParser:
+    """Minimal deterministic evaluator for GitHub Actions expressions used in release workflows."""
+
+    def __init__(self, expr: str, ctx: dict[str, Any]) -> None:
+        self._expr = expr
+        self._tokens = _gha_tokenize(expr)
+        self._pos = 0
+        self._ctx = ctx
+
+    def _peek(self) -> tuple[str, Any] | None:
+        if self._pos < len(self._tokens):
+            return self._tokens[self._pos]
+        return None
+
+    def _next(self) -> tuple[str, Any]:
+        tok = self._tokens[self._pos]
+        self._pos += 1
+        return tok
+
+    def _match(self, kind: str, value: Any = None) -> bool:
+        tok = self._peek()
+        if tok is None or tok[0] != kind:
+            return False
+        if value is not None and tok[1] != value:
+            return False
+        self._pos += 1
+        return True
+
+    def parse(self) -> Any:
+        if not self._tokens:
+            return None
+        val = self._parse_or(active=True)
+        if self._pos != len(self._tokens):
+            raise AssertionError(
+                f"Trailing tokens in GHA expression {self._expr!r}: {self._tokens[self._pos:]!r}"
+            )
+        return val
+
+    def _parse_or(self, *, active: bool) -> Any:
+        val = self._parse_and(active=active)
+        while self._match("OP", "||"):
+            rhs_active = active and not _gha_truthy(val)
+            rhs = self._parse_and(active=rhs_active)
+            if rhs_active:
+                val = rhs
+        return val
+
+    def _parse_and(self, *, active: bool) -> Any:
+        val = self._parse_eq(active=active)
+        while self._match("OP", "&&"):
+            rhs_active = active and _gha_truthy(val)
+            rhs = self._parse_eq(active=rhs_active)
+            if rhs_active:
+                val = rhs
+        return val
+
+    def _parse_eq(self, *, active: bool) -> Any:
+        val = self._parse_rel(active=active)
+        while True:
+            tok = self._peek()
+            if tok and tok[0] == "OP" and tok[1] in {"==", "!="}:
+                op = self._next()[1]
+                rhs = self._parse_rel(active=active)
+                if active:
+                    val = _gha_cmp(val, rhs, op)
+            else:
+                break
+        return val
+
+    def _parse_rel(self, *, active: bool) -> Any:
+        val = self._parse_unary(active=active)
+        while True:
+            tok = self._peek()
+            if tok and ((tok[0] == "OP" and tok[1] in {"<=", ">="}) or (tok[0] == "SYM" and tok[1] in {"<", ">"})):
+                op = self._next()[1]
+                rhs = self._parse_unary(active=active)
+                if active:
+                    val = _gha_cmp(val, rhs, op)
+            else:
+                break
+        return val
+
+    def _parse_unary(self, *, active: bool) -> Any:
+        if self._match("SYM", "!"):
+            inner = self._parse_unary(active=active)
+            return (not _gha_truthy(inner)) if active else False
+        return self._parse_postfix(active=active)
+
+    def _parse_postfix(self, *, active: bool) -> Any:
+        tok = self._peek()
+        if tok is None:
+            raise AssertionError(f"Unexpected end of GHA expression: {self._expr!r}")
+        if tok[0] == "SYM" and tok[1] == "(":
+            self._next()
+            val = self._parse_or(active=active)
+            assert self._match("SYM", ")"), f"Missing ')' in GHA expression: {self._expr!r}"
+        elif tok[0] in {"STR", "NUM", "BOOL", "NULL"}:
+            val = self._next()[1]
+        elif tok[0] == "IDENT":
+            ident = self._next()[1]
+            if self._match("SYM", "("):
+                args: list[Any] = []
+                if not self._match("SYM", ")"):
+                    while True:
+                        args.append(self._parse_or(active=active))
+                        if self._match("SYM", ","):
+                            continue
+                        assert self._match("SYM", ")"), f"Missing ')' in call {ident}(): {self._expr!r}"
+                        break
+                val = self._call_func(ident, args) if active else None
+            else:
+                val = _gha_ci_get(self._ctx, ident) if active else None
+        else:
+            raise AssertionError(f"Unexpected token {tok!r} in GHA expression: {self._expr!r}")
+
+        while True:
+            if self._match("SYM", "."):
+                prop = self._next()
+                assert prop[0] == "IDENT", f"Expected property name after '.' in {self._expr!r}"
+                if active:
+                    val = _gha_ci_get(val, prop[1])
+            elif self._match("SYM", "["):
+                key = self._parse_or(active=active)
+                assert self._match("SYM", "]"), f"Missing ']' in GHA expression: {self._expr!r}"
+                if active:
+                    val = _gha_ci_get(val, key)
+            else:
+                break
+        return val
+
+    def _call_func(self, name: str, args: list[Any]) -> Any:
+        fn = name.lower()
+        if fn == "cancelled":
+            return bool(self._ctx.get("_cancelled", False))
+        if fn == "success":
+            return not bool(self._ctx.get("_failed_or_cancelled", False))
+        if fn == "always":
+            return True
+        if fn == "failure":
+            return bool(self._ctx.get("_failed", False))
+        if fn == "tojson":
+            return json.dumps(args[0], indent=2)
+        if fn == "fromjson":
+            return json.loads(_gha_str(args[0]))
+        if fn == "startswith":
+            return _gha_str(args[0]).lower().startswith(_gha_str(args[1]).lower())
+        if fn == "endswith":
+            return _gha_str(args[0]).lower().endswith(_gha_str(args[1]).lower())
+        if fn == "contains":
+            container, item = args[0], args[1]
+            if isinstance(container, list):
+                return any(_gha_eq(elem, item) for elem in container)
+            return _gha_str(item).lower() in _gha_str(container).lower()
+        if fn == "format":
+            template = _gha_str(args[0])
+            rest = args[1:]
+            out: list[str] = []
+            idx = 0
+            while idx < len(template):
+                ch = template[idx]
+                if ch == "{" and idx + 1 < len(template) and template[idx + 1] == "{":
+                    out.append("{")
+                    idx += 2
+                    continue
+                if ch == "}" and idx + 1 < len(template) and template[idx + 1] == "}":
+                    out.append("}")
+                    idx += 2
+                    continue
+                if ch == "{":
+                    end = template.find("}", idx + 1)
+                    if end != -1 and template[idx + 1 : end].isdigit():
+                        out.append(_gha_str(rest[int(template[idx + 1 : end])]))
+                        idx = end + 1
+                        continue
+                out.append(ch)
+                idx += 1
+            return "".join(out)
+        if fn == "join":
+            sep = _gha_str(args[1]) if len(args) > 1 else ","
+            val = args[0]
+            if isinstance(val, list):
+                return sep.join(_gha_str(x) for x in val)
+            return _gha_str(val)
+        raise AssertionError(f"Unsupported GHA function {name!r} in expression: {self._expr!r}")
+
+
+def _eval_gha_expr(expr: str, ctx: dict[str, Any]) -> Any:
+    return _GhaExprParser(expr, ctx).parse()
+
+
+def _find_gha_expr_spans(text: str) -> list[tuple[int, int, str]]:
+    spans: list[tuple[int, int, str]] = []
+    i = 0
+    n = len(text)
+    while i < n:
+        start = text.find("${{", i)
+        if start == -1:
+            break
+        j = start + 3
+        in_str = False
+        while j < n:
+            if in_str:
+                if text[j] == "'":
+                    if j + 1 < n and text[j + 1] == "'":
+                        j += 2
+                        continue
+                    in_str = False
+                j += 1
+            else:
+                if text[j] == "'":
+                    in_str = True
+                    j += 1
+                elif text[j : j + 2] == "}}":
+                    spans.append((start, j + 2, text[start + 3 : j]))
+                    i = j + 2
+                    break
+                else:
+                    j += 1
+        else:
+            raise AssertionError(f"Unterminated '${{{{' expression in template: {text!r}")
+    return spans
+
+
+def _render_gha_template(value: Any, ctx: dict[str, Any]) -> Any:
+    if not isinstance(value, str):
+        return value
+    spans = _find_gha_expr_spans(value)
+    if not spans:
+        return value
+    if len(spans) == 1 and value[: spans[0][0]].strip() == "" and value[spans[0][1] :].strip() == "":
+        return _eval_gha_expr(spans[0][2], ctx)
+    parts: list[str] = []
+    cursor = 0
+    for start, end, inner in spans:
+        parts.append(value[cursor:start])
+        parts.append(_gha_str(_eval_gha_expr(inner, ctx)))
+        cursor = end
+    parts.append(value[cursor:])
+    return "".join(parts)
+
+
+def _eval_job_if(job: dict[str, Any], ctx: dict[str, Any]) -> bool:
+    cond = job.get("if")
+    if cond is None:
+        return True
+    cond_str = str(cond)
+    spans = _find_gha_expr_spans(cond_str)
+    if spans:
+        return _gha_truthy(_render_gha_template(cond_str, ctx))
+    return _gha_truthy(_eval_gha_expr(cond_str, ctx))
+
+
+def _parse_github_output(path: Path) -> dict[str, str]:
+    outputs: dict[str, str] = {}
+    if not path.is_file():
+        return outputs
+    lines = path.read_text(encoding="utf-8").splitlines()
+    idx = 0
+    while idx < len(lines):
+        line = lines[idx]
+        if not line:
+            idx += 1
+            continue
+        if "<<" in line:
+            eq_pos = line.find("=")
+            hd_pos = line.find("<<")
+            if eq_pos == -1 or hd_pos < eq_pos:
+                key, delim = line.split("<<", 1)
+                idx += 1
+                buf: list[str] = []
+                while idx < len(lines) and lines[idx] != delim:
+                    buf.append(lines[idx])
+                    idx += 1
+                outputs[key] = "\n".join(buf)
+                idx += 1
+                continue
+        if "=" in line:
+            key, val = line.split("=", 1)
+            outputs[key] = val
+        idx += 1
+    return outputs
+
+
+def _run_workflow_pre_setup_steps(
+    job_name: str,
+    *,
+    ctx: dict[str, Any],
+    workspace_dir: Path,
+    tmp_path: Path,
+) -> tuple[subprocess.CompletedProcess[str], dict[str, Any]]:
+    """Execute every workflow run step strictly before actions/setup-python@ using exact runner shell flags."""
+    bash_bin = shutil.which("bash")
+    git_bin = shutil.which("git")
+    assert bash_bin is not None, "bash is required to execute release workflow pre-setup steps"
+    assert git_bin is not None, "git is required to execute release workflow pre-setup steps"
+
+    _, wf = _load_workflow(WORKFLOW_PATH)
+    job = wf["jobs"][job_name]
+    steps = job["steps"]
+    setup_indices = [
+        i for i, s in enumerate(steps) if str(s.get("uses", "")).startswith("actions/setup-python@")
+    ]
+    assert len(setup_indices) == 1, f"{job_name}: expected exactly one actions/setup-python@ step"
+    setup_idx = setup_indices[0]
+
+    runner_temp = tmp_path / "runner-temp"
+    runner_temp.mkdir(parents=True, exist_ok=True)
+    fake_home = tmp_path / "fake-home"
+    fake_home.mkdir(parents=True, exist_ok=True)
+    summary_file = tmp_path / "github-step-summary.md"
+    summary_file.write_text("", encoding="utf-8")
+
+    local_ctx: dict[str, Any] = {
+        **ctx,
+        "steps": dict(ctx.get("steps", {})),
+        "runner": {
+            "temp": str(runner_temp),
+            "os": "Linux",
+            "arch": "X64",
+            **ctx.get("runner", {}),
+        },
+    }
+    gh = local_ctx.get("github", {})
+    base_env: dict[str, str] = {
+        "PATH": os.environ.get("PATH", ""),
+        "HOME": str(fake_home),
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_TERMINAL_PROMPT": "0",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "GITHUB_EVENT_NAME": _gha_str(gh.get("event_name")),
+        "GITHUB_REF_TYPE": _gha_str(gh.get("ref_type")),
+        "GITHUB_REF_NAME": _gha_str(gh.get("ref_name")),
+        "GITHUB_REF": _gha_str(gh.get("ref")),
+        "GITHUB_SHA": _gha_str(gh.get("sha")),
+        "GITHUB_REPOSITORY": _gha_str(gh.get("repository")),
+        "GITHUB_SERVER_URL": _gha_str(gh.get("server_url", "https://github.com")),
+        "GITHUB_RUN_ID": _gha_str(gh.get("run_id", "1")),
+        "GITHUB_WORKSPACE": str(workspace_dir),
+        "RUNNER_TEMP": str(runner_temp),
+        "GITHUB_STEP_SUMMARY": str(summary_file),
+    }
+
+    last_proc: subprocess.CompletedProcess[str] | None = None
+    for idx, step in enumerate(steps[:setup_idx]):
+        uses = step.get("uses")
+        if uses is not None:
+            assert str(uses).startswith("actions/checkout@"), (
+                f"{job_name}: unexpected action before setup-python: {uses!r}"
+            )
+            continue
+        if "if" in step and not _eval_job_if(step, local_ctx):
+            continue
+        run_block = step.get("run")
+        if not run_block:
+            continue
+
+        step_output = tmp_path / f"github-output-{job_name}-{idx}.txt"
+        step_output.write_text("", encoding="utf-8")
+
+        step_env = dict(base_env)
+        step_env["GITHUB_OUTPUT"] = str(step_output)
+        for env_src in (wf.get("env"), job.get("env"), step.get("env")):
+            if isinstance(env_src, dict):
+                for k, v in env_src.items():
+                    step_env[str(k)] = _gha_str(_render_gha_template(v, local_ctx))
+
+        workdir_raw = (
+            step.get("working-directory")
+            or job.get("defaults", {}).get("run", {}).get("working-directory")
+            or wf.get("defaults", {}).get("run", {}).get("working-directory")
+        )
+        if workdir_raw:
+            wd = Path(_gha_str(_render_gha_template(workdir_raw, local_ctx)))
+            cwd = wd if wd.is_absolute() else (workspace_dir / wd)
+        else:
+            cwd = workspace_dir
+
+        script_file = tmp_path / f"step-{job_name}-{idx}.sh"
+        script_file.write_text(run_block, encoding="utf-8")
+        proc = subprocess.run(
+            [bash_bin, "--noprofile", "--norc", "-euo", "pipefail", str(script_file)],
+            cwd=cwd,
+            env=step_env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        last_proc = proc
+        if proc.returncode != 0:
+            return proc, local_ctx
+        step_id = step.get("id")
+        if step_id:
+            local_ctx["steps"][step_id] = {"outputs": _parse_github_output(step_output)}
+
+    assert last_proc is not None, f"{job_name}: expected at least one run step before actions/setup-python@"
+    return last_proc, local_ctx
+
+
+@dataclass
+class _OriginCheckoutFixture:
+    workspace_dir: Path
+    checkout_dir: Path
+    origin_dir: Path
+    commit_sha: str
+    tag_object_sha: str | None
+    other_commit_sha: str
+    main_head_sha: str
+
+
+def _make_origin_and_checkout(
+    tmp_path: Path,
+    *,
+    tag: str = _D89_DEFAULT_TAG,
+    annotated: bool = True,
+    create_tag: bool = True,
+    extra_main_commit_after_tag: bool = False,
+    tag_on_side_branch: bool = False,
+    shallow: bool = False,
+    checkout_subdir: str | None = None,
+) -> _OriginCheckoutFixture:
+    """Create an offline bare origin + working checkout fixture with at least two commits."""
+    origin_dir = tmp_path / "origin.git"
+    seed_dir = tmp_path / "seed"
+    workspace_dir = tmp_path / "workspace"
+    workspace_dir.mkdir(parents=True, exist_ok=True)
+    checkout_dir = workspace_dir / checkout_subdir if checkout_subdir else workspace_dir
+
+    origin_dir.mkdir(parents=True, exist_ok=True)
+    _git(origin_dir, "init", "--bare", "-b", "main")
+
+    seed_dir.mkdir(parents=True, exist_ok=True)
+    _git(seed_dir, "init", "-b", "main")
+    _git(seed_dir, "config", "user.name", "DirectKG Test")
+    _git(seed_dir, "config", "user.email", "directkg-test@example.invalid")
+    _git(seed_dir, "remote", "add", "origin", origin_dir.as_uri())
+
+    version = tag[1:] if tag.startswith("v") else "1.0.0"
+    (seed_dir / "README.md").write_text("# DirectKG test fixture\n", encoding="utf-8")
+    _git(seed_dir, "add", "README.md")
+    _git(seed_dir, "commit", "-m", "Base commit")
+    base_commit = _git(seed_dir, "rev-parse", "HEAD")
+
+    (seed_dir / "pyproject.toml").write_text(
+        f'[project]\nname = "ontouml-directkg"\nversion = "{version}"\n',
+        encoding="utf-8",
+    )
+    _git(seed_dir, "add", "pyproject.toml")
+    _git(seed_dir, "commit", "-m", f"Release candidate {tag}")
+    main_release_commit = _git(seed_dir, "rev-parse", "HEAD")
+    _git(seed_dir, "push", "origin", "main")
+    main_head_sha = main_release_commit
+
+    tag_object_sha: str | None = None
+    if tag_on_side_branch:
+        _git(seed_dir, "checkout", "-b", "side-branch", base_commit)
+        (seed_dir / "side.txt").write_text("Unmerged side commit\n", encoding="utf-8")
+        _git(seed_dir, "add", "side.txt")
+        _git(seed_dir, "commit", "-m", "Side branch commit")
+        target_commit = _git(seed_dir, "rev-parse", "HEAD")
+        other_commit_sha = main_release_commit
+    else:
+        target_commit = main_release_commit
+        other_commit_sha = base_commit
+
+    if create_tag:
+        if annotated:
+            _git(seed_dir, "tag", "-a", tag, target_commit, "-m", f"Release {tag}")
+        else:
+            _git(seed_dir, "tag", tag, target_commit)
+        tag_object_sha = _git(seed_dir, "rev-parse", f"refs/tags/{tag}")
+        _git(seed_dir, "push", "origin", f"refs/tags/{tag}")
+
+    if extra_main_commit_after_tag and not tag_on_side_branch:
+        _git(seed_dir, "checkout", "main")
+        (seed_dir / "POST_TAG.md").write_text("Post-tag advancement on main\n", encoding="utf-8")
+        _git(seed_dir, "add", "POST_TAG.md")
+        _git(seed_dir, "commit", "-m", "Post-tag commit on main")
+        main_head_sha = _git(seed_dir, "rev-parse", "HEAD")
+        _git(seed_dir, "push", "origin", "main")
+
+    if shallow:
+        checkout_dir.parent.mkdir(parents=True, exist_ok=True)
+        clone_cmd = ["git", "clone", "--depth=1", "--no-tags", "--branch", "main", origin_dir.as_uri(), str(checkout_dir)]
+        proc = subprocess.run(clone_cmd, capture_output=True, text=True, check=False)
+        assert proc.returncode == 0, f"shallow clone failed: {proc.stderr}"
+        if create_tag:
+            _git(checkout_dir, "fetch", "--depth=1", "origin", f"refs/tags/{tag}:refs/tags/{tag}")
+        else:
+            _git(checkout_dir, "fetch", "--depth=1", "origin", target_commit)
+        _git(checkout_dir, "checkout", "--detach", target_commit)
+        _git(checkout_dir, "branch", "-D", "main")
+        assert _git(checkout_dir, "rev-parse", "--is-shallow-repository") == "true"
+    else:
+        checkout_dir.parent.mkdir(parents=True, exist_ok=True)
+        clone_cmd = ["git", "clone", "--no-tags", "--branch", "main", origin_dir.as_uri(), str(checkout_dir)]
+        proc = subprocess.run(clone_cmd, capture_output=True, text=True, check=False)
+        assert proc.returncode == 0, f"clone failed: {proc.stderr}"
+        if create_tag:
+            _git(checkout_dir, "fetch", "origin", f"refs/tags/{tag}:refs/tags/{tag}")
+        elif tag_on_side_branch:
+            _git(checkout_dir, "fetch", "origin", target_commit)
+        _git(checkout_dir, "checkout", "--detach", target_commit)
+        _git(checkout_dir, "branch", "-D", "main")
+
+    _git(checkout_dir, "config", "user.name", "DirectKG Test")
+    _git(checkout_dir, "config", "user.email", "directkg-test@example.invalid")
+    assert _git(checkout_dir, "status", "--porcelain", "--untracked-files=all") == ""
+    assert _git(checkout_dir, "rev-parse", "HEAD") == target_commit
+
+    return _OriginCheckoutFixture(
+        workspace_dir=workspace_dir,
+        checkout_dir=checkout_dir,
+        origin_dir=origin_dir,
+        commit_sha=target_commit,
+        tag_object_sha=tag_object_sha,
+        other_commit_sha=other_commit_sha,
+        main_head_sha=main_head_sha,
+    )
+
+
+def _make_initial_job_ctx(
+    *,
+    event_name: str = "push",
+    ref_type: str = "tag",
+    ref_name: str = _D89_DEFAULT_TAG,
+    sha: str,
+    mode: str = "",
+    artifact_run_id: str = "",
+) -> dict[str, Any]:
+    ref_prefix = "refs/tags/" if ref_type == "tag" else "refs/heads/"
+    return {
+        "github": {
+            "event_name": event_name,
+            "ref_type": ref_type,
+            "ref_name": ref_name,
+            "ref": f"{ref_prefix}{ref_name}",
+            "sha": sha,
+            "repository": _D89_CANONICAL_REPO,
+            "server_url": "https://github.com",
+            "run_id": "424242",
+        },
+        "inputs": {
+            "mode": mode,
+            "artifact_run_id": artifact_run_id,
+        },
+        "needs": {},
+        "steps": {},
+    }
+
+
+def _make_producer_outputs(
+    *,
+    tag: str = _D89_DEFAULT_TAG,
+    version: str = _D89_DEFAULT_VERSION,
+    commit_sha: str,
+    artifact_name: str | None = None,
+) -> dict[str, str]:
+    return {
+        "tag": tag,
+        "version": version,
+        "commit_sha": commit_sha,
+        "artifact_name": f"release-bundle-{tag}" if artifact_name is None else artifact_name,
+    }
+
+
+def _make_downstream_job_ctx(
+    *,
+    event_name: str,
+    mode: str,
+    ref_type: str = "tag",
+    ref_name: str = _D89_DEFAULT_TAG,
+    sha: str,
+    prep_result: str | None = None,
+    prep_outputs: dict[str, str] | None = None,
+    stage_result: str | None = None,
+    stage_outputs: dict[str, str] | None = None,
+    pypi_result: str = "success",
+    gh_rel_result: str = "success",
+) -> dict[str, Any]:
+    if prep_result is None:
+        prep_result = "success" if event_name == "push" else "skipped"
+    if stage_result is None:
+        stage_result = "success" if (event_name == "workflow_dispatch" and mode == "recover") else "skipped"
+    if prep_outputs is None:
+        prep_outputs = _make_producer_outputs(commit_sha=sha) if prep_result == "success" else {}
+    if stage_outputs is None:
+        stage_outputs = _make_producer_outputs(commit_sha=sha) if stage_result == "success" else {}
+
+    ref_prefix = "refs/tags/" if ref_type == "tag" else "refs/heads/"
+    return {
+        "github": {
+            "event_name": event_name,
+            "ref_type": ref_type,
+            "ref_name": ref_name,
+            "ref": f"{ref_prefix}{ref_name}",
+            "sha": sha,
+            "repository": _D89_CANONICAL_REPO,
+            "server_url": "https://github.com",
+            "run_id": "424242",
+        },
+        "inputs": {
+            "mode": mode,
+            "artifact_run_id": "123456" if mode == "recover" else "",
+        },
+        "needs": {
+            "prepare-and-verify": {"result": prep_result, "outputs": prep_outputs},
+            "stage-recovery-bundle": {"result": stage_result, "outputs": stage_outputs},
+            "publish-pypi": {"result": pypi_result, "outputs": {}},
+            "publish-github-release": {"result": gh_rel_result, "outputs": {}},
+        },
+        "steps": {},
+    }
+
+
+def _collect_all_strings(obj: Any) -> list[str]:
+    found: list[str] = []
+    if isinstance(obj, str):
+        found.append(obj)
+    elif isinstance(obj, dict):
+        for v in obj.values():
+            found.extend(_collect_all_strings(v))
+    elif isinstance(obj, list):
+        for item in obj:
+            found.extend(_collect_all_strings(item))
+    return found
+
+
+def _step_index_in_job(job: dict[str, Any], needle: str) -> int:
+    for idx, step in enumerate(job["steps"]):
+        blob = f"{step.get('uses', '')}\n{step.get('run', '')}"
+        if needle in blob:
+            return idx
+    raise AssertionError(f"Expected step containing {needle!r}")
+
+
+# --- 13.1 Cache-access controls (D89-01 / #89) ---
+
+def test_publish_release_workflow_cache_mode_disabled_without_job_overrides() -> None:
+    """Rules: D89-01 / #89 (workflow-level cache-mode: none, no job-level overrides)."""
+    _, wf = _load_workflow(WORKFLOW_PATH)
+    assert wf.get("cache-mode") == "none"
+    for job_name, job in wf["jobs"].items():
+        assert "cache-mode" not in job, f"{job_name} must not override workflow-level cache-mode"
+
+
+def test_publish_release_workflow_preserves_pr86_dependency_cache_removals() -> None:
+    """Rules: PR #86, D89-01 / #89 (no actions/cache or setup-python pip caching)."""
+    _, wf = _load_workflow(WORKFLOW_PATH)
+    for job_name, job in wf["jobs"].items():
+        for step in job["steps"]:
+            uses = str(step.get("uses", ""))
+            assert not uses.startswith("actions/cache@"), f"{job_name} must not use actions/cache"
+            if uses.startswith("actions/setup-python@"):
+                step_with = step.get("with", {})
+                assert "cache" not in step_with, job_name
+                assert "cache-dependency-path" not in step_with, job_name
+
+
+# --- 13.2 Initial executable-source verification (prepare-and-verify & stage-recovery-bundle) ---
+
+def test_publish_release_workflow_initial_jobs_early_guard_ordering_and_g02_preservation() -> None:
+    """Rules: D89-01 / #89 (early pre-setup provenance guard supplementing G02 and later checks)."""
+    _, wf = _load_workflow(WORKFLOW_PATH)
+    sha_pin_re = re.compile(r"^actions/checkout@[0-9a-f]{40}$")
+
+    for job_name in _D89_INITIAL_JOBS:
+        job = wf["jobs"][job_name]
+        steps = job["steps"]
+
+        checkouts = [
+            (idx, s) for idx, s in enumerate(steps) if str(s.get("uses", "")).startswith("actions/checkout@")
+        ]
+        assert len(checkouts) == 1, job_name
+        checkout_idx, checkout_step = checkouts[0]
+        assert sha_pin_re.fullmatch(checkout_step["uses"]), job_name
+        checkout_with = checkout_step.get("with", {})
+        assert "ref" not in checkout_with, job_name
+        assert checkout_with.get("fetch-depth") == 0, job_name
+        assert checkout_with.get("persist-credentials") is False, job_name
+
+        setup_idx = _step_index_in_job(job, "actions/setup-python@")
+        pip_idx = _step_index_in_job(job, "pip install")
+        check_source_idx = _step_index_in_job(job, "scripts/release_publish.py check-source")
+        assert checkout_idx < setup_idx < pip_idx < check_source_idx, job_name
+
+        post_checkout_pre_setup_runs = [
+            s for s in steps[checkout_idx + 1 : setup_idx] if s.get("run")
+        ]
+        assert post_checkout_pre_setup_runs, (
+            f"{job_name} must execute a post-checkout provenance guard before actions/setup-python@"
+        )
+
+        for pre_step in steps[:setup_idx]:
+            assert "if" not in pre_step, f"{job_name}: pre-setup step must not be skippable"
+            assert not pre_step.get("continue-on-error"), f"{job_name}: pre-setup step must fail closed"
+            run_text = str(pre_step.get("run", ""))
+            assert "scripts/" not in run_text, f"{job_name}: pre-setup step must not execute tagged scripts"
+            assert "pip " not in run_text, f"{job_name}: pre-setup step must not install packages"
+
+        for step in steps:
+            run_text = str(step.get("run", ""))
+            assert "${{" not in run_text, f"{job_name}: shell run block must not interpolate expressions"
+
+        check_source_step = steps[check_source_idx]
+        assert "--require-main-ancestor" in check_source_step["run"], job_name
+
+        if job_name == "prepare-and-verify":
+            for marker in (
+                "scripts/release_publish.py fetch-routes",
+                "scripts/release_metadata.py validate",
+                "scripts/release_publish.py check-notes",
+                "scripts/release_publish.py check-g03",
+                "scripts/release_verify.py",
+            ):
+                assert check_source_idx < _step_index_in_job(job, marker), marker
+        else:
+            for marker in (
+                "scripts/release_publish.py check-recovery-run",
+                "actions/download-artifact@",
+                "scripts/release_publish.py verify-retained",
+            ):
+                marker_idx = _step_index_in_job(job, marker)
+                if marker == "scripts/release_publish.py check-recovery-run" and marker_idx == check_source_idx:
+                    step_run = str(steps[check_source_idx].get("run", ""))
+                    assert step_run.index("scripts/release_publish.py check-source") < step_run.index(marker), marker
+                else:
+                    assert check_source_idx < marker_idx, marker
+
+
+@pytest.mark.parametrize(
+    ("job_name", "event_name", "mode", "case"),
+    [
+        pytest.param("prepare-and-verify", "push", "", "annotated_tag_at_main_head", id="prepare_push_annotated_at_main"),
+        pytest.param("prepare-and-verify", "push", "", "lightweight_tag_at_main_head", id="prepare_push_lightweight_at_main"),
+        pytest.param("prepare-and-verify", "push", "", "annotated_tag_strict_ancestor_of_main", id="prepare_push_annotated_ancestor"),
+        pytest.param("prepare-and-verify", "push", "", "lightweight_tag_refreshes_stale_local_origin_main", id="prepare_push_lightweight_stale_origin_main"),
+        pytest.param("prepare-and-verify", "workflow_dispatch", "verify-only", "annotated_tag_at_main_head", id="prepare_verify_only_annotated"),
+        pytest.param("stage-recovery-bundle", "workflow_dispatch", "recover", "annotated_tag_at_main_head", id="stage_recover_annotated_at_main"),
+        pytest.param("stage-recovery-bundle", "workflow_dispatch", "recover", "lightweight_tag_at_main_head", id="stage_recover_lightweight_at_main"),
+        pytest.param("stage-recovery-bundle", "workflow_dispatch", "recover", "annotated_tag_strict_ancestor_of_main", id="stage_recover_annotated_ancestor"),
+        pytest.param("stage-recovery-bundle", "workflow_dispatch", "recover", "lightweight_tag_refreshes_stale_local_origin_main", id="stage_recover_lightweight_stale_origin_main"),
+    ],
+)
+def test_publish_release_workflow_initial_jobs_accept_valid_tagged_sources(
+    tmp_path: Path, job_name: str, event_name: str, mode: str, case: str
+) -> None:
+    """Rules: D89-01 / #89 (positive early-guard cases for lightweight/annotated tags and canonical main fetch)."""
+    annotated = "annotated" in case
+    extra_main = case == "annotated_tag_strict_ancestor_of_main"
+    fixture = _make_origin_and_checkout(
+        tmp_path,
+        tag=_D89_DEFAULT_TAG,
+        annotated=annotated,
+        extra_main_commit_after_tag=extra_main,
+    )
+    if case == "lightweight_tag_refreshes_stale_local_origin_main":
+        _git(fixture.checkout_dir, "update-ref", "refs/remotes/origin/main", fixture.other_commit_sha)
+
+    ctx = _make_initial_job_ctx(
+        event_name=event_name,
+        ref_type="tag",
+        ref_name=_D89_DEFAULT_TAG,
+        sha=fixture.commit_sha,
+        mode=mode,
+        artifact_run_id="123456" if job_name == "stage-recovery-bundle" else "",
+    )
+    proc, _ = _run_workflow_pre_setup_steps(
+        job_name, ctx=ctx, workspace_dir=fixture.workspace_dir, tmp_path=tmp_path
+    )
+    assert proc.returncode == 0, f"{job_name}/{case} failed:\nstdout={proc.stdout}\nstderr={proc.stderr}"
+
+
+@pytest.mark.parametrize("job_name", _D89_INITIAL_JOBS)
+@pytest.mark.parametrize(
+    "case",
+    [
+        "non_tag_branch_dispatch",
+        "non_tag_branch_named_like_version_tag",
+        "malformed_tag_missing_v",
+        "malformed_tag_prerelease",
+        "malformed_tag_leading_zero",
+        "malformed_tag_two_segments",
+        "malformed_tag_shell_injection",
+        "missing_deleted_local_tag",
+        "moved_local_tag",
+        "event_sha_missing",
+        "event_sha_malformed_short",
+        "event_sha_malformed_uppercase",
+        "event_sha_shell_injection",
+        "event_sha_differs_from_head",
+        "head_differs_from_event_sha_and_tag",
+        "annotated_tag_object_sha_as_event_sha",
+        "shallow_repository",
+        "dirty_worktree_modified_tracked_file",
+        "dirty_worktree_untracked_file",
+        "tag_outside_authorized_main_history",
+        "stale_local_origin_main_hiding_unmerged_tag",
+        "missing_canonical_origin_main_ref",
+    ],
+)
+def test_publish_release_workflow_initial_jobs_reject_invalid_untrusted_sources(
+    tmp_path: Path, job_name: str, case: str
+) -> None:
+    """Rules: D89-01 / #89 (negative early-guard cases fail closed before setup-python/pip/scripts)."""
+    sentinel = tmp_path / "injection-sentinel"
+    create_tag = case != "missing_deleted_local_tag"
+    tag_on_side_branch = case in {"tag_outside_authorized_main_history", "stale_local_origin_main_hiding_unmerged_tag"}
+    shallow = case == "shallow_repository"
+    fixture = _make_origin_and_checkout(
+        tmp_path,
+        tag=_D89_DEFAULT_TAG,
+        annotated=True,
+        create_tag=create_tag,
+        tag_on_side_branch=tag_on_side_branch,
+        shallow=shallow,
+    )
+
+    event_name = "push" if job_name == "prepare-and-verify" else "workflow_dispatch"
+    mode = "" if job_name == "prepare-and-verify" else "recover"
+    artifact_run_id = "" if job_name == "prepare-and-verify" else "123456"
+    ref_type = "tag"
+    ref_name = _D89_DEFAULT_TAG
+    sha = fixture.commit_sha
+
+    if case == "non_tag_branch_dispatch":
+        event_name = "workflow_dispatch"
+        mode = "verify-only" if job_name == "prepare-and-verify" else "recover"
+        ref_type = "branch"
+        ref_name = "main"
+    elif case == "non_tag_branch_named_like_version_tag":
+        event_name = "workflow_dispatch"
+        mode = "verify-only" if job_name == "prepare-and-verify" else "recover"
+        ref_type = "branch"
+        ref_name = _D89_DEFAULT_TAG
+    elif case == "malformed_tag_missing_v":
+        ref_name = "1.0.0"
+    elif case == "malformed_tag_prerelease":
+        ref_name = "v1.0.0rc1"
+    elif case == "malformed_tag_leading_zero":
+        ref_name = "v01.0.0"
+    elif case == "malformed_tag_two_segments":
+        ref_name = "v1.0"
+    elif case == "malformed_tag_shell_injection":
+        ref_name = f"v1.0.0; touch {sentinel}"
+    elif case == "moved_local_tag":
+        _git(fixture.checkout_dir, "tag", "-f", _D89_DEFAULT_TAG, fixture.other_commit_sha)
+    elif case == "event_sha_missing":
+        sha = ""
+    elif case == "event_sha_malformed_short":
+        sha = fixture.commit_sha[:12]
+    elif case == "event_sha_malformed_uppercase":
+        sha = fixture.commit_sha.upper()
+    elif case == "event_sha_shell_injection":
+        sha = f"{fixture.commit_sha}; touch {sentinel}"
+    elif case == "event_sha_differs_from_head":
+        sha = fixture.other_commit_sha
+    elif case == "head_differs_from_event_sha_and_tag":
+        _git(fixture.checkout_dir, "checkout", "--detach", fixture.other_commit_sha)
+    elif case == "annotated_tag_object_sha_as_event_sha":
+        assert fixture.tag_object_sha is not None and fixture.tag_object_sha != fixture.commit_sha
+        sha = fixture.tag_object_sha
+    elif case == "dirty_worktree_modified_tracked_file":
+        (fixture.checkout_dir / "pyproject.toml").write_text(
+            '[project]\nname = "ontouml-directkg"\nversion = "1.0.0"\n# dirty\n',
+            encoding="utf-8",
+        )
+    elif case == "dirty_worktree_untracked_file":
+        (fixture.checkout_dir / "stray.tmp").write_text("untracked\n", encoding="utf-8")
+    elif case == "stale_local_origin_main_hiding_unmerged_tag":
+        _git(fixture.checkout_dir, "update-ref", "refs/remotes/origin/main", fixture.commit_sha)
+    elif case == "missing_canonical_origin_main_ref":
+        _git(fixture.origin_dir, "symbolic-ref", "HEAD", "refs/heads/nonexistent")
+        _git(fixture.origin_dir, "update-ref", "-d", "refs/heads/main")
+
+    ctx = _make_initial_job_ctx(
+        event_name=event_name,
+        ref_type=ref_type,
+        ref_name=ref_name,
+        sha=sha,
+        mode=mode,
+        artifact_run_id=artifact_run_id,
+    )
+    proc, _ = _run_workflow_pre_setup_steps(
+        job_name, ctx=ctx, workspace_dir=fixture.workspace_dir, tmp_path=tmp_path
+    )
+    assert not sentinel.exists(), f"{job_name}/{case}: shell injection executed sentinel command"
+    assert proc.returncode != 0, (
+        f"{job_name}/{case} unexpectedly passed early pre-setup checks:\n"
+        f"stdout={proc.stdout}\nstderr={proc.stderr}"
+    )
+
+
+@pytest.mark.parametrize(
+    "bad_run_id",
+    [
+        pytest.param("", id="empty"),
+        pytest.param("0", id="zero"),
+        pytest.param("0123", id="leading_zero"),
+        pytest.param("-5", id="negative"),
+        pytest.param("abc123", id="alphanumeric"),
+        pytest.param("123 456", id="whitespace"),
+        pytest.param("shell_injection", id="shell_injection"),
+    ],
+)
+def test_publish_release_workflow_stage_recovery_bundle_rejects_invalid_artifact_run_id(
+    tmp_path: Path, bad_run_id: str
+) -> None:
+    """Rules: WP06 recovery input validation, D89-01 / #89."""
+    sentinel = tmp_path / "run-id-sentinel"
+    fixture = _make_origin_and_checkout(tmp_path, tag=_D89_DEFAULT_TAG, annotated=True)
+    run_id_val = f"123; touch {sentinel}" if bad_run_id == "shell_injection" else bad_run_id
+    ctx = _make_initial_job_ctx(
+        event_name="workflow_dispatch",
+        ref_type="tag",
+        ref_name=_D89_DEFAULT_TAG,
+        sha=fixture.commit_sha,
+        mode="recover",
+        artifact_run_id=run_id_val,
+    )
+    proc, _ = _run_workflow_pre_setup_steps(
+        "stage-recovery-bundle", ctx=ctx, workspace_dir=fixture.workspace_dir, tmp_path=tmp_path
+    )
+    assert not sentinel.exists(), "Shell injection executed via artifact_run_id"
+    assert proc.returncode != 0
+
+
+# --- 13.3 Downstream executable-source and single-producer identity ---
+
+def test_publish_release_workflow_downstream_checkout_ordering_and_expression_safety() -> None:
+    """Rules: D89-01 / #89 (triggering-event checkout, pre-setup identity guard, no shell interpolation, no naive fallback)."""
+    _, wf = _load_workflow(WORKFLOW_PATH)
+    jobs = wf["jobs"]
+    sha_pin_re = re.compile(r"^actions/checkout@[0-9a-f]{40}$")
+
+    # Enforce zero expression interpolation in run blocks across all five jobs.
+    for job_name, job in jobs.items():
+        for step in job["steps"]:
+            run_text = str(step.get("run", ""))
+            assert "${{" not in run_text, f"{job_name}: expression interpolated into shell run block"
+
+    for job_name in _D89_DOWNSTREAM_JOBS:
+        job = jobs[job_name]
+        steps = job["steps"]
+
+        checkouts = [
+            (idx, s) for idx, s in enumerate(steps) if str(s.get("uses", "")).startswith("actions/checkout@")
+        ]
+        assert len(checkouts) == 1, job_name
+        checkout_idx, checkout_step = checkouts[0]
+        assert sha_pin_re.fullmatch(checkout_step["uses"]), job_name
+        checkout_with = checkout_step.get("with", {})
+        assert "ref" not in checkout_with, job_name
+        assert checkout_with.get("persist-credentials") is False, job_name
+        if job_name == "publish-pypi":
+            assert checkout_with.get("path") == "_source", job_name
+        else:
+            assert "path" not in checkout_with, job_name
+
+        setup_idx = _step_index_in_job(job, "actions/setup-python@")
+        pip_idx = _step_index_in_job(job, "pip install")
+        download_idx = _step_index_in_job(job, "actions/download-artifact@")
+        post_checkout_pre_setup_runs = [
+            s for s in steps[checkout_idx + 1 : setup_idx] if s.get("run")
+        ]
+        assert post_checkout_pre_setup_runs, (
+            f"{job_name} must validate source and producer identity before actions/setup-python@"
+        )
+        last_guard_idx = max(
+            i for i in range(checkout_idx + 1, setup_idx) if steps[i].get("run")
+        )
+        assert last_guard_idx < setup_idx < pip_idx, job_name
+        assert last_guard_idx < download_idx, job_name
+
+        for idx, step in enumerate(steps):
+            uses = str(step.get("uses", ""))
+            run_text = str(step.get("run", ""))
+            if idx < setup_idx:
+                assert "if" not in step, f"{job_name}: pre-setup step must not be skippable"
+                assert not step.get("continue-on-error"), f"{job_name}: pre-setup step must fail closed"
+                assert "scripts/" not in run_text, f"{job_name}: pre-setup step must not execute scripts"
+                assert "pip " not in run_text, f"{job_name}: pre-setup step must not install packages"
+            if uses.startswith("actions/upload-artifact@") or uses.startswith("pypa/gh-action-pypi-publish@"):
+                assert last_guard_idx < idx, f"{job_name}: {uses} must follow provenance guard"
+            if "scripts/" in run_text:
+                assert last_guard_idx < idx, f"{job_name}: script execution must follow provenance guard"
+
+            # Prohibit naive field-by-field cross-producer fallback in env/with expressions.
+            for expr_str in _collect_all_strings(step.get("env", {})) + _collect_all_strings(step.get("with", {})):
+                for field in _D89_PRODUCER_OUTPUT_FIELDS:
+                    p_ref = f"needs.prepare-and-verify.outputs.{field}"
+                    s_ref = f"needs.stage-recovery-bundle.outputs.{field}"
+                    if p_ref in expr_str and s_ref in expr_str and "||" in expr_str:
+                        raise AssertionError(
+                            f"{job_name}: prohibited naive cross-producer fallback for {field!r}: {expr_str!r}"
+                        )
+
+
+@pytest.mark.parametrize("job_name", _D89_DOWNSTREAM_JOBS)
+@pytest.mark.parametrize(
+    ("event_name", "mode", "annotated"),
+    [
+        pytest.param("push", "", True, id="push_prepare_annotated_tag"),
+        pytest.param("push", "", False, id="push_prepare_lightweight_tag"),
+        pytest.param("workflow_dispatch", "recover", True, id="recover_stage_annotated_tag"),
+        pytest.param("workflow_dispatch", "recover", False, id="recover_stage_lightweight_tag"),
+    ],
+)
+def test_publish_release_workflow_downstream_accepts_coherent_single_producer_and_propagates_identity(
+    tmp_path: Path, job_name: str, event_name: str, mode: str, annotated: bool
+) -> None:
+    """Rules: D89-01 / #89 (coherent single-producer identity verified and propagated to subsequent steps)."""
+    _, wf = _load_workflow(WORKFLOW_PATH)
+    job = wf["jobs"][job_name]
+    subdir = "_source" if job_name == "publish-pypi" else None
+    fixture = _make_origin_and_checkout(
+        tmp_path, tag=_D89_DEFAULT_TAG, annotated=annotated, checkout_subdir=subdir
+    )
+    ctx = _make_downstream_job_ctx(
+        event_name=event_name,
+        mode=mode,
+        ref_type="tag",
+        ref_name=_D89_DEFAULT_TAG,
+        sha=fixture.commit_sha,
+    )
+    assert _eval_job_if(job, ctx) is True, f"{job_name} unexpectedly skipped valid authorized producer"
+    proc, post_ctx = _run_workflow_pre_setup_steps(
+        job_name, ctx=ctx, workspace_dir=fixture.workspace_dir, tmp_path=tmp_path
+    )
+    assert proc.returncode == 0, f"{job_name} failed:\nstdout={proc.stdout}\nstderr={proc.stderr}"
+
+    expected_artifact = f"release-bundle-{_D89_DEFAULT_TAG}"
+    setup_idx = _step_index_in_job(job, "actions/setup-python@")
+    download_verified = False
+    for step in job["steps"][setup_idx:]:
+        rendered_with = {k: _render_gha_template(v, post_ctx) for k, v in step.get("with", {}).items()}
+        rendered_env = {k: _gha_str(_render_gha_template(v, post_ctx)) for k, v in step.get("env", {}).items()}
+        if str(step.get("uses", "")).startswith("actions/download-artifact@"):
+            assert rendered_with.get("name") == expected_artifact, job_name
+            download_verified = True
+        if "RELEASE_TAG" in rendered_env:
+            assert rendered_env["RELEASE_TAG"] == _D89_DEFAULT_TAG, job_name
+        if "COMMIT_SHA" in rendered_env:
+            assert rendered_env["COMMIT_SHA"] == fixture.commit_sha, job_name
+        if "RELEASE_VERSION" in rendered_env:
+            assert rendered_env["RELEASE_VERSION"] == _D89_DEFAULT_VERSION, job_name
+    assert download_verified, job_name
+
+
+@pytest.mark.parametrize("job_name", _D89_DOWNSTREAM_JOBS)
+@pytest.mark.parametrize(
+    "case",
+    [
+        "non_tag_branch_ref",
+        "non_tag_branch_named_like_tag",
+        "malformed_tag_prerelease",
+        "malformed_tag_leading_zero",
+        "malformed_tag_shell_injection",
+        "missing_deleted_local_tag",
+        "moved_local_tag",
+        "head_differs_from_event_and_producer",
+        "event_sha_missing",
+        "event_sha_malformed_short",
+        "event_sha_malformed_uppercase",
+        "event_sha_shell_injection",
+        "event_sha_differs_from_head_and_producer",
+        "annotated_tag_object_sha_instead_of_commit_sha",
+        "producer_commit_sha_missing",
+        "producer_commit_sha_malformed_short",
+        "producer_commit_sha_malformed_ref_syntax",
+        "producer_commit_sha_shell_injection",
+        "producer_commit_sha_mismatches_head",
+        "producer_tag_missing",
+        "producer_tag_mismatches_event_tag",
+        "producer_version_missing",
+        "producer_version_mismatches_tag",
+        "producer_version_has_v_prefix",
+        "producer_artifact_name_missing",
+        "producer_artifact_name_mismatches_tag",
+        "neither_producer_succeeded",
+        "producer_failed_with_stale_outputs",
+        "both_producers_succeeded_ambiguous",
+        "mixed_producer_missing_artifact_filled_by_other",
+        "mixed_producer_missing_sha_filled_by_other",
+        "mixed_producer_missing_tag_filled_by_other",
+        "mixed_producer_missing_version_filled_by_other",
+    ],
+)
+def test_publish_release_workflow_downstream_rejects_mismatched_malformed_or_mixed_producer(
+    tmp_path: Path, job_name: str, case: str
+) -> None:
+    """Rules: D89-01 / #89 (downstream jobs fail closed on mismatched, malformed, or mixed producer metadata)."""
+    _, wf = _load_workflow(WORKFLOW_PATH)
+    job = wf["jobs"][job_name]
+    sentinel = tmp_path / "downstream-sentinel"
+    subdir = "_source" if job_name == "publish-pypi" else None
+    fixture = _make_origin_and_checkout(
+        tmp_path,
+        tag=_D89_DEFAULT_TAG,
+        annotated=True,
+        create_tag=(case != "missing_deleted_local_tag"),
+        checkout_subdir=subdir,
+    )
+
+    ref_type = "tag"
+    ref_name = _D89_DEFAULT_TAG
+    event_sha = fixture.commit_sha
+    prep_result = "success"
+    stage_result = "skipped"
+    prep_outputs = _make_producer_outputs(commit_sha=fixture.commit_sha)
+    stage_outputs: dict[str, str] = {}
+
+    if case == "non_tag_branch_ref":
+        ref_type = "branch"
+        ref_name = "main"
+    elif case == "non_tag_branch_named_like_tag":
+        ref_type = "branch"
+        ref_name = _D89_DEFAULT_TAG
+    elif case == "malformed_tag_prerelease":
+        ref_name = "v1.0.0rc1"
+    elif case == "malformed_tag_leading_zero":
+        ref_name = "v01.0.0"
+    elif case == "malformed_tag_shell_injection":
+        ref_name = f"v1.0.0; touch {sentinel}"
+    elif case == "moved_local_tag":
+        _git(fixture.checkout_dir, "tag", "-f", _D89_DEFAULT_TAG, fixture.other_commit_sha)
+    elif case == "head_differs_from_event_and_producer":
+        _git(fixture.checkout_dir, "checkout", "--detach", fixture.other_commit_sha)
+    elif case == "event_sha_missing":
+        event_sha = ""
+    elif case == "event_sha_malformed_short":
+        event_sha = fixture.commit_sha[:12]
+    elif case == "event_sha_malformed_uppercase":
+        event_sha = fixture.commit_sha.upper()
+    elif case == "event_sha_shell_injection":
+        event_sha = f"{fixture.commit_sha}; touch {sentinel}"
+    elif case == "event_sha_differs_from_head_and_producer":
+        event_sha = fixture.other_commit_sha
+    elif case == "annotated_tag_object_sha_instead_of_commit_sha":
+        assert fixture.tag_object_sha is not None and fixture.tag_object_sha != fixture.commit_sha
+        event_sha = fixture.tag_object_sha
+        prep_outputs["commit_sha"] = fixture.tag_object_sha
+    elif case == "producer_commit_sha_missing":
+        prep_outputs.pop("commit_sha")
+    elif case == "producer_commit_sha_malformed_short":
+        prep_outputs["commit_sha"] = fixture.commit_sha[:12]
+    elif case == "producer_commit_sha_malformed_ref_syntax":
+        prep_outputs["commit_sha"] = "refs/heads/main"
+    elif case == "producer_commit_sha_shell_injection":
+        prep_outputs["commit_sha"] = f"{fixture.commit_sha}; touch {sentinel}"
+    elif case == "producer_commit_sha_mismatches_head":
+        prep_outputs["commit_sha"] = fixture.other_commit_sha
+    elif case == "producer_tag_missing":
+        prep_outputs.pop("tag")
+    elif case == "producer_tag_mismatches_event_tag":
+        prep_outputs["tag"] = "v1.0.1"
+    elif case == "producer_version_missing":
+        prep_outputs.pop("version")
+    elif case == "producer_version_mismatches_tag":
+        prep_outputs["version"] = "1.0.1"
+    elif case == "producer_version_has_v_prefix":
+        prep_outputs["version"] = "v1.0.0"
+    elif case == "producer_artifact_name_missing":
+        prep_outputs.pop("artifact_name")
+    elif case == "producer_artifact_name_mismatches_tag":
+        prep_outputs["artifact_name"] = "release-bundle-v1.0.1"
+    elif case == "neither_producer_succeeded":
+        prep_result = "skipped"
+        stage_result = "skipped"
+        prep_outputs = {}
+        stage_outputs = {}
+    elif case == "producer_failed_with_stale_outputs":
+        prep_result = "failure"
+        stage_result = "skipped"
+    elif case == "both_producers_succeeded_ambiguous":
+        prep_result = "success"
+        stage_result = "success"
+        stage_outputs = _make_producer_outputs(commit_sha=fixture.commit_sha)
+    elif case == "mixed_producer_missing_artifact_filled_by_other":
+        prep_outputs.pop("artifact_name")
+        stage_outputs = _make_producer_outputs(commit_sha=fixture.commit_sha)
+    elif case == "mixed_producer_missing_sha_filled_by_other":
+        prep_outputs.pop("commit_sha")
+        stage_outputs = _make_producer_outputs(commit_sha=fixture.commit_sha)
+    elif case == "mixed_producer_missing_tag_filled_by_other":
+        prep_outputs.pop("tag")
+        stage_outputs = _make_producer_outputs(commit_sha=fixture.commit_sha)
+    elif case == "mixed_producer_missing_version_filled_by_other":
+        prep_outputs.pop("version")
+        stage_outputs = _make_producer_outputs(commit_sha=fixture.commit_sha)
+
+    ctx = _make_downstream_job_ctx(
+        event_name="push",
+        mode="",
+        ref_type=ref_type,
+        ref_name=ref_name,
+        sha=event_sha,
+        prep_result=prep_result,
+        prep_outputs=prep_outputs,
+        stage_result=stage_result,
+        stage_outputs=stage_outputs,
+    )
+    if case in {
+        "neither_producer_succeeded",
+        "producer_failed_with_stale_outputs",
+        "both_producers_succeeded_ambiguous",
+    }:
+        if not _eval_job_if(job, ctx):
+            return
+    proc, _ = _run_workflow_pre_setup_steps(
+        job_name, ctx=ctx, workspace_dir=fixture.workspace_dir, tmp_path=tmp_path
+    )
+    assert not sentinel.exists(), f"{job_name}/{case}: shell injection executed sentinel command"
+    assert proc.returncode != 0, (
+        f"{job_name}/{case} unexpectedly passed downstream pre-setup verification:\n"
+        f"stdout={proc.stdout}\nstderr={proc.stderr}"
+    )
+
+
+@pytest.mark.parametrize("job_name", _D89_DOWNSTREAM_JOBS)
+@pytest.mark.parametrize(
+    "case",
+    [
+        "push_with_stage_recovery_instead_of_prepare",
+        "recover_with_prepare_instead_of_stage_recovery",
+        "verify_only_never_authorizes_downstream",
+    ],
+)
+def test_publish_release_workflow_downstream_enforces_event_mode_producer_authorization(
+    tmp_path: Path, job_name: str, case: str
+) -> None:
+    """Rules: D89-01 / #89, WP06 (verify-only non-publishing; producer must match event/mode)."""
+    _, wf = _load_workflow(WORKFLOW_PATH)
+    job = wf["jobs"][job_name]
+    subdir = "_source" if job_name == "publish-pypi" else None
+    fixture = _make_origin_and_checkout(
+        tmp_path, tag=_D89_DEFAULT_TAG, annotated=True, checkout_subdir=subdir
+    )
+
+    if case == "push_with_stage_recovery_instead_of_prepare":
+        ctx = _make_downstream_job_ctx(
+            event_name="push",
+            mode="",
+            sha=fixture.commit_sha,
+            prep_result="skipped",
+            prep_outputs={},
+            stage_result="success",
+            stage_outputs=_make_producer_outputs(commit_sha=fixture.commit_sha),
+            pypi_result="success",
+            gh_rel_result="success",
+        )
+    elif case == "recover_with_prepare_instead_of_stage_recovery":
+        ctx = _make_downstream_job_ctx(
+            event_name="workflow_dispatch",
+            mode="recover",
+            sha=fixture.commit_sha,
+            prep_result="success",
+            prep_outputs=_make_producer_outputs(commit_sha=fixture.commit_sha),
+            stage_result="skipped",
+            stage_outputs={},
+            pypi_result="success",
+            gh_rel_result="success",
+        )
+    else:  # verify_only_never_authorizes_downstream
+        ctx = _make_downstream_job_ctx(
+            event_name="workflow_dispatch",
+            mode="verify-only",
+            sha=fixture.commit_sha,
+            prep_result="success",
+            prep_outputs=_make_producer_outputs(commit_sha=fixture.commit_sha),
+            stage_result="skipped",
+            stage_outputs={},
+            pypi_result="skipped",
+            gh_rel_result="skipped",
+        )
+
+    if job_name == "publish-pypi":
+        assert _eval_job_if(job, ctx) is False, f"publish-pypi must not run for {case}"
+        return
+
+    if not _eval_job_if(job, ctx):
+        return
+    proc, _ = _run_workflow_pre_setup_steps(
+        job_name, ctx=ctx, workspace_dir=fixture.workspace_dir, tmp_path=tmp_path
+    )
+    assert proc.returncode != 0, f"{job_name} unexpectedly authorized {case}"
+
+
+@pytest.mark.parametrize("job_name", _D89_DOWNSTREAM_JOBS)
+@pytest.mark.parametrize("active_mode", ["push", "recover"])
+def test_publish_release_workflow_downstream_subsequent_steps_cannot_leak_inactive_producer_outputs(
+    tmp_path: Path, job_name: str, active_mode: str
+) -> None:
+    """Rules: D89-01 / #89 (inactive producer outputs must never leak into downstream steps)."""
+    _, wf = _load_workflow(WORKFLOW_PATH)
+    job = wf["jobs"][job_name]
+    subdir = "_source" if job_name == "publish-pypi" else None
+    fixture = _make_origin_and_checkout(
+        tmp_path, tag=_D89_DEFAULT_TAG, annotated=True, checkout_subdir=subdir
+    )
+
+    poisoned = _make_producer_outputs(
+        tag="v9.9.9",
+        version="9.9.9",
+        commit_sha="9" * 40,
+        artifact_name="release-bundle-v9.9.9",
+    )
+    active = _make_producer_outputs(commit_sha=fixture.commit_sha)
+
+    if active_mode == "push":
+        ctx = _make_downstream_job_ctx(
+            event_name="push",
+            mode="",
+            sha=fixture.commit_sha,
+            prep_result="success",
+            prep_outputs=active,
+            stage_result="skipped",
+            stage_outputs=poisoned,
+        )
+    else:
+        ctx = _make_downstream_job_ctx(
+            event_name="workflow_dispatch",
+            mode="recover",
+            sha=fixture.commit_sha,
+            prep_result="skipped",
+            prep_outputs=poisoned,
+            stage_result="success",
+            stage_outputs=active,
+        )
+
+    proc, post_ctx = _run_workflow_pre_setup_steps(
+        job_name, ctx=ctx, workspace_dir=fixture.workspace_dir, tmp_path=tmp_path
+    )
+    if proc.returncode != 0:
+        return
+
+    poison_values = set(poisoned.values())
+    setup_idx = _step_index_in_job(job, "actions/setup-python@")
+    for step in job["steps"][setup_idx:]:
+        rendered_with = {k: _render_gha_template(v, post_ctx) for k, v in step.get("with", {}).items()}
+        rendered_env = {k: _gha_str(_render_gha_template(v, post_ctx)) for k, v in step.get("env", {}).items()}
+        for text in _collect_all_strings(rendered_with) + _collect_all_strings(rendered_env):
+            for poison in poison_values:
+                assert poison not in text, f"{job_name}: leaked inactive producer value {poison!r} into {text!r}"
+        if str(step.get("uses", "")).startswith("actions/download-artifact@"):
+            assert rendered_with.get("name") == f"release-bundle-{_D89_DEFAULT_TAG}", job_name
+        if "RELEASE_TAG" in rendered_env:
+            assert rendered_env["RELEASE_TAG"] == _D89_DEFAULT_TAG, job_name
+        if "COMMIT_SHA" in rendered_env:
+            assert rendered_env["COMMIT_SHA"] == fixture.commit_sha, job_name
+        if "RELEASE_VERSION" in rendered_env:
+            assert rendered_env["RELEASE_VERSION"] == _D89_DEFAULT_VERSION, job_name
