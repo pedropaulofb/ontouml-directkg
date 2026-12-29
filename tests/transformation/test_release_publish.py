@@ -3161,7 +3161,7 @@ def test_publish_release_workflow_triggers_authorization_and_isolation_contract(
 
 
 def test_publish_release_workflow_jobs_ordering_permissions_oidc_and_artifact_reuse_contract() -> None:
-    """Rules: Issue #16 (OIDC, protected environment, artifact reuse, ordering), WP06 G01–G09 & recovery step 6."""
+    """Rules: Issue #16 (OIDC, protected environment, artifact reuse, ordering), WP06 G01–G09 & recovery step 6, D89-01 / #89."""
     _, wf = _load_workflow(WORKFLOW_PATH)
     jobs = wf["jobs"]
     assert list(jobs) == [
@@ -3398,10 +3398,40 @@ def test_publish_release_workflow_pinned_actions_and_cli_integration_contract() 
 # ===========================================================================
 _D89_INITIAL_JOBS = ("prepare-and-verify", "stage-recovery-bundle")
 _D89_DOWNSTREAM_JOBS = ("publish-pypi", "publish-github-release", "verify-published-release")
+_D89_DOWNSTREAM_UPLOAD_PREFIX = {
+    "publish-pypi": "pypi-verification-",
+    "publish-github-release": "github-release-verification-",
+    "verify-published-release": "published-verification-",
+}
 _D89_PRODUCER_OUTPUT_FIELDS = ("tag", "version", "commit_sha", "artifact_name")
+_D89_PRODUCER_FAILURE_CASES = (
+    "producer_commit_sha_missing",
+    "producer_commit_sha_malformed_short",
+    "producer_commit_sha_malformed_ref_syntax",
+    "producer_commit_sha_shell_injection",
+    "producer_commit_sha_mismatches_head",
+    "producer_tag_missing",
+    "producer_tag_mismatches_event_tag",
+    "producer_version_missing",
+    "producer_version_mismatches_tag",
+    "producer_version_has_v_prefix",
+    "producer_artifact_name_missing",
+    "producer_artifact_name_mismatches_tag",
+    "neither_producer_succeeded",
+    "producer_failed_with_stale_outputs",
+    "both_producers_succeeded_ambiguous",
+    "mixed_producer_missing_artifact_filled_by_other",
+    "mixed_producer_missing_sha_filled_by_other",
+    "mixed_producer_missing_tag_filled_by_other",
+    "mixed_producer_missing_version_filled_by_other",
+)
 _D89_CANONICAL_REPO = "pedropaulofb/ontouml-directkg"
 _D89_DEFAULT_TAG = "v1.0.0"
 _D89_DEFAULT_VERSION = "1.0.0"
+
+
+def _non_comment_shell_text(run_text: str) -> str:
+    return "\n".join(line for line in run_text.splitlines() if not line.lstrip().startswith("#"))
 
 
 def _gha_str(value: Any) -> str:
@@ -3911,6 +3941,7 @@ def _run_workflow_pre_setup_steps(
     }
 
     last_proc: subprocess.CompletedProcess[str] | None = None
+    accumulated_github_env: dict[str, str] = {}
     for idx, step in enumerate(steps[:setup_idx]):
         uses = step.get("uses")
         if uses is not None:
@@ -3923,12 +3954,21 @@ def _run_workflow_pre_setup_steps(
         run_block = step.get("run")
         if not run_block:
             continue
+        step_shell = step.get("shell")
+        if step_shell is not None:
+            assert "bash" in str(step_shell), (
+                f"{job_name}: unsupported pre-setup shell override {step_shell!r}"
+            )
 
         step_output = tmp_path / f"github-output-{job_name}-{idx}.txt"
         step_output.write_text("", encoding="utf-8")
+        step_env_file = tmp_path / f"github-env-{job_name}-{idx}.txt"
+        step_env_file.write_text("", encoding="utf-8")
 
         step_env = dict(base_env)
+        step_env.update(accumulated_github_env)
         step_env["GITHUB_OUTPUT"] = str(step_output)
+        step_env["GITHUB_ENV"] = str(step_env_file)
         for env_src in (wf.get("env"), job.get("env"), step.get("env")):
             if isinstance(env_src, dict):
                 for k, v in env_src.items():
@@ -3961,6 +4001,7 @@ def _run_workflow_pre_setup_steps(
         step_id = step.get("id")
         if step_id:
             local_ctx["steps"][step_id] = {"outputs": _parse_github_output(step_output)}
+        accumulated_github_env.update(_parse_github_output(step_env_file))
 
     assert last_proc is not None, f"{job_name}: expected at least one run step before actions/setup-python@"
     return last_proc, local_ctx
@@ -4263,9 +4304,11 @@ def test_publish_release_workflow_initial_jobs_early_guard_ordering_and_g02_pres
         for pre_step in steps[:setup_idx]:
             assert "if" not in pre_step, f"{job_name}: pre-setup step must not be skippable"
             assert not pre_step.get("continue-on-error"), f"{job_name}: pre-setup step must fail closed"
-            run_text = str(pre_step.get("run", ""))
-            assert "scripts/" not in run_text, f"{job_name}: pre-setup step must not execute tagged scripts"
-            assert "pip " not in run_text, f"{job_name}: pre-setup step must not install packages"
+            non_comment = _non_comment_shell_text(str(pre_step.get("run", "")))
+            assert "scripts/" not in non_comment, f"{job_name}: pre-setup step must not execute tagged scripts"
+            assert "-m pip" not in non_comment and not re.search(r"(^|[;&|\s])pip\d*(\s|$)", non_comment), (
+                f"{job_name}: pre-setup step must not install packages"
+            )
 
         for step in steps:
             run_text = str(step.get("run", ""))
@@ -4338,6 +4381,8 @@ def test_publish_release_workflow_initial_jobs_accept_valid_tagged_sources(
         job_name, ctx=ctx, workspace_dir=fixture.workspace_dir, tmp_path=tmp_path
     )
     assert proc.returncode == 0, f"{job_name}/{case} failed:\nstdout={proc.stdout}\nstderr={proc.stderr}"
+    if case == "lightweight_tag_refreshes_stale_local_origin_main":
+        assert _git(fixture.checkout_dir, "rev-parse", "refs/remotes/origin/main") == fixture.main_head_sha
 
 
 @pytest.mark.parametrize("job_name", _D89_INITIAL_JOBS)
@@ -4544,14 +4589,17 @@ def test_publish_release_workflow_downstream_checkout_ordering_and_expression_sa
         for idx, step in enumerate(steps):
             uses = str(step.get("uses", ""))
             run_text = str(step.get("run", ""))
+            non_comment = _non_comment_shell_text(run_text)
             if idx < setup_idx:
                 assert "if" not in step, f"{job_name}: pre-setup step must not be skippable"
                 assert not step.get("continue-on-error"), f"{job_name}: pre-setup step must fail closed"
-                assert "scripts/" not in run_text, f"{job_name}: pre-setup step must not execute scripts"
-                assert "pip " not in run_text, f"{job_name}: pre-setup step must not install packages"
+                assert "scripts/" not in non_comment, f"{job_name}: pre-setup step must not execute scripts"
+                assert "-m pip" not in non_comment and not re.search(r"(^|[;&|\s])pip\d*(\s|$)", non_comment), (
+                    f"{job_name}: pre-setup step must not install packages"
+                )
             if uses.startswith("actions/upload-artifact@") or uses.startswith("pypa/gh-action-pypi-publish@"):
                 assert last_guard_idx < idx, f"{job_name}: {uses} must follow provenance guard"
-            if "scripts/" in run_text:
+            if "scripts/" in non_comment:
                 assert last_guard_idx < idx, f"{job_name}: script execution must follow provenance guard"
 
             # Prohibit naive field-by-field cross-producer fallback in env/with expressions.
@@ -4599,14 +4647,23 @@ def test_publish_release_workflow_downstream_accepts_coherent_single_producer_an
     assert proc.returncode == 0, f"{job_name} failed:\nstdout={proc.stdout}\nstderr={proc.stderr}"
 
     expected_artifact = f"release-bundle-{_D89_DEFAULT_TAG}"
+    expected_upload = f"{_D89_DOWNSTREAM_UPLOAD_PREFIX[job_name]}{_D89_DEFAULT_TAG}"
+    if job_name == "publish-pypi":
+        env_url = _gha_str(_render_gha_template(job["environment"]["url"], post_ctx))
+        assert env_url == f"https://pypi.org/project/ontouml-directkg/{_D89_DEFAULT_VERSION}/", job_name
     setup_idx = _step_index_in_job(job, "actions/setup-python@")
     download_verified = False
+    upload_verified = False
     for step in job["steps"][setup_idx:]:
         rendered_with = {k: _render_gha_template(v, post_ctx) for k, v in step.get("with", {}).items()}
         rendered_env = {k: _gha_str(_render_gha_template(v, post_ctx)) for k, v in step.get("env", {}).items()}
-        if str(step.get("uses", "")).startswith("actions/download-artifact@"):
+        uses = str(step.get("uses", ""))
+        if uses.startswith("actions/download-artifact@"):
             assert rendered_with.get("name") == expected_artifact, job_name
             download_verified = True
+        if uses.startswith("actions/upload-artifact@"):
+            assert rendered_with.get("name") == expected_upload, job_name
+            upload_verified = True
         if "RELEASE_TAG" in rendered_env:
             assert rendered_env["RELEASE_TAG"] == _D89_DEFAULT_TAG, job_name
         if "COMMIT_SHA" in rendered_env:
@@ -4614,6 +4671,7 @@ def test_publish_release_workflow_downstream_accepts_coherent_single_producer_an
         if "RELEASE_VERSION" in rendered_env:
             assert rendered_env["RELEASE_VERSION"] == _D89_DEFAULT_VERSION, job_name
     assert download_verified, job_name
+    assert upload_verified, job_name
 
 
 @pytest.mark.parametrize("job_name", _D89_DOWNSTREAM_JOBS)
@@ -4787,6 +4845,105 @@ def test_publish_release_workflow_downstream_rejects_mismatched_malformed_or_mix
 
 
 @pytest.mark.parametrize("job_name", _D89_DOWNSTREAM_JOBS)
+@pytest.mark.parametrize("case", _D89_PRODUCER_FAILURE_CASES)
+def test_publish_release_workflow_downstream_recover_rejects_mismatched_malformed_or_mixed_producer(
+    tmp_path: Path, job_name: str, case: str
+) -> None:
+    """Rules: D89-01 / #89 (downstream jobs fail closed in recover mode on mismatched, malformed, failed, or mixed stage-recovery-bundle producer metadata)."""
+    _, wf = _load_workflow(WORKFLOW_PATH)
+    job = wf["jobs"][job_name]
+    sentinel = tmp_path / "downstream-recover-sentinel"
+    subdir = "_source" if job_name == "publish-pypi" else None
+    fixture = _make_origin_and_checkout(
+        tmp_path,
+        tag=_D89_DEFAULT_TAG,
+        annotated=True,
+        checkout_subdir=subdir,
+    )
+
+    prep_result = "skipped"
+    stage_result = "success"
+    prep_outputs: dict[str, str] = {}
+    stage_outputs = _make_producer_outputs(commit_sha=fixture.commit_sha)
+
+    if case == "producer_commit_sha_missing":
+        stage_outputs.pop("commit_sha")
+    elif case == "producer_commit_sha_malformed_short":
+        stage_outputs["commit_sha"] = fixture.commit_sha[:12]
+    elif case == "producer_commit_sha_malformed_ref_syntax":
+        stage_outputs["commit_sha"] = "refs/heads/main"
+    elif case == "producer_commit_sha_shell_injection":
+        stage_outputs["commit_sha"] = f"{fixture.commit_sha}; touch {sentinel}"
+    elif case == "producer_commit_sha_mismatches_head":
+        stage_outputs["commit_sha"] = fixture.other_commit_sha
+    elif case == "producer_tag_missing":
+        stage_outputs.pop("tag")
+    elif case == "producer_tag_mismatches_event_tag":
+        stage_outputs["tag"] = "v1.0.1"
+    elif case == "producer_version_missing":
+        stage_outputs.pop("version")
+    elif case == "producer_version_mismatches_tag":
+        stage_outputs["version"] = "1.0.1"
+    elif case == "producer_version_has_v_prefix":
+        stage_outputs["version"] = "v1.0.0"
+    elif case == "producer_artifact_name_missing":
+        stage_outputs.pop("artifact_name")
+    elif case == "producer_artifact_name_mismatches_tag":
+        stage_outputs["artifact_name"] = "release-bundle-v1.0.1"
+    elif case == "neither_producer_succeeded":
+        prep_result = "skipped"
+        stage_result = "skipped"
+        prep_outputs = {}
+        stage_outputs = {}
+    elif case == "producer_failed_with_stale_outputs":
+        prep_result = "skipped"
+        stage_result = "failure"
+    elif case == "both_producers_succeeded_ambiguous":
+        prep_result = "success"
+        stage_result = "success"
+        prep_outputs = _make_producer_outputs(commit_sha=fixture.commit_sha)
+    elif case == "mixed_producer_missing_artifact_filled_by_other":
+        stage_outputs.pop("artifact_name")
+        prep_outputs = _make_producer_outputs(commit_sha=fixture.commit_sha)
+    elif case == "mixed_producer_missing_sha_filled_by_other":
+        stage_outputs.pop("commit_sha")
+        prep_outputs = _make_producer_outputs(commit_sha=fixture.commit_sha)
+    elif case == "mixed_producer_missing_tag_filled_by_other":
+        stage_outputs.pop("tag")
+        prep_outputs = _make_producer_outputs(commit_sha=fixture.commit_sha)
+    elif case == "mixed_producer_missing_version_filled_by_other":
+        stage_outputs.pop("version")
+        prep_outputs = _make_producer_outputs(commit_sha=fixture.commit_sha)
+
+    ctx = _make_downstream_job_ctx(
+        event_name="workflow_dispatch",
+        mode="recover",
+        ref_type="tag",
+        ref_name=_D89_DEFAULT_TAG,
+        sha=fixture.commit_sha,
+        prep_result=prep_result,
+        prep_outputs=prep_outputs,
+        stage_result=stage_result,
+        stage_outputs=stage_outputs,
+    )
+    if case in {
+        "neither_producer_succeeded",
+        "producer_failed_with_stale_outputs",
+        "both_producers_succeeded_ambiguous",
+    }:
+        if not _eval_job_if(job, ctx):
+            return
+    proc, _ = _run_workflow_pre_setup_steps(
+        job_name, ctx=ctx, workspace_dir=fixture.workspace_dir, tmp_path=tmp_path
+    )
+    assert not sentinel.exists(), f"{job_name}/recover/{case}: shell injection executed sentinel command"
+    assert proc.returncode != 0, (
+        f"{job_name}/recover/{case} unexpectedly passed downstream pre-setup verification:\n"
+        f"stdout={proc.stdout}\nstderr={proc.stderr}"
+    )
+
+
+@pytest.mark.parametrize("job_name", _D89_DOWNSTREAM_JOBS)
 @pytest.mark.parametrize(
     "case",
     [
@@ -4857,8 +5014,9 @@ def test_publish_release_workflow_downstream_enforces_event_mode_producer_author
 
 @pytest.mark.parametrize("job_name", _D89_DOWNSTREAM_JOBS)
 @pytest.mark.parametrize("active_mode", ["push", "recover"])
+@pytest.mark.parametrize("poison_variant", ["all_fields_poisoned", "matching_sha_poisoned_metadata"])
 def test_publish_release_workflow_downstream_subsequent_steps_cannot_leak_inactive_producer_outputs(
-    tmp_path: Path, job_name: str, active_mode: str
+    tmp_path: Path, job_name: str, active_mode: str, poison_variant: str
 ) -> None:
     """Rules: D89-01 / #89 (inactive producer outputs must never leak into downstream steps)."""
     _, wf = _load_workflow(WORKFLOW_PATH)
@@ -4868,10 +5026,11 @@ def test_publish_release_workflow_downstream_subsequent_steps_cannot_leak_inacti
         tmp_path, tag=_D89_DEFAULT_TAG, annotated=True, checkout_subdir=subdir
     )
 
+    poison_sha = "9" * 40 if poison_variant == "all_fields_poisoned" else fixture.commit_sha
     poisoned = _make_producer_outputs(
         tag="v9.9.9",
         version="9.9.9",
-        commit_sha="9" * 40,
+        commit_sha=poison_sha,
         artifact_name="release-bundle-v9.9.9",
     )
     active = _make_producer_outputs(commit_sha=fixture.commit_sha)
@@ -4900,22 +5059,45 @@ def test_publish_release_workflow_downstream_subsequent_steps_cannot_leak_inacti
     proc, post_ctx = _run_workflow_pre_setup_steps(
         job_name, ctx=ctx, workspace_dir=fixture.workspace_dir, tmp_path=tmp_path
     )
-    if proc.returncode != 0:
-        return
+    assert proc.returncode == 0, (
+        f"{job_name}/{active_mode}/{poison_variant}: valid authorized producer must succeed "
+        f"without reading inactive producer outputs:\nstdout={proc.stdout}\nstderr={proc.stderr}"
+    )
 
-    poison_values = set(poisoned.values())
+    poison_values = {"v9.9.9", "9.9.9", "release-bundle-v9.9.9"}
+    if poison_variant == "all_fields_poisoned":
+        poison_values.add("9" * 40)
+
+    if job_name == "publish-pypi":
+        env_url = _gha_str(_render_gha_template(job["environment"]["url"], post_ctx))
+        for poison in poison_values:
+            assert poison not in env_url, (
+                f"{job_name}: leaked inactive producer value {poison!r} into environment.url {env_url!r}"
+            )
+        assert env_url == f"https://pypi.org/project/ontouml-directkg/{_D89_DEFAULT_VERSION}/", job_name
+
+    expected_upload = f"{_D89_DOWNSTREAM_UPLOAD_PREFIX[job_name]}{_D89_DEFAULT_TAG}"
     setup_idx = _step_index_in_job(job, "actions/setup-python@")
+    download_verified = False
+    upload_verified = False
     for step in job["steps"][setup_idx:]:
         rendered_with = {k: _render_gha_template(v, post_ctx) for k, v in step.get("with", {}).items()}
         rendered_env = {k: _gha_str(_render_gha_template(v, post_ctx)) for k, v in step.get("env", {}).items()}
         for text in _collect_all_strings(rendered_with) + _collect_all_strings(rendered_env):
             for poison in poison_values:
                 assert poison not in text, f"{job_name}: leaked inactive producer value {poison!r} into {text!r}"
-        if str(step.get("uses", "")).startswith("actions/download-artifact@"):
+        uses = str(step.get("uses", ""))
+        if uses.startswith("actions/download-artifact@"):
             assert rendered_with.get("name") == f"release-bundle-{_D89_DEFAULT_TAG}", job_name
+            download_verified = True
+        if uses.startswith("actions/upload-artifact@"):
+            assert rendered_with.get("name") == expected_upload, job_name
+            upload_verified = True
         if "RELEASE_TAG" in rendered_env:
             assert rendered_env["RELEASE_TAG"] == _D89_DEFAULT_TAG, job_name
         if "COMMIT_SHA" in rendered_env:
             assert rendered_env["COMMIT_SHA"] == fixture.commit_sha, job_name
         if "RELEASE_VERSION" in rendered_env:
             assert rendered_env["RELEASE_VERSION"] == _D89_DEFAULT_VERSION, job_name
+    assert download_verified, job_name
+    assert upload_verified, job_name
