@@ -44,6 +44,7 @@ jobs:
     needs: validate
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    cache-mode: none
     permissions:
       contents: write
     outputs:
@@ -51,15 +52,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
           fetch-depth: 0
       - name: Fetch trusted publication history
         run: git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+      - name: Confirm event checkout matches current main
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: python3 vocabulary/scripts/publication_provenance.py check-prepare
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: '3.12'
-          cache: pip
-          cache-dependency-path: vocabulary/scripts/requirements.txt
       - run: python -m pip install -r vocabulary/scripts/requirements.txt
       - name: Confirm main has not advanced
         env:
@@ -89,6 +94,7 @@ jobs:
 
   publish-site:
     needs: prepare
+    cache-mode: none
     uses: ./.github/workflows/docs.yml
     with:
       source_ref: ${{ needs.prepare.outputs.source_sha }}
