@@ -227,16 +227,20 @@ python -m unittest discover -s vocabulary/scripts/tests -v
 The build validates metadata and release immutability (with `--base SHA`),
 generates missing HTML snapshots with PyLODE's `ontpub` profile, then
 synchronizes `latest/`. It does not overwrite previously generated
-versioned HTML. The GitHub Actions workflow validates on pull requests and
-automatically commits generated representations on pushes to `main` or
-manual runs on `main`, after a read-only publication gate. It then calls `.github/workflows/docs.yml` with the prepared
-commit SHA. That workflow builds the Zensical documentation and includes
-both `vocabulary/latest/` and `vocabulary/versioned/` under the site's
-`vocabulary/` path in a single GitHub Pages artifact. The documentation
-homepage and vocabulary pages therefore share one publisher rather than
-replacing each other's site. To serve the site, configure **Settings →
-Pages → Build and deployment → GitHub Actions**. Workflow configuration
-alone is not evidence of successful deployment.
+versioned HTML. The GitHub Actions workflow (`.github/workflows/publish-vocabulary.yml`)
+validates on pull requests (retaining pip caching in its `validate` job) and
+automatically commits generated representations on pushes to `main` or manual
+runs on `main`, after a read-only publication gate. Its `prepare` and
+`publish-site` jobs disable Actions caching (`cache-mode: none`), and
+`publish-site` calls `.github/workflows/docs.yml` (which also sets workflow-level
+`cache-mode: none` and fail-fast bash defaults) with the prepared commit SHA.
+That workflow builds the Zensical documentation and includes both
+`vocabulary/latest/` and `vocabulary/versioned/` under the site's `vocabulary/`
+path in a single GitHub Pages artifact. The documentation homepage and
+vocabulary pages therefore share one publisher rather than replacing each
+other's site. To serve the site, configure **Settings → Pages → Build and
+deployment → GitHub Actions**. Workflow configuration alone is not evidence of
+successful deployment.
 
 ## Publication gates and historical integrity
 
@@ -278,14 +282,36 @@ release list or additional write permission is required. Workflows fetch main
 immediately before using this evidence; the read-only gate itself does not fetch
 or write Git state.
 
-For generation in publication workflows, `build.py --publication` applies the
-same historical gate before generating missing representations. Preparation then
-commits generated files locally, runs `--check-only --publication`, and only
-pushes the prepared commit if that check succeeds. Existing branch protections
-and the main-only promotion condition remain in place.
+For generation in publication workflows, `prepare` checks out the triggering
+event commit (without `ref: main`), fetches trusted `origin/main`, and runs the
+standard-library-only guard
+`python3 vocabulary/scripts/publication_provenance.py check-prepare` before
+`actions/setup-python` or `pip install` to verify the canonical repository and
+origin, a non-shallow clean checkout, and that `HEAD` and `GITHUB_SHA` match
+current `origin/main` on `refs/heads/main`.
+`build.py --publication` then applies the same historical gate before
+generating missing representations. Preparation commits generated files locally,
+runs `--check-only --publication`, and only pushes the prepared commit if that
+check succeeds. Existing branch protections and the main-only promotion
+condition remain in place.
 
-Both reusable and manual documentation runs fetch full trusted history, build
-the Zensical site, copy the vocabulary artifacts, then run:
+Both reusable and manual documentation runs check out the triggering event
+commit (with `fetch-depth: 0` and `persist-credentials: false`), fetch full
+trusted `origin/main`, and run
+`python3 vocabulary/scripts/publication_provenance.py prepare-build` before
+`actions/setup-python` or `pip install`. That guard authorizes only reusable
+calls from `publish-vocabulary.yml` on `refs/heads/main` (`push` or
+`workflow_dispatch` with a 40-character lowercase hex `source_ref`) or direct
+`docs.yml` `workflow_dispatch` runs (with empty `source_ref`). It verifies the
+canonical repository/origin, a non-shallow clean checkout matching `GITHUB_SHA`,
+and first-parent `origin/main` ancestry (for reusable calls and
+`refs/heads/main` runs). When the target commit differs from the event commit,
+it allows only a single-parent child whose delta is limited to
+`vocabulary/latest/` outputs and newly added `vocabulary/versioned/*.html`
+snapshots matching existing event-commit `.ttl` blobs (leaving versioned
+`.ttl` blobs unchanged), before detaching `HEAD` to that target commit and
+recording `source_sha`. The `build` job then builds the Zensical site, copies
+the vocabulary artifacts, and runs:
 
 ```bash
 python vocabulary/scripts/build.py --check-only --publication --site site
@@ -325,12 +351,44 @@ and Apache checks separately using its contribution instructions.
 ## Verification after an authorized deployment
 
 The documentation workflow's read-only `verify-publication` job runs only when
-the existing main-only Pages deployment step actually succeeded. It checks out
-the exact deployed source SHA and invokes:
+the main-only `deploy` job confirms that `EXPECTED_SHA` is a 40-character
+lowercase hex SHA matching the single `refs/heads/main` line returned by
+`git ls-remote --heads`, the Pages deployment step succeeds, and `deploy`
+emits the matching `deployed_sha`. Rather than checking out the prepared child
+commit directly, `verify-publication` checks out the triggering event source
+(`fetch-depth: 0`, `persist-credentials: false`), fetches trusted
+`origin/main`, and runs the standard-library-only `stage-verify` step before
+`actions/setup-python` or `pip install`:
 
 ```bash
-python vocabulary/scripts/verify_deployment.py
+python3 vocabulary/scripts/publication_provenance.py stage-verify
 ```
+
+`stage-verify` requires `refs/heads/main`, an authorized caller/workflow identity,
+and exact equality between `DEPLOYED_SHA`, `BUILD_SHA`, and the validated
+target SHA, with both event and deployed commits on `origin/main` first-parent
+history (and the same single-parent child-delta check if they differ). It
+verifies the complete `latest/` and paired `versioned/` inventory against the
+event commit's versioned `.ttl` blobs and writes only those passive Git blobs
+read-only (`0400` files in `0500` directories) under a temporary
+`directkg-verify-*` directory in `RUNNER_TEMP`, leaving the event checkout
+unchanged. After Python and dependency installation, the job invokes:
+
+```bash
+python vocabulary/scripts/verify_deployment.py --vocabulary-dir "$STAGED_VOCABULARY_DIR"
+```
+
+An `always()` cleanup step runs whenever a stage directory was created to
+remove that verified non-symlink `directkg-verify-*` direct child of
+`RUNNER_TEMP`:
+
+```bash
+python3 vocabulary/scripts/publication_provenance.py cleanup-stage --stage-root "$STAGE_ROOT"
+```
+
+When invoked directly outside the workflow without `--vocabulary-dir`,
+`verify_deployment.py` checks the repository's `vocabulary/` directory; passing
+an empty or invalid `--vocabulary-dir` fails input validation.
 
 Do not use this command to imply that a feature-branch version has been deployed.
 It performs no deployment, commits or artifact changes. The verifier first uses
@@ -349,8 +407,8 @@ redirect errors, which fail immediately. Successfully verified target responses
 are reused for equivalent routes. Network errors, HTTP 408/429 and server errors
 are reported as external-infrastructure uncertainty (exit 2). Unavailable
 representations, incorrect redirects or content mismatches fail postdeployment
-verification (exit 1); invalid local expected artifacts fail input validation
-(exit 3). These are separate from deployment-action failures and do not label a
+verification (exit 1); invalid CLI arguments or local expected artifacts fail
+input validation (exit 3). These are separate from deployment-action failures and do not label a
 temporary W3ID or Pages outage as an RDF/OWL semantic error. Verification does not
 roll back a completed deployment. Unit tests use mocked HTTP responses and do
 not establish that any real deployment has passed verification.
