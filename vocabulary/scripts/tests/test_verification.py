@@ -2,8 +2,13 @@
 import contextlib
 import importlib.util
 import io
+import os
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import requests
@@ -17,6 +22,11 @@ sys.modules[SPEC.name] = verification
 with patch.dict(sys.modules, {"build": build}):
     SPEC.loader.exec_module(verification)
 
+PROVENANCE_SCRIPT = build.ROOT / "vocabulary/scripts/publication_provenance.py"
+CANONICAL_REPO = "pedropaulofb/ontouml-directkg"
+CANONICAL_ORIGIN = f"https://github.com/{CANONICAL_REPO}"
+CALLER_WORKFLOW_REF = f"{CANONICAL_REPO}/.github/workflows/publish-vocabulary.yml@refs/heads/main"
+
 
 def response(status=200, body=b"", *, location=None, media="text/html"):
     result = requests.Response()
@@ -29,10 +39,11 @@ def response(status=200, body=b"", *, location=None, media="text/html"):
 
 
 class FakeSession:
-    def __init__(self):
+    def __init__(self, vocabulary_dir=None):
         self.calls = []
         self.responses = {}
-        for uri, accept, status, target, source in verification.route_specs():
+        specs = verification.route_specs() if vocabulary_dir is None else verification.route_specs(vocabulary_dir=vocabulary_dir)
+        for uri, accept, status, target, source in specs:
             self.responses[(uri, accept)] = response(status, location=target)
             self.responses[(target, accept)] = response(body=source.read_bytes(), media=accept)
 
@@ -44,6 +55,27 @@ class FakeSession:
         if isinstance(result, Exception):
             raise result
         return result
+
+
+def copy_release_subset(target_vocab: Path, versions: tuple[str, ...]) -> None:
+    """Copy a valid flat subset of real repository vocabulary artifacts."""
+    latest = target_vocab / "latest"
+    versioned = target_vocab / "versioned"
+    latest.mkdir(parents=True, exist_ok=True)
+    versioned.mkdir(parents=True, exist_ok=True)
+    for version in versions:
+        for suffix in ("ttl", "html"):
+            src = build.ROOT / f"vocabulary/versioned/dkgm-vocabulary-v{version}.{suffix}"
+            shutil.copyfile(src, versioned / src.name)
+    highest = versions[-1]
+    shutil.copyfile(
+        build.ROOT / f"vocabulary/versioned/dkgm-vocabulary-v{highest}.ttl",
+        latest / build.LATEST_NAME,
+    )
+    shutil.copyfile(
+        build.ROOT / f"vocabulary/versioned/dkgm-vocabulary-v{highest}.html",
+        latest / "index.html",
+    )
 
 
 class VerificationTests(unittest.TestCase):
@@ -160,6 +192,247 @@ class VerificationTests(unittest.TestCase):
                     self.assertEqual(verification.main(), code)
                 self.assertIn("Postdeployment verification", output.getvalue())
                 self.assertNotIn("RDF", output.getvalue())
+
+    def test_route_specs_and_verify_with_staged_directory_never_leak_temp_paths(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            temp_root = Path(temporary).resolve()
+            staged = temp_root / "directkg-verify-abc" / "vocabulary"
+            shutil.copytree(build.ROOT / "vocabulary/latest", staged / "latest")
+            shutil.copytree(build.ROOT / "vocabulary/versioned", staged / "versioned")
+
+            default_specs = verification.route_specs()
+            staged_specs = verification.route_specs(vocabulary_dir=staged)
+            self.assertEqual(len(staged_specs), len(default_specs))
+            for default_row, staged_row in zip(default_specs, staged_specs):
+                self.assertEqual(default_row[:4], staged_row[:4])
+                self.assertNotIn(str(temp_root), staged_row[3])
+                self.assertNotIn("directkg-verify-", staged_row[3])
+                self.assertEqual(staged_row[4].read_bytes(), default_row[4].read_bytes())
+                self.assertTrue(staged_row[4].is_relative_to(staged))
+
+            staged_session = FakeSession(vocabulary_dir=staged)
+            nonexistent_root = temp_root / "no-default-root"
+            with patch.object(build, "ROOT", nonexistent_root), contextlib.redirect_stdout(io.StringIO()):
+                verification.verify(staged_session, sleep=self.sleeps.append, vocabulary_dir=staged)
+            self.assertTrue(all(str(temp_root) not in url for url, *_ in staged_session.calls))
+
+    def test_call_time_default_root_and_distinct_staged_subset_are_respected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            temp_root = Path(temporary).resolve()
+            alt_root = temp_root / "alt-repo"
+            copy_release_subset(alt_root / "vocabulary", ("0.1.0",))
+            with patch.object(build, "ROOT", alt_root):
+                alt_specs = verification.route_specs()
+                self.assertEqual(len(alt_specs), 8)  # 4 latest + 4 for v0.1.0
+                self.assertTrue(all(spec[4].is_relative_to(alt_root / "vocabulary") for spec in alt_specs))
+                alt_session = FakeSession()
+                with contextlib.redirect_stdout(io.StringIO()):
+                    verification.verify(alt_session, sleep=self.sleeps.append)
+                self.assertTrue(all(str(temp_root) not in url for url, *_ in alt_session.calls))
+
+            # Verify staged subset bytes are used instead of the full default root.
+            subset_dir = temp_root / "subset-stage" / "vocabulary"
+            copy_release_subset(subset_dir, ("0.1.0",))
+            subset_session = FakeSession(vocabulary_dir=subset_dir)
+            with contextlib.redirect_stdout(io.StringIO()):
+                verification.verify(subset_session, sleep=self.sleeps.append, vocabulary_dir=subset_dir)
+            called_urls = {url for url, *_ in subset_session.calls}
+            self.assertIn(f"{build.BASE}/0.1.0", called_urls)
+            self.assertNotIn(f"{build.BASE}/0.1.1", called_urls)
+
+            # Serving default repo's newer latest/ bytes must fail content verification against staged v0.1.0.
+            mismatch_session = FakeSession(vocabulary_dir=subset_dir)
+            latest_spec = verification.route_specs(vocabulary_dir=subset_dir)[0]
+            default_latest_bytes = (build.ROOT / "vocabulary/latest/index.html").read_bytes()
+            self.assertNotEqual(default_latest_bytes, latest_spec[4].read_bytes())
+            mismatch_session.responses[(latest_spec[3], latest_spec[1])] = response(body=default_latest_bytes, media="text/html")
+            with self.assertRaises(verification.VerificationFailure) as error:
+                verification.verify(mismatch_session, sleep=self.sleeps.append, vocabulary_dir=subset_dir)
+            self.assertEqual(error.exception.kind, "content")
+
+    def test_main_vocabulary_dir_argument_and_no_arg_compatibility(self):
+        mock_session = MagicMock()
+        mock_cm = MagicMock()
+        mock_cm.__enter__.return_value = mock_session
+        mock_cm.__exit__.return_value = False
+
+        with patch.object(verification, "verify") as mock_verify, \
+                patch.object(verification.requests, "Session", return_value=mock_cm), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(verification.main(), 0)
+            mock_verify.assert_called_once_with(mock_session)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            temp_root = Path(temporary).resolve()
+            staged = temp_root / "vocabulary"
+            copy_release_subset(staged, ("0.1.0",))
+            with patch.object(verification, "verify") as mock_verify, \
+                    patch.object(verification.requests, "Session", return_value=mock_cm), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(verification.main(["--vocabulary-dir", str(staged)]), 0)
+                mock_verify.assert_called_once_with(mock_session, vocabulary_dir=staged)
+
+            # Empty argument must exit 3.
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(verification.main(["--vocabulary-dir", ""]), 3)
+
+            # Missing, non-directory, extra-file, missing-pair, symlink dir, and symlink file must exit 3.
+            missing = temp_root / "does-not-exist"
+            regular_file = temp_root / "not-a-dir"
+            regular_file.write_text("file", encoding="utf-8")
+
+            extra_file = temp_root / "extra" / "vocabulary"
+            copy_release_subset(extra_file, ("0.1.0",))
+            (extra_file / "versioned" / "unexpected.txt").write_text("x", encoding="utf-8")
+
+            missing_pair = temp_root / "missing-pair" / "vocabulary"
+            copy_release_subset(missing_pair, ("0.1.0",))
+            (missing_pair / "versioned" / "dkgm-vocabulary-v0.1.0.html").unlink()
+
+            symlink_dir = temp_root / "symlink-vocab"
+            symlink_dir.symlink_to(staged, target_is_directory=True)
+
+            symlink_file_dir = temp_root / "symlink-file" / "vocabulary"
+            copy_release_subset(symlink_file_dir, ("0.1.0",))
+            target_html = symlink_file_dir / "versioned" / "dkgm-vocabulary-v0.1.0.html"
+            outside_html = temp_root / "outside.html"
+            outside_html.write_bytes(target_html.read_bytes())
+            target_html.unlink()
+            target_html.symlink_to(outside_html)
+
+            for invalid in (missing, regular_file, extra_file, missing_pair, symlink_dir, symlink_file_dir):
+                with self.subTest(invalid=invalid):
+                    output = io.StringIO()
+                    with contextlib.redirect_stdout(output):
+                        self.assertEqual(verification.main(["--vocabulary-dir", str(invalid)]), 3)
+
+    def test_stage_verify_feeds_verify_deployment_exact_older_bytes_without_temp_urls(self):
+        self.assertTrue(PROVENANCE_SCRIPT.is_file(), f"Missing WP3 helper: {PROVENANCE_SCRIPT}")
+        with tempfile.TemporaryDirectory() as temporary:
+            temp_root = Path(temporary).resolve()
+            bare = temp_root / "origin.git"
+            work = temp_root / "work"
+            runner_temp = temp_root / "runner-temp"
+            runner_temp.mkdir()
+            github_output = temp_root / "github_output"
+            github_output.touch()
+
+            git_env = {
+                **os.environ,
+                "GIT_CONFIG_COUNT": "1",
+                "GIT_CONFIG_KEY_0": f"url.{bare}.insteadOf",
+                "GIT_CONFIG_VALUE_0": CANONICAL_ORIGIN,
+            }
+
+            def git(cwd, *args):
+                result = subprocess.run(
+                    ["git", *args], cwd=cwd, env=git_env, capture_output=True, text=True, check=True,
+                )
+                return result.stdout.strip()
+
+            subprocess.run(["git", "init", "--bare", "--initial-branch=main", str(bare)], check=True, capture_output=True)
+            work.mkdir()
+            git(work, "init", "--initial-branch=main")
+            git(work, "config", "user.name", "WP3 Integration Fixture")
+            git(work, "config", "user.email", "fixture@example.org")
+            git(work, "remote", "add", "origin", CANONICAL_ORIGIN)
+
+            # E: v0.1.0 complete + v0.1.1 TTL only, latest matches v0.1.0.
+            copy_release_subset(work / "vocabulary", ("0.1.0",))
+            shutil.copyfile(
+                build.ROOT / "vocabulary/versioned/dkgm-vocabulary-v0.1.1.ttl",
+                work / "vocabulary/versioned/dkgm-vocabulary-v0.1.1.ttl",
+            )
+            git(work, "add", "vocabulary")
+            git(work, "commit", "-qm", "Event commit E")
+            event_sha = git(work, "rev-parse", "HEAD")
+
+            # D: promoted child adds v0.1.1 HTML and updates latest to v0.1.1.
+            shutil.copyfile(
+                build.ROOT / "vocabulary/versioned/dkgm-vocabulary-v0.1.1.html",
+                work / "vocabulary/versioned/dkgm-vocabulary-v0.1.1.html",
+            )
+            shutil.copyfile(
+                build.ROOT / "vocabulary/versioned/dkgm-vocabulary-v0.1.1.ttl",
+                work / "vocabulary/latest/dkgm-vocabulary.ttl",
+            )
+            shutil.copyfile(
+                build.ROOT / "vocabulary/versioned/dkgm-vocabulary-v0.1.1.html",
+                work / "vocabulary/latest/index.html",
+            )
+            git(work, "add", "vocabulary")
+            git(work, "commit", "-qm", "Promoted commit D")
+            deployed_sha = git(work, "rev-parse", "HEAD")
+
+            # M: newer commit advances origin/main past D with v0.1.2.
+            copy_release_subset(work / "vocabulary", ("0.1.0", "0.1.1", "0.1.2"))
+            git(work, "add", "vocabulary")
+            git(work, "commit", "-qm", "Newer main commit M")
+            git(work, "push", "-q", "origin", "HEAD:main")
+
+            # Reset event checkout to detached E (as actions/checkout does for the event).
+            git(work, "checkout", "-q", "--detach", event_sha)
+
+            stage_env = {
+                **git_env,
+                "GITHUB_REPOSITORY": CANONICAL_REPO,
+                "GITHUB_WORKFLOW_REF": CALLER_WORKFLOW_REF,
+                "GITHUB_EVENT_NAME": "push",
+                "GITHUB_REF": "refs/heads/main",
+                "GITHUB_SHA": event_sha,
+                "INPUT_SOURCE_REF": deployed_sha,
+                "BUILD_SHA": deployed_sha,
+                "DEPLOYED_SHA": deployed_sha,
+                "RUNNER_TEMP": str(runner_temp),
+                "GITHUB_OUTPUT": str(github_output),
+            }
+            staged_proc = subprocess.run(
+                [sys.executable, str(PROVENANCE_SCRIPT), "stage-verify"],
+                cwd=work, env=stage_env, capture_output=True, text=True,
+            )
+            self.assertEqual(staged_proc.returncode, 0, staged_proc.stderr or staged_proc.stdout)
+            outputs = dict(
+                line.split("=", 1) for line in github_output.read_text(encoding="utf-8").splitlines() if "=" in line
+            )
+            stage_root = Path(outputs["stage_root"])
+            vocab_dir = Path(outputs["vocabulary_dir"])
+            self.addCleanup(
+                lambda: subprocess.run(
+                    [sys.executable, str(PROVENANCE_SCRIPT), "cleanup-stage", "--stage-root", str(stage_root)],
+                    cwd=work, env={"RUNNER_TEMP": str(runner_temp), **git_env}, capture_output=True, text=True,
+                )
+            )
+
+            # Event checkout stays at E and clean.
+            self.assertEqual(git(work, "rev-parse", "HEAD"), event_sha)
+            self.assertEqual(git(work, "status", "--porcelain", "--untracked-files=all"), "")
+
+            # Verify staged bytes match D (v0.1.0 + v0.1.1), NOT E (v0.1.0) or M (v0.1.2).
+            self.assertEqual(
+                (vocab_dir / "latest/dkgm-vocabulary.ttl").read_bytes(),
+                (build.ROOT / "vocabulary/versioned/dkgm-vocabulary-v0.1.1.ttl").read_bytes(),
+            )
+            self.assertFalse((vocab_dir / "versioned/dkgm-vocabulary-v0.1.2.ttl").exists())
+
+            session = FakeSession(vocabulary_dir=vocab_dir)
+            with contextlib.redirect_stdout(io.StringIO()):
+                verification.verify(session, sleep=self.sleeps.append, vocabulary_dir=vocab_dir)
+            self.assertTrue(all(str(runner_temp) not in url and str(stage_root) not in url for url, *_ in session.calls))
+            called_urls = {url for url, *_ in session.calls}
+            self.assertIn(f"{build.BASE}/0.1.1", called_urls)
+            self.assertNotIn(f"{build.BASE}/0.1.2", called_urls)
+
+            # Also confirm main(["--vocabulary-dir", ...]) invokes verify with staged path.
+            mock_session = MagicMock()
+            mock_cm = MagicMock()
+            mock_cm.__enter__.return_value = mock_session
+            mock_cm.__exit__.return_value = False
+            with patch.object(verification, "verify") as mock_verify, \
+                    patch.object(verification.requests, "Session", return_value=mock_cm), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(verification.main(["--vocabulary-dir", str(vocab_dir)]), 0)
+                mock_verify.assert_called_once_with(mock_session, vocabulary_dir=vocab_dir)
 
 
 if __name__ == "__main__":
