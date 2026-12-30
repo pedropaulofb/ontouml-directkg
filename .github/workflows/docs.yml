@@ -16,6 +16,12 @@ concurrency:
   group: github-pages
   cancel-in-progress: false
 
+cache-mode: none
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -25,14 +31,20 @@ jobs:
       - name: Check out documentation
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ inputs.source_ref || github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Fetch trusted publication history
         run: git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
-      - name: Record the source revision
+      - name: Validate and prepare the source revision
         id: source
-        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_WORKFLOW_REF: ${{ github.workflow_ref }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_SHA: ${{ github.sha }}
+          INPUT_SOURCE_REF: ${{ inputs.source_ref || '' }}
+        run: python3 vocabulary/scripts/publication_provenance.py prepare-build
       - name: Set up documentation Python
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
@@ -64,19 +76,39 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     outputs:
       deployed: ${{ steps.current.outputs.publish == 'true' && steps.deployment.outcome == 'success' }}
+      deployed_sha: ${{ (steps.current.outputs.publish == 'true' && steps.deployment.outcome == 'success' && steps.current.outputs.sha) || '' }}
     steps:
       - name: Check the publication is still current
         id: current
         env:
           EXPECTED_SHA: ${{ needs.build.outputs.source_sha }}
         run: |
-          REMOTE_MAIN=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" refs/heads/main | cut -f1)
-          test -n "$REMOTE_MAIN"
+          if [[ ! "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Invalid expected source revision."
+            exit 1
+          fi
+          REMOTE_LINES=$(git ls-remote --heads "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" refs/heads/main)
+          if [ -z "$REMOTE_LINES" ]; then
+            echo "::error::Remote refs/heads/main not found."
+            exit 1
+          fi
+          LINE_COUNT=$(printf '%s\n' "$REMOTE_LINES" | wc -l | tr -d ' ')
+          if [ "$LINE_COUNT" -ne 1 ]; then
+            echo "::error::Expected exactly one refs/heads/main line from remote."
+            exit 1
+          fi
+          REMOTE_MAIN=$(printf '%s\n' "$REMOTE_LINES" | awk '$2 == "refs/heads/main" { print $1 }')
+          if [[ ! "$REMOTE_MAIN" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Invalid remote main revision."
+            exit 1
+          fi
           if [ "$REMOTE_MAIN" = "$EXPECTED_SHA" ]; then
             echo "publish=true" >> "$GITHUB_OUTPUT"
+            echo "sha=$EXPECTED_SHA" >> "$GITHUB_OUTPUT"
           else
             echo "::notice::main advanced; skip this stale site artifact."
             echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "sha=" >> "$GITHUB_OUTPUT"
           fi
       # Repository Pages settings must select GitHub Actions as the source.
       - name: Check GitHub Pages configuration
@@ -95,14 +127,35 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Check out the exact deployed source
+      - name: Check out the event source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ needs.build.outputs.source_sha }}
+          fetch-depth: 0
           persist-credentials: false
+      - name: Fetch trusted publication history
+        run: git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+      - name: Validate and stage deployed vocabulary artifacts
+        id: stage
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_WORKFLOW_REF: ${{ github.workflow_ref }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_SHA: ${{ github.sha }}
+          INPUT_SOURCE_REF: ${{ inputs.source_ref || '' }}
+          BUILD_SHA: ${{ needs.build.outputs.source_sha }}
+          DEPLOYED_SHA: ${{ needs.deploy.outputs.deployed_sha }}
+        run: python3 vocabulary/scripts/publication_provenance.py stage-verify
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
       - run: python -m pip install --disable-pip-version-check -r vocabulary/scripts/requirements.txt
       - name: Verify public vocabulary representations after successful deployment
-        run: python vocabulary/scripts/verify_deployment.py
+        env:
+          STAGED_VOCABULARY_DIR: ${{ steps.stage.outputs.vocabulary_dir }}
+        run: python vocabulary/scripts/verify_deployment.py --vocabulary-dir "$STAGED_VOCABULARY_DIR"
+      - name: Remove temporary verification staging directory
+        if: always() && steps.stage.outputs.stage_root != ''
+        env:
+          STAGE_ROOT: ${{ steps.stage.outputs.stage_root }}
+        run: python3 vocabulary/scripts/publication_provenance.py cleanup-stage --stage-root "$STAGE_ROOT"

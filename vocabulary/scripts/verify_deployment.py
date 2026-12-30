@@ -1,8 +1,11 @@
 """Read-only HTTP verification after an authorized Pages deployment; never deploys."""
 from __future__ import annotations
 
+import argparse
 import hashlib
+import sys
 import time
+from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
 import requests
@@ -24,10 +27,11 @@ class VerificationFailure(ValueError):
         super().__init__(message)
 
 
-def route_specs():
+def route_specs(vocabulary_dir: Path | None = None):
     """Return registered PID, Accept, redirect status, target and expected file."""
-    versions = build.releases()
-    latest = build.ROOT / "vocabulary/latest"
+    directory = build.ROOT / "vocabulary" if vocabulary_dir is None else Path(vocabulary_dir)
+    versions = build.releases(directory / "versioned")
+    latest = directory / "latest"
     groups = [(build.BASE, latest / "index.html", latest / build.LATEST_NAME)]
     groups.extend((f"{build.BASE}/{build.version_of(source)}", source.with_suffix(".html"), source)
                   for source in versions)
@@ -37,7 +41,7 @@ def route_specs():
             ("", "text/html", 303, html), ("", "text/turtle", 303, turtle),
             ("/docs", "text/html", 302, html), ("/ttl", "text/turtle", 302, turtle),
         ):
-            relative = source.relative_to(build.ROOT).as_posix()
+            relative = "vocabulary/" + source.relative_to(directory).as_posix()
             result.append((iri + suffix, accept, status, urljoin(SITE, relative), source))
     return result
 
@@ -112,22 +116,40 @@ class PublicVerifier:
                 self.sleep(attempt + 1)
 
 
-def verify(session, *, sleep=time.sleep):
+def verify(session, *, sleep=time.sleep, vocabulary_dir: Path | None = None):
     # Validate the intended local artifacts through the existing contracts first.
     # An HTTP content mismatch is reported as such, not as an RDF semantic defect.
-    build.check_artifacts(build.ROOT / "vocabulary")
+    directory = build.ROOT / "vocabulary" if vocabulary_dir is None else Path(vocabulary_dir)
+    build.check_artifacts(directory)
     verifier = PublicVerifier(session, sleep=sleep)
-    specs = route_specs()
+    specs = route_specs(directory)
     for spec in specs:
         final = verifier.check(spec)
         print(f"Verified {spec[0]} [Accept: {spec[1]}] -> {final}")
     print(f"Postdeployment verification passed for {len(specs)} registered PID/representation requests.")
 
 
-def main():
+class _InputArgumentParser(argparse.ArgumentParser):
+    def error(self, message):
+        raise ValueError(message)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = _InputArgumentParser(description="Verify deployed DirectKG vocabulary representations.")
+    parser.add_argument(
+        "--vocabulary-dir",
+        default=None,
+        help="Optional staged vocabulary directory containing latest/ and versioned/.",
+    )
     try:
+        args = parser.parse_args([] if argv is None else argv)
+        if args.vocabulary_dir is not None and not args.vocabulary_dir:
+            raise ValueError("--vocabulary-dir must not be empty")
         with requests.Session() as session:
-            verify(session)
+            if args.vocabulary_dir is None:
+                verify(session)
+            else:
+                verify(session, vocabulary_dir=Path(args.vocabulary_dir))
     except VerificationFailure as error:
         # Deployment already happened. Do not label external unavailability as a
         # deployment-action failure, local validation failure or semantic defect.
@@ -141,4 +163,4 @@ def main():
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))
