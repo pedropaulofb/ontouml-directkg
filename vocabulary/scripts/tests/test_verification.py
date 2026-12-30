@@ -397,42 +397,42 @@ class VerificationTests(unittest.TestCase):
             )
             stage_root = Path(outputs["stage_root"])
             vocab_dir = Path(outputs["vocabulary_dir"])
-            self.addCleanup(
-                lambda: subprocess.run(
-                    [sys.executable, str(PROVENANCE_SCRIPT), "cleanup-stage", "--stage-root", str(stage_root)],
-                    cwd=work, env={"RUNNER_TEMP": str(runner_temp), **git_env}, capture_output=True, text=True,
+            try:
+                # Event checkout stays at E and clean.
+                self.assertEqual(git(work, "rev-parse", "HEAD"), event_sha)
+                self.assertEqual(git(work, "status", "--porcelain", "--untracked-files=all"), "")
+
+                # Verify staged bytes match D (v0.1.0 + v0.1.1), NOT E (v0.1.0) or M (v0.1.2).
+                self.assertEqual(
+                    (vocab_dir / "latest/dkgm-vocabulary.ttl").read_bytes(),
+                    (build.ROOT / "vocabulary/versioned/dkgm-vocabulary-v0.1.1.ttl").read_bytes(),
                 )
-            )
+                self.assertFalse((vocab_dir / "versioned/dkgm-vocabulary-v0.1.2.ttl").exists())
 
-            # Event checkout stays at E and clean.
-            self.assertEqual(git(work, "rev-parse", "HEAD"), event_sha)
-            self.assertEqual(git(work, "status", "--porcelain", "--untracked-files=all"), "")
+                session = FakeSession(vocabulary_dir=vocab_dir)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    verification.verify(session, sleep=self.sleeps.append, vocabulary_dir=vocab_dir)
+                self.assertTrue(all(str(runner_temp) not in url and str(stage_root) not in url for url, *_ in session.calls))
+                called_urls = {url for url, *_ in session.calls}
+                self.assertIn(f"{build.BASE}/0.1.1", called_urls)
+                self.assertNotIn(f"{build.BASE}/0.1.2", called_urls)
 
-            # Verify staged bytes match D (v0.1.0 + v0.1.1), NOT E (v0.1.0) or M (v0.1.2).
-            self.assertEqual(
-                (vocab_dir / "latest/dkgm-vocabulary.ttl").read_bytes(),
-                (build.ROOT / "vocabulary/versioned/dkgm-vocabulary-v0.1.1.ttl").read_bytes(),
-            )
-            self.assertFalse((vocab_dir / "versioned/dkgm-vocabulary-v0.1.2.ttl").exists())
-
-            session = FakeSession(vocabulary_dir=vocab_dir)
-            with contextlib.redirect_stdout(io.StringIO()):
-                verification.verify(session, sleep=self.sleeps.append, vocabulary_dir=vocab_dir)
-            self.assertTrue(all(str(runner_temp) not in url and str(stage_root) not in url for url, *_ in session.calls))
-            called_urls = {url for url, *_ in session.calls}
-            self.assertIn(f"{build.BASE}/0.1.1", called_urls)
-            self.assertNotIn(f"{build.BASE}/0.1.2", called_urls)
-
-            # Also confirm main(["--vocabulary-dir", ...]) invokes verify with staged path.
-            mock_session = MagicMock()
-            mock_cm = MagicMock()
-            mock_cm.__enter__.return_value = mock_session
-            mock_cm.__exit__.return_value = False
-            with patch.object(verification, "verify") as mock_verify, \
-                    patch.object(verification.requests, "Session", return_value=mock_cm), \
-                    contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(verification.main(["--vocabulary-dir", str(vocab_dir)]), 0)
-                mock_verify.assert_called_once_with(mock_session, vocabulary_dir=vocab_dir)
+                # Also confirm main(["--vocabulary-dir", ...]) invokes verify with staged path.
+                mock_session = MagicMock()
+                mock_cm = MagicMock()
+                mock_cm.__enter__.return_value = mock_session
+                mock_cm.__exit__.return_value = False
+                with patch.object(verification, "verify") as mock_verify, \
+                        patch.object(verification.requests, "Session", return_value=mock_cm), \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(verification.main(["--vocabulary-dir", str(vocab_dir)]), 0)
+                    mock_verify.assert_called_once_with(mock_session, vocabulary_dir=vocab_dir)
+            finally:
+                cleanup_proc = subprocess.run(
+                    [sys.executable, str(PROVENANCE_SCRIPT), "cleanup-stage", "--stage-root", str(stage_root)],
+                    cwd=work, env={**git_env, "RUNNER_TEMP": str(runner_temp)}, capture_output=True, text=True,
+                )
+                self.assertEqual(cleanup_proc.returncode, 0, cleanup_proc.stderr or cleanup_proc.stdout)
 
 
 if __name__ == "__main__":

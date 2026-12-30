@@ -458,6 +458,11 @@ class PublicationProvenanceTests(unittest.TestCase):
                 "GITHUB_EVENT_NAME": "push",
                 "INPUT_SOURCE_REF": "",
             }),
+            ("reusable workflow_dispatch empty input_source_ref", {
+                "GITHUB_WORKFLOW_REF": f"{CALLER_WORKFLOW_ID}@refs/heads/main",
+                "GITHUB_EVENT_NAME": "workflow_dispatch",
+                "INPUT_SOURCE_REF": "",
+            }),
             ("reusable short sha", {
                 "GITHUB_WORKFLOW_REF": f"{CALLER_WORKFLOW_ID}@refs/heads/main",
                 "GITHUB_EVENT_NAME": "push",
@@ -884,6 +889,11 @@ class PublicationProvenanceTests(unittest.TestCase):
             ("malformed DEPLOYED_SHA", {"DEPLOYED_SHA": "Z" * 40}),
             ("BUILD != DEPLOYED", {"BUILD_SHA": event_sha, "DEPLOYED_SHA": deployed_sha}),
             ("DEPLOYED != caller SHA", {"INPUT_SOURCE_REF": event_sha}),
+            ("reusable workflow_dispatch empty input_source_ref", {
+                "GITHUB_WORKFLOW_REF": f"{CALLER_WORKFLOW_ID}@refs/heads/main",
+                "GITHUB_EVENT_NAME": "workflow_dispatch",
+                "INPUT_SOURCE_REF": "",
+            }),
             ("empty RUNNER_TEMP", {"RUNNER_TEMP": ""}),
             ("missing RUNNER_TEMP", {"RUNNER_TEMP": str(fix.base / "nonexistent-temp")}),
             ("relative RUNNER_TEMP", {"RUNNER_TEMP": "relative/tmp"}),
@@ -896,6 +906,24 @@ class PublicationProvenanceTests(unittest.TestCase):
                 )
                 self.assertNotEqual(proc.returncode, 0, f"Expected failure for {label}")
                 self.assertEqual(fix.git("rev-parse", "HEAD"), event_sha)
+
+        with self.subTest(case="reusable workflow_dispatch empty input_source_ref on complete commit"):
+            fix_wd = self.make_fixture()
+            fix_wd.seed_base_release()
+            complete_sha = fix_wd.commit_promoted_child()
+            fix_wd.push_main(complete_sha)
+            fix_wd.git("checkout", "-q", "--detach", complete_sha)
+            proc = self.run_helper(
+                fix_wd, ["stage-verify"],
+                extra_env=self.env_stage(
+                    fix_wd, complete_sha, complete_sha, complete_sha,
+                    GITHUB_WORKFLOW_REF=f"{CALLER_WORKFLOW_ID}@refs/heads/main",
+                    GITHUB_EVENT_NAME="workflow_dispatch",
+                    INPUT_SOURCE_REF="",
+                ),
+            )
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertEqual(fix_wd.git("rev-parse", "HEAD"), complete_sha)
 
         with self.subTest(case="symlinked RUNNER_TEMP"):
             sym_temp = fix.base / "symlink-runner-temp"
