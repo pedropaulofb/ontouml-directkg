@@ -211,8 +211,12 @@ class VerificationTests(unittest.TestCase):
                 self.assertTrue(staged_row[4].is_relative_to(staged))
 
             staged_session = FakeSession(vocabulary_dir=staged)
-            nonexistent_root = temp_root / "no-default-root"
-            with patch.object(build, "ROOT", nonexistent_root), contextlib.redirect_stdout(io.StringIO()):
+            no_vocab_root = temp_root / "no-default-vocab-root"
+            # build.check_artifacts validates current HTML branding against build.ROOT/branding;
+            # omitting vocabulary/ ensures verify() cannot fall back to build.ROOT/vocabulary.
+            shutil.copytree(build.ROOT / "branding", no_vocab_root / "branding")
+            self.assertFalse((no_vocab_root / "vocabulary").exists())
+            with patch.object(build, "ROOT", no_vocab_root), contextlib.redirect_stdout(io.StringIO()):
                 verification.verify(staged_session, sleep=self.sleeps.append, vocabulary_dir=staged)
             self.assertTrue(all(str(temp_root) not in url for url, *_ in staged_session.calls))
 
